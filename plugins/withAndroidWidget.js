@@ -1,0 +1,62 @@
+/**
+ * NÛR Android ana ekran widget'larını (Vakte Kalan Süre + Günün Ayeti) prebuild sırasında
+ * native projeye ekleyen Expo config plugin'i. Şablonlar: widgets/android/
+ */
+const fs = require('fs');
+const path = require('path');
+const { withAndroidManifest, withDangerousMod, withStringsXml, AndroidConfig } = require('expo/config-plugins');
+
+const WIDGETS = [
+  { name: 'NurPrayerWidget', info: 'nur_widget_prayer_info', label: 'Vakte Kalan Süre' },
+  { name: 'NurAyetWidget', info: 'nur_widget_ayet_info', label: 'Günün Ayeti' },
+];
+
+function copyDir(src, dest, transform) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, entry.name);
+    const d = path.join(dest, entry.name);
+    if (entry.isDirectory()) copyDir(s, d, transform);
+    else fs.writeFileSync(d, transform ? transform(fs.readFileSync(s, 'utf8')) : fs.readFileSync(s));
+  }
+}
+
+const withWidgetFiles = (config) =>
+  withDangerousMod(config, [
+    'android',
+    async (cfg) => {
+      const pkg = cfg.android.package;
+      const root = cfg.modRequest.projectRoot;
+      const appMain = path.join(cfg.modRequest.platformProjectRoot, 'app', 'src', 'main');
+      const javaDest = path.join(appMain, 'java', ...pkg.split('.'), 'widget');
+      copyDir(path.join(root, 'widgets', 'android', 'java'), javaDest, (src) => src.replace(/__PACKAGE__/g, pkg));
+      copyDir(path.join(root, 'widgets', 'android', 'res'), path.join(appMain, 'res'));
+      return cfg;
+    },
+  ]);
+
+const withWidgetStrings = (config) =>
+  withStringsXml(config, (cfg) => {
+    const add = (name, value) => AndroidConfig.Strings.setStringItem([{ $: { name }, _: value }], cfg.modResults);
+    cfg.modResults = add('nur_widget_prayer_desc', 'Sıradaki vakte kalan süre');
+    cfg.modResults = add('nur_widget_ayet_desc', 'Her gün yeni bir ayet');
+    return cfg;
+  });
+
+const withWidgetManifest = (config) =>
+  withAndroidManifest(config, (cfg) => {
+    const app = AndroidConfig.Manifest.getMainApplicationOrThrow(cfg.modResults);
+    app.receiver = (app.receiver ?? []).filter((r) => !WIDGETS.some((w) => r.$['android:name'] === `.widget.${w.name}`));
+    for (const w of WIDGETS) {
+      app.receiver.push({
+        $: { 'android:name': `.widget.${w.name}`, 'android:exported': 'false', 'android:label': w.label },
+        'intent-filter': [{ action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }] }],
+        'meta-data': [{ $: { 'android:name': 'android.appwidget.provider', 'android:resource': `@xml/${w.info}` } }],
+      });
+    }
+    return cfg;
+  });
+
+module.exports = function withAndroidWidget(config) {
+  return withWidgetManifest(withWidgetStrings(withWidgetFiles(config)));
+};

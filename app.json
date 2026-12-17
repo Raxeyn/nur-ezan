@@ -1,0 +1,101 @@
+{
+  "expo": {
+    "name": "NÛR",
+    "slug": "nur-ezan",
+    "scheme": "nur",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B0E1A",
+    "runtimeVersion": "1",
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.nur.ezan",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio",
+          "fetch"
+        ],
+        "NSLocationWhenInUseUsageDescription": "Namaz vakitlerini bulunduğunuz yere göre hesaplamak için konumunuz kullanılır."
+      }
+    },
+    "android": {
+      "package": "com.nur.ezan",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0E1A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "RECEIVE_BOOT_COMPLETED",
+        "SCHEDULE_EXACT_ALARM",
+        "USE_EXACT_ALARM",
+        "VIBRATE",
+        "WAKE_LOCK",
+        "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B0E1A"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#F5C26B",
+          "defaultChannel": "ezan-istanbul",
+          "sounds": [
+            "./assets/sounds/ezan_istanbul.wav",
+            "./assets/sounds/ezan_mekke.wav",
+            "./assets/sounds/ezan_medine.wav",
+            "./assets/sounds/uyari.wav"
+          ]
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Namaz vakitlerini bulunduğunuz yere göre hesaplamak için konumunuz kullanılır."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ],
+      "expo-background-task",
+      "expo-updates",
+      "./plugins/withAndroidWidget"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

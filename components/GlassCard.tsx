@@ -1,0 +1,34 @@
+import { BlurView } from 'expo-blur';
+import type { ReactNode } from 'react';
+import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useSettings } from '@/context/SettingsContext';
+import { useTheme } from '@/hooks/useTheme';
+
+interface Props {
+  children: ReactNode;
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+  /** vurgulu (altın kenarlı) kart */
+  highlight?: boolean;
+}
+
+/**
+ * Koyu cam kart. Hafif Modda ve Android'de gerçek bulanıklık yerine yarı saydam
+ * katman kullanılır (GPU/pil dostu).
+ */
+export function GlassCard({ children, className = '', style, highlight }: Props) {
+  const { settings } = useSettings();
+  const theme = useTheme();
+  const useBlur = Platform.OS === 'ios' && !settings.liteMode;
+  const border = highlight ? theme.accent + '88' : theme.glassBorder;
+
+  return (
+    <View
+      className={`overflow-hidden rounded-3xl ${className}`}
+      style={[{ borderWidth: 1, borderColor: border, backgroundColor: useBlur ? 'transparent' : theme.glass }, style]}
+    >
+      {useBlur && <BlurView intensity={28} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
+      <View className="p-4">{children}</View>
+    </View>
+  );
+}

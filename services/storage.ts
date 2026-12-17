@@ -1,0 +1,27 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export const KEYS = {
+  settings: 'nur.settings.v1',
+  prayerCache: 'nur.prayer.cache.v1',
+  zikir: 'nur.zikir.v1',
+  events: 'nur.events.v1',
+  widget: 'nur.widget',
+  lastUpdatePrompt: 'nur.update.lastPrompt',
+} as const;
+
+export async function readJSON<T>(key: string): Promise<T | null> {
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeJSON(key: string, value: unknown): Promise<void> {
+  try {
+    await AsyncStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // depolama dolu vb. — sessizce geç
+  }
+}

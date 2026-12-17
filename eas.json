@@ -1,0 +1,8 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "build": {
+    "preview": { "android": { "buildType": "apk" }, "channel": "production" },
+    "production": { "android": { "buildType": "apk" }, "channel": "production" }
+  },
+  "update": {}
+}

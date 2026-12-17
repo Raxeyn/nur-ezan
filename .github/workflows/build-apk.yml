@@ -1,0 +1,122 @@
+name: APK Derle ve Yayınla
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      APP_VERSION: 1.0.${{ github.run_number }}
+      VERSION_CODE: ${{ github.run_number }}
+      EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.daemon=false
+      NODE_OPTIONS: --max-old-space-size=4096
+
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle önbelleği
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: TypeScript kontrolü
+        run: npx tsc --noEmit
+
+      - name: Android projesini üret (prebuild)
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Release APK derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+
+      - name: APK'yı yeniden adlandır
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/NUR-v${APP_VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk dist/app-release.apk
+          ls -lh dist
+
+      - name: GitHub Releases'e yükle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}
+          name: NÛR v${{ env.APP_VERSION }}
+          body: |
+            📲 **Kurulum:** Telefonunuzdan `NUR-v${{ env.APP_VERSION }}.apk` dosyasını indirip açın.
+            Gerekirse "Bilinmeyen kaynaklardan yüklemeye izin ver" seçeneğini açın.
+
+            Değişiklik: ${{ github.event.head_commit.message || 'Manuel derleme' }}
+          files: |
+            dist/NUR-v${{ env.APP_VERSION }}.apk
+            dist/app-release.apk
+          make_latest: true
+
+      - name: APK'yı artifact olarak da sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: NUR-v${{ env.APP_VERSION }}
+          path: dist/app-release.apk
+          retention-days: 14
+
+  ota:
+    # İsteğe bağlı: EXPO_TOKEN ve EAS_PROJECT_ID secret'ları tanımlıysa JS/arayüz değişikliklerini OTA olarak da yayınlar.
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+    steps:
+      - name: Secret kontrolü
+        id: check
+        run: |
+          if [ -n "$EXPO_TOKEN" ] && [ -n "$EAS_PROJECT_ID" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; else echo "enabled=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.enabled == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: OTA güncellemesi yayınla
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          npm ci
+          npx eas-cli@latest update --branch production --message "${{ github.event.head_commit.message || 'OTA güncellemesi' }}" --non-interactive --platform android

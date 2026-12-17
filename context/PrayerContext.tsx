@@ -1,0 +1,112 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { useSettings } from './SettingsContext';
+import { DEFAULT_LOCATION, getCurrentLocation, type UserLocation } from '@/services/locationService';
+import { scheduleAll } from '@/services/notificationService';
+import { cacheNeedsRefresh, fetchAndCache30Days, getTodayTimes, loadCache, type DayTimes, type PrayerCache } from '@/services/prayerTimeService';
+import { syncWidgetData } from '@/services/widgetService';
+
+interface PrayerCtx {
+  days: DayTimes[];
+  today?: DayTimes;
+  location: UserLocation;
+  loading: boolean;
+  error: string | null;
+  offline: boolean;
+  refresh: (opts?: { force?: boolean; relocate?: boolean }) => Promise<void>;
+}
+
+const Ctx = createContext<PrayerCtx | null>(null);
+
+export function PrayerProvider({ children }: { children: ReactNode }) {
+  const { settings, ready } = useSettings();
+  const [cache, setCache] = useState<PrayerCache | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [dayKey, setDayKey] = useState(() => new Date().toDateString());
+  const busy = useRef(false);
+
+  const refresh = useCallback(
+    async (opts?: { force?: boolean; relocate?: boolean }) => {
+      if (busy.current) return;
+      busy.current = true;
+      setLoading(true);
+      try {
+        const cached = await loadCache();
+        if (cached) setCache(cached);
+        let loc: UserLocation | null = settings.manualLocation ?? null;
+        if (!loc && (opts?.relocate || !cached)) loc = await getCurrentLocation();
+        const target = loc ?? cached?.location ?? DEFAULT_LOCATION;
+        if (opts?.force || cacheNeedsRefresh(cached, target)) {
+          try {
+            const fresh = await fetchAndCache30Days(target);
+            setCache(fresh);
+            setOffline(false);
+            setError(null);
+          } catch {
+            setOffline(true);
+            if (!cached) setError('Vakitler alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+          }
+        }
+      } finally {
+        busy.current = false;
+        setLoading(false);
+      }
+    },
+    [settings.manualLocation],
+  );
+
+  useEffect(() => {
+    if (ready) void refresh();
+  }, [ready, refresh]);
+
+  // Uygulama ön plana gelince gün değişmişse yenile
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') {
+        const k = new Date().toDateString();
+        setDayKey((prev) => (prev === k ? prev : k));
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (ready && cache) void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayKey]);
+
+  // Bildirimleri ve widget verisini güncel tut
+  useEffect(() => {
+    if (!ready || !cache) return;
+    const t = setTimeout(() => {
+      void scheduleAll(cache.days, settings).catch(() => {});
+      void syncWidgetData(cache.days, settings.appName, cache.location.label);
+    }, 800);
+    return () => clearTimeout(t);
+  }, [ready, cache, settings.adhanEnabled, settings.preAlert5, settings.adhanSound, settings.prayerToggles, settings.appName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const value = useMemo<PrayerCtx>(() => {
+    const days = cache?.days ?? [];
+    return {
+      days,
+      today: getTodayTimes(days),
+      location: cache?.location ?? settings.manualLocation ?? DEFAULT_LOCATION,
+      loading,
+      error,
+      offline,
+      refresh,
+    };
+    // dayKey: gün değişince "today" yeniden hesaplansın
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cache, loading, error, offline, refresh, settings.manualLocation, dayKey]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function usePrayer(): PrayerCtx {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('usePrayer, PrayerProvider içinde kullanılmalı');
+  return v;
+}
