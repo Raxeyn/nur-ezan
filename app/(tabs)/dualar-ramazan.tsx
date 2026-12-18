@@ -2,16 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { GlassCard } from '@/components/GlassCard';
+import { QiblaCompass } from '@/components/QiblaCompass';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { Txt } from '@/components/Txt';
 import { Zikirmatik } from '@/components/Zikirmatik';
 import { usePrayer } from '@/context/PrayerContext';
-import { DUA_KATEGORILERI, DUALAR, type DuaKategori } from '@/data/dualar';
+import { DUA_KATEGORILERI, DUALAR, type Dua, type DuaKategori } from '@/data/dualar';
 import { ramazanItemOfDay } from '@/data/ramazan';
 import { useNow } from '@/hooks/useNow';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
+import { playSound, stopSound } from '@/services/audioService';
 import { daysUntil, getUpcomingEvents, type ReligiousEvent } from '@/services/eventsService';
 import { toDate, ymd } from '@/services/prayerTimeService';
 
@@ -101,7 +103,28 @@ function DualarSection() {
   const theme = useTheme();
   const [kat, setKat] = useState<DuaKategori>('sabah');
   const [open, setOpen] = useState<string | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [missingId, setMissingId] = useState<string | null>(null);
   const list = DUALAR.filter((d) => d.kategori === kat);
+
+  useEffect(() => () => stopSound(), []);
+
+  const togglePlay = async (d: Dua) => {
+    if (playingId === d.id) {
+      stopSound();
+      setPlayingId(null);
+      return;
+    }
+    setMissingId(null);
+    const res = await playSound(d.audioSource);
+    if (!res.ok) {
+      setPlayingId(null);
+      setMissingId(d.id);
+      return;
+    }
+    setPlayingId(d.id);
+  };
+
   return (
     <View>
       <Txt variant="h2" className="mb-3">
@@ -110,14 +133,30 @@ function DualarSection() {
       <Segmented<DuaKategori> options={DUA_KATEGORILERI.map((k) => ({ id: k.id, label: k.label }))} value={kat} onChange={setKat} />
       {list.map((d) => {
         const isOpen = open === d.id;
+        const isPlaying = playingId === d.id;
         return (
           <Pressable key={d.id} onPress={() => setOpen(isOpen ? null : d.id)}>
             <GlassCard className="mt-3">
               <View className="flex-row items-center justify-between">
                 <Txt className="flex-1 font-semibold">{d.baslik}</Txt>
                 {d.tekrar ? <Txt variant="small" className="mr-2">{d.tekrar}×</Txt> : null}
+                <Pressable
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    void togglePlay(d);
+                  }}
+                  hitSlop={10}
+                  className="mr-3"
+                >
+                  <Ionicons name={isPlaying ? 'stop-circle' : 'play-circle'} size={26} color={d.audioSource ? theme.accent : theme.textMuted} />
+                </Pressable>
                 <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={theme.textMuted} />
               </View>
+              {missingId === d.id ? (
+                <Txt variant="small" className="mt-1" style={{ color: theme.accent }}>
+                  Ses dosyası bekleniyor ({d.audioFile})
+                </Txt>
+              ) : null}
               <Txt variant="arabic" className="mt-2 text-xl" numberOfLines={isOpen ? undefined : 1}>
                 {d.arabic}
               </Txt>
@@ -178,6 +217,10 @@ export default function DualarRamazanScreen() {
 
       <View className="mt-6">
         <Zikirmatik />
+      </View>
+
+      <View className="mt-6">
+        <QiblaCompass />
       </View>
 
       <View className="mt-6">

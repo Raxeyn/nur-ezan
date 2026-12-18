@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
-import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Switch, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -15,12 +14,8 @@ import { useSettings } from '@/context/SettingsContext';
 import { buildFlow, POSTURE_STRIP, PRAYER_PLANS, stripPosture, type Hoca } from '@/data/namaz';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
+import { playSound, stopSound } from '@/services/audioService';
 import { ymd } from '@/services/prayerTimeService';
-
-const VOICE: Record<Hoca, { pitch: number; rate: number }> = {
-  erkek: { pitch: 0.82, rate: 0.92 },
-  kadin: { pitch: 1.18, rate: 0.95 },
-};
 
 export default function BenimleKilScreen() {
   const params = useLocalSearchParams<{ plan?: string }>();
@@ -39,6 +34,7 @@ export default function BenimleKilScreen() {
   const [paused, setPaused] = useState(false);
   const [word, setWord] = useState(0);
   const [done, setDone] = useState(false);
+  const [audioMissing, setAudioMissing] = useState(false);
   const prevPosture = useRef<string | null>(null);
 
   useEffect(() => {
@@ -54,18 +50,19 @@ export default function BenimleKilScreen() {
   }, [step]);
 
   const reset = useCallback(() => {
-    Speech.stop();
+    stopSound();
     setStarted(false);
     setIndex(0);
     setWord(0);
     setDone(false);
     setPaused(false);
+    setAudioMissing(false);
     prevPosture.current = null;
   }, []);
 
   // Plan ya da hoca değişince baştan
   useEffect(reset, [planId, settings.hoca, reset]);
-  useEffect(() => () => void Speech.stop(), []);
+  useEffect(() => () => stopSound(), []);
 
   const next = useCallback(() => {
     setWord(0);
@@ -83,7 +80,7 @@ export default function BenimleKilScreen() {
     setIndex((i) => Math.max(0, i - 1));
   }, []);
 
-  // Adım değişince: titreşim + sesli anlatım
+  // Adım değişince: titreşim + gerçek MP3 ses oynatma
   useEffect(() => {
     if (!started || done || !step) return;
     if (prevPosture.current !== step.posture) {
@@ -91,10 +88,12 @@ export default function BenimleKilScreen() {
       prevPosture.current = step.posture;
     }
     if (settings.voiceGuide && !paused) {
-      Speech.stop();
-      const v = VOICE[settings.hoca];
-      Speech.speak(`${step.title}. ${step.instruction}`, { language: 'tr-TR', pitch: v.pitch, rate: v.rate });
-      if (step.okuma) Speech.speak(step.okuma.arabic, { language: 'ar-SA', pitch: v.pitch, rate: 0.8 });
+      void playSound(step.audioSource).then((res) => {
+        setAudioMissing(!res.ok && res.reason === 'missing');
+      });
+    } else {
+      stopSound();
+      setAudioMissing(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, started, done]);
@@ -119,9 +118,8 @@ export default function BenimleKilScreen() {
 
   useEffect(() => {
     if (done) {
-      Speech.stop();
+      stopSound();
       h.success();
-      if (settings.voiceGuide) Speech.speak('Tebrikler! Namazını tamamladın. Allah kabul etsin.', { language: 'tr-TR', ...VOICE[settings.hoca] });
       if (plan.id === 'aksam') {
         const key = ymd(new Date());
         if (!settings.microGoalDone.includes(key)) update({ microGoalDone: [...settings.microGoalDone, key].slice(-365) });
@@ -173,7 +171,7 @@ export default function BenimleKilScreen() {
 
           <GlassCard className="mt-4" highlight>
             <View className="items-center">
-              <PostureFigure posture="kiyam" color={theme.accent} size={130} />
+              <PostureFigure posture="kiyam" hoca={settings.hoca} color={theme.accent} size={130} />
             </View>
             <Txt variant="h2" className="mt-2 text-center">
               {plan.label} · {plan.rekat} rekat
@@ -261,12 +259,17 @@ export default function BenimleKilScreen() {
           <Animated.View key={step.id} entering={lite ? undefined : FadeIn.duration(350)} exiting={lite ? undefined : FadeOut.duration(150)}>
             <GlassCard className="mt-4" highlight>
               <View className="flex-row items-center">
-                <PostureFigure posture={step.posture} color={theme.accent} size={92} />
+                <PostureFigure posture={step.posture} hoca={settings.hoca} color={theme.accent} size={92} />
                 <View className="ml-3 flex-1">
                   <Txt variant="h2">{step.title}</Txt>
                   <Txt variant="muted" className="mt-1">
                     {step.instruction}
                   </Txt>
+                  {settings.voiceGuide && audioMissing ? (
+                    <Txt variant="small" className="mt-1.5" style={{ color: theme.accent }}>
+                      Ses dosyası bekleniyor ({step.audioPath})
+                    </Txt>
+                  ) : null}
                 </View>
               </View>
 
@@ -298,7 +301,7 @@ export default function BenimleKilScreen() {
               icon={paused ? 'play' : 'pause'}
               label={paused ? 'Devam' : 'Duraklat'}
               onPress={() => {
-                if (!paused) Speech.stop();
+                if (!paused) stopSound();
                 setPaused((p) => !p);
               }}
             />

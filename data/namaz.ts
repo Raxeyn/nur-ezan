@@ -1,6 +1,12 @@
+import type { AudioSource } from 'expo-audio';
+import { buildFemalePrayerFlow } from './prayerGuideFemale';
+import { buildMalePrayerFlow } from './prayerGuideMale';
+
 /**
- * "Benimle Kıl" rehberinin içerik ve akış motoru (Hanefî mezhebi / Diyanet uygulaması).
- * Erkek ve kadınlar için farklı olan duruşlar (eller, rükû, secde, oturuş) ayrı anlatılır.
+ * "Benimle Kıl" rehberinin ortak tipleri, okumaları ve yönlendiricisi (Hanefî mezhebi / Diyanet).
+ * Erkek ve kadın kılışları ayrı dosyalarda tutulur:
+ *  - data/prayerGuideMale.ts   (assets/audio/namaz/erkek/)
+ *  - data/prayerGuideFemale.ts (assets/audio/namaz/kadin/)
  */
 export type Hoca = 'erkek' | 'kadin';
 export type Posture = 'niyet' | 'kiyam' | 'ruku' | 'kavme' | 'secde' | 'celse' | 'kade' | 'selam';
@@ -30,6 +36,15 @@ export interface Okuma {
 }
 
 export const OKUMALAR = {
+  kamet: {
+    arabic:
+      'اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ ۝ أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ (٢) ۝ أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ (٢) ۝ حَيَّ عَلَى الصَّلَاةِ (٢) ۝ حَيَّ عَلَى الْفَلَاحِ (٢) ۝ قَدْ قَامَتِ الصَّلَاةُ (٢) ۝ اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ ۝ لَا إِلَهَ إِلَّا اللَّهُ',
+    okunus:
+      'Allâhü ekber (4x). Eşhedü en lâ ilâhe illallâh (2x). Eşhedü enne Muhammeden rasûlullâh (2x). Hayye ale’s-salâh (2x). Hayye ale’l-felâh (2x). Kad kâmeti’s-salâh (2x). Allâhü ekber, Allâhü ekber. Lâ ilâhe illallâh.',
+    anlam:
+      'Allah en büyüktür. Allah’tan başka ilah olmadığına, Muhammed’in Allah’ın elçisi olduğuna şahitlik ederim. Haydi namaza, haydi kurtuluşa. Namaz başladı. Allah en büyüktür. Allah’tan başka ilah yoktur.',
+    ms: 18000,
+  },
   tekbir: { arabic: 'اللَّهُ أَكْبَرُ', okunus: 'Allâhü ekber', anlam: 'Allah en büyüktür.', ms: 2500 },
   subhaneke: {
     arabic: 'سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَى جَدُّكَ وَلَا إِلَهَ غَيْرُكَ',
@@ -103,39 +118,6 @@ export const OKUMALAR = {
   selam: { arabic: 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ', okunus: 'Esselâmü aleyküm ve rahmetullâh', anlam: 'Allah’ın selamı ve rahmeti üzerinize olsun.', ms: 3500 },
 } satisfies Record<string, Okuma>;
 
-type G = Record<Hoca, string>;
-
-const TARIF = {
-  tekbir: {
-    erkek: 'Ayakta kıbleye dön. Ellerini, başparmakların kulak yumuşaklarına değecek şekilde kaldır ve “Allâhü ekber” de.',
-    kadin: 'Ayakta kıbleye dön. Ellerini omuz hizasına kadar kaldır ve “Allâhü ekber” de.',
-  } satisfies G,
-  kiyam: {
-    erkek: 'Sağ elini sol elinin üzerine koy, göbeğinin altında bağla. Gözlerin secde edeceğin yere baksın.',
-    kadin: 'Sağ elini sol elinin üzerine koy, göğsünün üzerinde tut. Gözlerin secde edeceğin yere baksın.',
-  } satisfies G,
-  ruku: {
-    erkek: '“Allâhü ekber” diyerek eğil. Parmaklarını açıp dizlerini kavra; sırtın ve başın düz bir çizgi olsun.',
-    kadin: '“Allâhü ekber” diyerek biraz daha az eğil. Ellerini parmakların bitişik şekilde dizlerinin üzerine koy.',
-  } satisfies G,
-  kavme: {
-    erkek: 'Rükûdan doğrul ve bir an dimdik dur. Ellerin yanlarında serbest kalsın.',
-    kadin: 'Rükûdan doğrul ve bir an dimdik dur. Ellerin yanlarında serbest kalsın.',
-  } satisfies G,
-  secde: {
-    erkek: '“Allâhü ekber” diyerek secdeye var: önce dizler, sonra eller, sonra burun ve alın yere. Dirseklerin yerden ve yanlarından ayrık olsun.',
-    kadin: '“Allâhü ekber” diyerek secdeye var: önce dizler, sonra eller, sonra burun ve alın yere. Kollarını yanlarına yakın tut, karnını uyluklarına yaklaştır; toplu dur.',
-  } satisfies G,
-  celse: {
-    erkek: '“Allâhü ekber” diyerek kalk ve dizlerinin üzerine otur. Bir “Sübhânallah” diyecek kadar dur.',
-    kadin: '“Allâhü ekber” diyerek kalk ve otur. Bir “Sübhânallah” diyecek kadar dur.',
-  } satisfies G,
-  kade: {
-    erkek: 'Sol ayağının üzerine otur, sağ ayağını parmakları kıbleye bakacak şekilde dik tut. Ellerini dizlerinin üzerine koy.',
-    kadin: 'Ayaklarını sağ tarafa doğru çıkarıp yere otur. Ellerini parmakları bitişik olarak dizlerinin üzerine koy.',
-  } satisfies G,
-};
-
 export interface FlowStep {
   id: string;
   rekat: number;
@@ -143,6 +125,10 @@ export interface FlowStep {
   title: string;
   instruction: string;
   okuma?: Okuma;
+  /** İlgili gerçek MP3 dosyasının klasör yolu */
+  audioPath: string;
+  /** Gerçek MP3 eklendiğinde require(...) ile bağlanır; yoksa null ("Ses dosyası bekleniyor") */
+  audioSource: AudioSource | null;
   /** otomatik modda bu adımda kalınacak süre */
   durationMs: number;
   /** bu adımdan sonra rekat tamamlanıyor mu */
@@ -165,63 +151,10 @@ export const PRAYER_PLANS: PrayerPlan[] = [
   { id: 'yatsi', label: 'Yatsı Farzı', niyetVakit: 'yatsı', rekat: 4, hint: '4 rekat' },
 ];
 
-function hold(okuma: Okuma): number {
+export function holdDuration(okuma: Okuma): number {
   return okuma.ms + 1500;
 }
 
 export function buildFlow(plan: PrayerPlan, hoca: Hoca): FlowStep[] {
-  const steps: FlowStep[] = [];
-  const add = (s: Omit<FlowStep, 'id' | 'durationMs'> & { durationMs?: number }) =>
-    steps.push({ ...s, id: `${s.rekat}-${steps.length}`, durationMs: s.durationMs ?? (s.okuma ? hold(s.okuma) : 5000) });
-
-  add({
-    rekat: 1, posture: 'niyet', title: 'Niyet',
-    instruction: `Kalbinden geçir: “Niyet ettim Allah rızası için bugünkü ${plan.niyetVakit} namazının farzını kılmaya.” Niyet kalple yapılır; dille söylemek zorunlu değildir.`,
-    durationMs: 7000,
-  });
-
-  for (let r = 1; r <= plan.rekat; r++) {
-    if (r === 1) {
-      add({ rekat: r, posture: 'kiyam', title: 'İftitah Tekbiri', instruction: TARIF.tekbir[hoca], okuma: OKUMALAR.tekbir });
-      add({ rekat: r, posture: 'kiyam', title: 'Sübhâneke', instruction: TARIF.kiyam[hoca], okuma: OKUMALAR.subhaneke });
-      add({ rekat: r, posture: 'kiyam', title: 'Eûzü – Besmele', instruction: 'İçinden (sessizce) oku.', okuma: OKUMALAR.euzuBesmele });
-    } else {
-      add({ rekat: r, posture: 'kiyam', title: `${r}. Rekata Kalk`, instruction: `“Allâhü ekber” diyerek ayağa kalk. ${TARIF.kiyam[hoca]}`, okuma: OKUMALAR.besmele });
-    }
-    add({ rekat: r, posture: 'kiyam', title: 'Fâtiha', instruction: 'Fâtiha’yı oku. Bitirince içinden “Âmîn” de.', okuma: OKUMALAR.fatiha });
-    // Farzların ilk iki rekatında zamm-ı sûre okunur
-    if (r <= 2) {
-      add({
-        rekat: r, posture: 'kiyam', title: r === 1 ? 'Kısa Sûre: İhlâs' : 'Kısa Sûre: Kevser',
-        instruction: 'Fâtiha’dan sonra kısa bir sûre oku.', okuma: r === 1 ? OKUMALAR.ihlas : OKUMALAR.kevser,
-      });
-    }
-    add({ rekat: r, posture: 'ruku', title: 'Rükû', instruction: TARIF.ruku[hoca], okuma: OKUMALAR.ruku });
-    add({ rekat: r, posture: 'kavme', title: 'Doğrulma (Kavme)', instruction: TARIF.kavme[hoca], okuma: OKUMALAR.kavme });
-    add({ rekat: r, posture: 'secde', title: '1. Secde', instruction: TARIF.secde[hoca], okuma: OKUMALAR.secde });
-    add({ rekat: r, posture: 'celse', title: 'Celse (Kısa Oturuş)', instruction: TARIF.celse[hoca], durationMs: 3500 });
-    const lastRekat = r === plan.rekat;
-    const firstSitting = r === 2 && !lastRekat;
-    add({
-      rekat: r, posture: 'secde', title: '2. Secde',
-      instruction: '“Allâhü ekber” diyerek tekrar secdeye var.', okuma: OKUMALAR.secde,
-      endsRekat: !firstSitting && !lastRekat,
-    });
-
-    if (firstSitting) {
-      add({
-        rekat: r, posture: 'kade', title: 'İlk Oturuş (Ka’de-i Ûlâ)',
-        instruction: `${TARIF.kade[hoca]} Sadece “Ettehiyyâtü”yü oku, sonra kalk.`, okuma: OKUMALAR.tahiyyat, endsRekat: true,
-      });
-    }
-    if (lastRekat) {
-      add({ rekat: r, posture: 'kade', title: 'Son Oturuş: Ettehiyyâtü', instruction: TARIF.kade[hoca], okuma: OKUMALAR.tahiyyat });
-      add({ rekat: r, posture: 'kade', title: 'Allâhümme Salli', instruction: 'Oturmaya devam et.', okuma: OKUMALAR.salli });
-      add({ rekat: r, posture: 'kade', title: 'Allâhümme Bârik', instruction: 'Oturmaya devam et.', okuma: OKUMALAR.barik });
-      add({ rekat: r, posture: 'kade', title: 'Rabbenâ Duaları', instruction: 'Oturmaya devam et.', okuma: OKUMALAR.rabbena });
-      add({ rekat: r, posture: 'selam', title: 'Sağa Selam', instruction: 'Başını sağ omzuna doğru çevir ve selam ver.', okuma: OKUMALAR.selam });
-      add({ rekat: r, posture: 'selam', title: 'Sola Selam', instruction: 'Başını sol omzuna doğru çevir ve selam ver. Namazın tamamlandı. 🤍', okuma: OKUMALAR.selam, endsRekat: true });
-    }
-  }
-  return steps;
+  return hoca === 'erkek' ? buildMalePrayerFlow(plan) : buildFemalePrayerFlow(plan);
 }

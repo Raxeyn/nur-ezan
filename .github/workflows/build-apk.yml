@@ -104,7 +104,7 @@ jobs:
     needs: build
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+      EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID || '87d2557a-fb02-4609-8d5b-1eea1f53eae7' }}
     steps:
       - name: Secret kontrolü
         id: check

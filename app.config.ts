@@ -9,7 +9,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 export default ({ config }: ConfigContext): ExpoConfig => {
   const version = process.env.APP_VERSION ?? config.version ?? '1.0.0';
   const versionCode = Number(process.env.VERSION_CODE ?? config.android?.versionCode ?? 1);
-  const projectId = process.env.EAS_PROJECT_ID;
+  const projectId = process.env.EAS_PROJECT_ID ?? config.extra?.eas?.projectId;
   const githubRepo = process.env.GITHUB_REPOSITORY ?? process.env.NUR_GITHUB_REPO ?? '';
 
   return {

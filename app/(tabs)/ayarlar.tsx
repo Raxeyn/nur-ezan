@@ -37,6 +37,7 @@ export default function AyarlarScreen() {
   const theme = useTheme();
   const [name, setName] = useState(settings.appName);
   const [playing, setPlaying] = useState<AdhanSoundId | null>(null);
+  const [missingSound, setMissingSound] = useState<AdhanSoundId | null>(null);
   const [checking, setChecking] = useState(false);
   const [release, setRelease] = useState<ApkRelease | null>(null);
   const tip = getBrandTip();
@@ -44,14 +45,20 @@ export default function AyarlarScreen() {
   useEffect(() => setName(settings.appName), [settings.appName]);
   useEffect(() => () => stopSound(), []);
 
-  const preview = (id: AdhanSoundId) => {
+  const preview = async (id: AdhanSoundId) => {
     if (playing === id) {
       stopSound();
       setPlaying(null);
       return;
     }
+    setMissingSound(null);
+    const res = await playAdhan(settings, id);
+    if (!res.ok) {
+      setPlaying(null);
+      setMissingSound(id);
+      return;
+    }
     setPlaying(id);
-    void playAdhan(settings, id);
   };
 
   const pickCustomSound = async () => {
@@ -155,11 +162,11 @@ export default function AyarlarScreen() {
             key={s.id}
             icon={settings.adhanSound === s.id ? 'radio-button-on' : 'radio-button-off'}
             title={s.label}
-            subtitle={s.description}
+            subtitle={missingSound === s.id ? 'Ses dosyası bekleniyor' : s.description}
             onPress={() => update({ adhanSound: s.id })}
             right={
-              <Pressable onPress={() => preview(s.id)} hitSlop={10}>
-                <Ionicons name={playing === s.id ? 'stop-circle' : 'play-circle'} size={30} color={theme.accent} />
+              <Pressable onPress={() => void preview(s.id)} hitSlop={10}>
+                <Ionicons name={playing === s.id ? 'stop-circle' : 'play-circle'} size={30} color={s.source ? theme.accent : theme.textMuted} />
               </Pressable>
             }
           />
@@ -168,16 +175,16 @@ export default function AyarlarScreen() {
           <SettingRow
             icon={settings.adhanSound === 'custom' ? 'radio-button-on' : 'radio-button-off'}
             title={settings.customSound.name}
-            subtitle="Özel ses · uygulama açıkken birebir çalar; arka planda İstanbul makamı kullanılır"
+            subtitle="Özel MP3 · uygulama açıkken birebir çalar; arka planda bildirim sesi kullanılır"
             onPress={() => update({ adhanSound: 'custom' })}
             right={
-              <Pressable onPress={() => preview('custom')} hitSlop={10}>
+              <Pressable onPress={() => void preview('custom')} hitSlop={10}>
                 <Ionicons name={playing === 'custom' ? 'stop-circle' : 'play-circle'} size={30} color={theme.accent} />
               </Pressable>
             }
           />
         ) : null}
-        <Button className="mt-2" variant="ghost" icon="add" label="Özel Ses Ekle" onPress={() => void pickCustomSound()} />
+        <Button className="mt-2" variant="ghost" icon="add" label="Özel MP3 Ezan Ekle" onPress={() => void pickCustomSound()} />
       </Section>
 
       <Section title="Konum">

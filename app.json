@@ -11,10 +11,16 @@
     "runtimeVersion": "1",
     "updates": {
       "enabled": true,
+      "url": "https://u.expo.dev/87d2557a-fb02-4609-8d5b-1eea1f53eae7",
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0,
       "requestHeaders": {
         "expo-channel-name": "production"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "87d2557a-fb02-4609-8d5b-1eea1f53eae7"
       }
     },
     "ios": {
