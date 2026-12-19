@@ -87,7 +87,7 @@ export default function BenimleKilScreen() {
       h.medium();
       prevPosture.current = step.posture;
     }
-    if (settings.voiceGuide && !paused) {
+    if (settings.voiceGuide && !paused && step.okuma) {
       void playSound(step.audioSource, {
         title: `${plan.label} · ${step.title}`,
         artist: settings.hoca === 'erkek' ? 'Erkek Hoca · Benimle Kıl' : 'Kadın Hoca · Benimle Kıl',

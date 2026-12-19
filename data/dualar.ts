@@ -23,6 +23,9 @@ export const DUA_KATEGORILERI: { id: DuaKategori; label: string; icon: string }[
 ];
 
 const DUA_AUDIO_SOURCES: Record<string, AudioSource | null> = {
+  'sabah-1': require('../assets/audio/dualar/sabah-1.mp3') as AudioSource,
+  'sabah-2': require('../assets/audio/dualar/sabah-2.mp3') as AudioSource,
+  'sabah-3': require('../assets/audio/dualar/sabah-3.mp3') as AudioSource,
   'huzur-1': require('../assets/audio/dualar/huzur-1.mp3') as AudioSource,
   'huzur-2': require('../assets/audio/dualar/huzur-2.mp3') as AudioSource,
   'huzur-3': require('../assets/audio/dualar/huzur-3.mp3') as AudioSource,

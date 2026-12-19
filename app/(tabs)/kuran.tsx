@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
 import { Screen } from '@/components/Screen';
@@ -10,7 +10,7 @@ import { ELIFBA_PAGES, type ElifbaCell } from '@/data/elifba';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { playSound, stopSound } from '@/services/audioService';
-import { fetchSurah, POPULAR_SURAHS, type SurahDetail } from '@/services/quranService';
+import { fetchAllSurahs, fetchSurah, type SurahDetail, type SurahMeta } from '@/services/quranService';
 
 type KuranMode = 'elifba' | 'mushaf';
 type PracticeStage = 'idle' | 'teacher' | 'student';
@@ -21,7 +21,6 @@ function ElifbaView() {
   const [pageIdx, setPageIdx] = useState(0);
   const [selected, setSelected] = useState<ElifbaCell | null>(ELIFBA_PAGES[0].cells[0]);
   const [stage, setStage] = useState<PracticeStage>('idle');
-  const [audioMissing, setAudioMissing] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const page = ELIFBA_PAGES[pageIdx];
@@ -39,8 +38,13 @@ function ElifbaView() {
     if (timerRef.current) clearTimeout(timerRef.current);
     setStage('teacher');
 
-    const res = await playSound(cell.audioSource ?? null);
-    setAudioMissing(!res.ok && res.reason === 'missing');
+    if (cell.audioSource) {
+      await playSound(cell.audioSource, {
+        title: `Elif-Bâ · ${cell.okunus}`,
+        artist: 'NÛR Kur’an Öğreniyorum',
+        album: page.title,
+      });
+    }
 
     timerRef.current = setTimeout(() => {
       setStage('student');
@@ -49,7 +53,6 @@ function ElifbaView() {
 
   return (
     <View>
-      {/* Sayfa Geçişi */}
       <View className="mt-4 flex-row items-center justify-between">
         <Pressable
           onPress={() => {
@@ -87,7 +90,6 @@ function ElifbaView() {
         {page.subtitle}
       </Txt>
 
-      {/* 5. Görseldeki Gibi Klasik Elif-Bâ Sayfa Izgarası (Sağdan Sola) */}
       <View
         className="mt-3 rounded-2xl p-3"
         style={{ backgroundColor: '#F3E7CE', borderWidth: 2, borderColor: '#8B734B' }}
@@ -120,13 +122,12 @@ function ElifbaView() {
         </View>
       </View>
 
-      {/* Hoca Söyler -> Sen Tekrar Et + Detaylı Bilgi Kartı */}
       {selected ? (
         <GlassCard className="mt-4" highlight>
           <View className="flex-row items-center justify-between">
             <Txt variant="accent">SEÇİLİ HARF / KELİME BİLGİSİ</Txt>
             <Pressable onPress={() => void onSelectCell(selected)} hitSlop={8}>
-              <Ionicons name="volume-high-outline" size={22} color={theme.accent} />
+              <Ionicons name="refresh-circle-outline" size={22} color={theme.accent} />
             </Pressable>
           </View>
 
@@ -137,14 +138,9 @@ function ElifbaView() {
             >
               <Txt className="text-xs font-semibold" style={{ color: stage === 'teacher' ? theme.accentSoft : '#4ADE80' }}>
                 {stage === 'teacher'
-                  ? `🎧 Hoca Okuyor: “${selected.okunus}”`
+                  ? `📖 Okunuşu: “${selected.okunus}”`
                   : `🗣️ Şimdi Sen Tekrar Et: “${selected.okunus}”`}
               </Txt>
-              {audioMissing ? (
-                <Txt variant="small" className="mt-0.5">
-                  Ses dosyası bekleniyor (gerçek MP3 eklendiğinde otomatik okunur)
-                </Txt>
-              ) : null}
             </View>
           ) : null}
 
@@ -172,54 +168,81 @@ function ElifbaView() {
 function MushafView() {
   const theme = useTheme();
   const h = useHaptics();
+  const [surahs, setSurahs] = useState<SurahMeta[]>([]);
+  const [query, setQuery] = useState('');
   const [surahNum, setSurahNum] = useState(1);
   const [surah, setSurah] = useState<SurahDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [playingAyah, setPlayingAyah] = useState<number | null>(null);
+  const [playingKey, setPlayingKey] = useState<string | null>(null);
+  const [audioError, setAudioError] = useState(false);
 
   useEffect(() => {
-    let alive = true;
+    void fetchAllSurahs().then(setSurahs);
+  }, []);
+
+  const filteredSurahs = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase('tr-TR');
+    if (!q) return surahs;
+    return surahs.filter(
+      (s) =>
+        s.turkishName.toLocaleLowerCase('tr-TR').includes(q) ||
+        s.englishName.toLocaleLowerCase('tr-TR').includes(q) ||
+        String(s.number) === q,
+    );
+  }, [surahs, query]);
+
+  const loadSurah = (num: number) => {
     setLoading(true);
     setError(false);
     stopSound();
-    setPlayingAyah(null);
+    setPlayingKey(null);
+    setAudioError(false);
+    fetchSurah(num)
+      .then(setSurah)
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  };
 
-    fetchSurah(surahNum)
-      .then((d) => {
-        if (alive) setSurah(d);
-      })
-      .catch(() => {
-        if (alive) setError(true);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-
-    return () => {
-      alive = false;
-      stopSound();
-    };
+  useEffect(() => {
+    loadSurah(surahNum);
+    return () => stopSound();
   }, [surahNum]);
 
-  const togglePlay = async (ayahNum: number, url: string) => {
-    if (playingAyah === ayahNum) {
+  const togglePlay = async (key: string, url: string, title: string) => {
+    h.select();
+    if (playingKey === key) {
       stopSound();
-      setPlayingAyah(null);
+      setPlayingKey(null);
       return;
     }
+    setAudioError(false);
     const res = await playSound(url || null, {
-      title: `${surah?.meta.turkishName ?? 'Kur’an'} · ${ayahNum}. Ayet`,
+      title,
       artist: 'Mişari Râşid el-Afâsî',
       album: 'NÛR Kur’an-ı Kerim',
     });
-    if (res.ok) setPlayingAyah(ayahNum);
+    if (res.ok) {
+      setPlayingKey(key);
+    } else {
+      setPlayingKey(null);
+      setAudioError(true);
+    }
   };
 
   return (
     <View className="mt-4">
+      <TextInput
+        value={query}
+        onChangeText={setQuery}
+        placeholder="114 Sûreden ara (ör. Yasin, Bakara, 112)…"
+        placeholderTextColor={theme.textMuted}
+        className="mb-3 rounded-2xl px-4 py-2.5 text-sm"
+        style={{ color: theme.text, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: theme.glassBorder }}
+      />
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {POPULAR_SURAHS.map((s) => {
+        {filteredSurahs.map((s) => {
           const active = s.number === surahNum;
           return (
             <Pressable
@@ -238,9 +261,11 @@ function MushafView() {
               <Txt className="font-semibold" style={{ color: active ? '#1A1206' : theme.text }}>
                 {s.number}. {s.turkishName}
               </Txt>
-              <Txt variant="small" style={{ color: active ? '#1A1206' : theme.textMuted }}>
-                {s.numberOfAyahs} ayet
-              </Txt>
+              {s.numberOfAyahs > 0 ? (
+                <Txt variant="small" style={{ color: active ? '#1A1206' : theme.textMuted }}>
+                  {s.numberOfAyahs} ayet
+                </Txt>
+              ) : null}
             </Pressable>
           );
         })}
@@ -254,7 +279,7 @@ function MushafView() {
       ) : error || !surah ? (
         <GlassCard className="mt-4 items-center py-6">
           <Txt variant="muted">Sure yüklenemedi. İnternet bağlantınızı kontrol edin.</Txt>
-          <Button className="mt-3" variant="ghost" label="Tekrar dene" onPress={() => setSurahNum((n) => n)} />
+          <Button className="mt-3" variant="ghost" label="Tekrar dene" onPress={() => loadSurah(surahNum)} />
         </GlassCard>
       ) : (
         <View className="mt-4">
@@ -264,17 +289,32 @@ function MushafView() {
             <Txt variant="small" className="mt-1 text-center">
               Diyanet İşleri Meali · Hafız Mişari el-Afasi tilaveti
             </Txt>
+            <Button
+              className="mt-3"
+              icon={playingKey === 'full' ? 'stop' : 'play'}
+              label={playingKey === 'full' ? 'Tilaveti Durdur' : 'Sûreyi Baştan Sona Dinle'}
+              onPress={() => void togglePlay('full', surah.fullAudioUrl, `${surah.meta.turkishName} Sûresi (Tam)`)}
+            />
+            {audioError ? (
+              <Txt variant="small" className="mt-2 text-center" style={{ color: '#F87171' }}>
+                Ses akışı başlatılamadı; internet bağlantınızı kontrol edin.
+              </Txt>
+            ) : null}
           </GlassCard>
 
           {surah.ayahs.map((a) => {
-            const isPlaying = playingAyah === a.numberInSurah;
+            const key = `ayah-${a.numberInSurah}`;
+            const isPlaying = playingKey === key;
             return (
               <GlassCard key={a.numberInSurah} className="mt-3">
                 <View className="flex-row items-center justify-between">
                   <View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: theme.accent + '28' }}>
                     <Txt variant="accent">{a.numberInSurah}. Ayet</Txt>
                   </View>
-                  <Pressable onPress={() => void togglePlay(a.numberInSurah, a.audioUrl)} hitSlop={10}>
+                  <Pressable
+                    onPress={() => void togglePlay(key, a.audioUrl, `${surah.meta.turkishName} · ${a.numberInSurah}. Ayet`)}
+                    hitSlop={10}
+                  >
                     <Ionicons name={isPlaying ? 'stop-circle' : 'play-circle'} size={28} color={theme.accent} />
                   </Pressable>
                 </View>
@@ -294,25 +334,25 @@ function MushafView() {
 }
 
 export default function KuranScreen() {
-  const [mode, setMode] = useState<KuranMode>('elifba');
+  const [mode, setMode] = useState<KuranMode>('mushaf');
 
   return (
     <Screen>
-      <Txt variant="title">Kur’an Öğreniyorum</Txt>
+      <Txt variant="title">Kur’an-ı Kerim</Txt>
       <Txt variant="muted" className="mb-4 mt-1">
-        Adım adım Elif-Bâ çalışın veya Kur’an-ı Kerim okuyup dinleyin.
+        114 Sûre (Diyanet Meali + Sesli Tilavet) ve adım adım Elif-Bâ.
       </Txt>
 
       <Segmented<KuranMode>
         options={[
-          { id: 'elifba', label: 'Elif-Bâ (Öğren)' },
           { id: 'mushaf', label: 'Kur’an-ı Kerim' },
+          { id: 'elifba', label: 'Elif-Bâ (Öğren)' },
         ]}
         value={mode}
         onChange={setMode}
       />
 
-      {mode === 'elifba' ? <ElifbaView /> : <MushafView />}
+      {mode === 'mushaf' ? <MushafView /> : <ElifbaView />}
     </Screen>
   );
 }
