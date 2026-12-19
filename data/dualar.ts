@@ -22,12 +22,14 @@ export const DUA_KATEGORILERI: { id: DuaKategori; label: string; icon: string }[
   { id: 'sifa', label: 'Şifa', icon: 'heart-outline' },
 ];
 
-/**
- * Gerçek MP3 dosyaları assets/audio/dualar/ klasörüne eklendiğinde
- * buraya require('../assets/audio/dualar/<id>.mp3') şeklinde bağlanır.
- * Eklenmediğinde null kalır ve oynatıcı "Ses dosyası bekleniyor" uyarısı gösterir.
- */
-const DUA_AUDIO_SOURCES: Record<string, AudioSource | null> = {};
+const DUA_AUDIO_SOURCES: Record<string, AudioSource | null> = {
+  'huzur-1': require('../assets/audio/dualar/huzur-1.mp3') as AudioSource,
+  'huzur-2': require('../assets/audio/dualar/huzur-2.mp3') as AudioSource,
+  'huzur-3': require('../assets/audio/dualar/huzur-3.mp3') as AudioSource,
+  'huzur-4': require('../assets/audio/dualar/huzur-4.mp3') as AudioSource,
+  'sifa-2': require('../assets/audio/dualar/sifa-2.mp3') as AudioSource,
+  'sifa-3': require('../assets/audio/dualar/sifa-3.mp3') as AudioSource,
+};
 
 export const DUALAR: Dua[] = (quranDuas as Omit<Dua, 'audioSource'>[]).map((d) => ({
   ...d,

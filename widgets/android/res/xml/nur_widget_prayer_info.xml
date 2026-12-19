@@ -8,4 +8,5 @@
   android:resizeMode="horizontal|vertical"
   android:updatePeriodMillis="1800000"
   android:description="@string/nur_widget_prayer_desc"
+  android:previewImage="@drawable/nur_preview_prayer"
   android:widgetCategory="home_screen" />
