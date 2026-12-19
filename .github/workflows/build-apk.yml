@@ -99,9 +99,10 @@ jobs:
           retention-days: 14
 
   ota:
-    # İsteğe bağlı: EXPO_TOKEN ve EAS_PROJECT_ID secret'ları tanımlıysa JS/arayüz değişikliklerini OTA olarak da yayınlar.
+    # İsteğe bağlı: EXPO_TOKEN secret'ı tanımlıysa JS/arayüz değişikliklerini OTA olarak da yayınlar.
     runs-on: ubuntu-latest
     needs: build
+    continue-on-error: true
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID || '87d2557a-fb02-4609-8d5b-1eea1f53eae7' }}
@@ -121,4 +122,4 @@ jobs:
         if: steps.check.outputs.enabled == 'true'
         run: |
           npm ci
-          npx eas-cli@latest update --branch production --message "${{ github.event.head_commit.message || 'OTA güncellemesi' }}" --non-interactive --platform android
+          npx eas-cli@latest update --channel production --auto --non-interactive --platform android
