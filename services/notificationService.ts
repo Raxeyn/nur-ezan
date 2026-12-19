@@ -2,6 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
 import { ADHAN_SOUNDS, getSound, noVibrateChannelId, PRE_ALERT, type AdhanSound } from '@/constants/sounds';
+import { ACCENTS, CUSTOM_THEMES } from '@/constants/theme';
+import { ayetOfDay } from '@/data/ayetler';
 import { getUpcomingEvents } from './eventsService';
 import { flattenMoments, getCurrentAndNext, getTodayTimes, type DayTimes } from './prayerTimeService';
 import type { PrayerNotif, Settings } from './settings';
@@ -32,6 +34,21 @@ const GENTLE_LINES: Record<PrayerKey, string> = {
   aksam: '“Rabbini hamd ile tesbih et ve secde edenlerden ol.” (Hicr 15:98) · Akşam vakti girdi. 🤍',
   yatsi: '“Kulun Rabbine en yakın olduğu an secde anıdır.” (Müslim) · Günü huzurla kapat.',
 };
+
+function getNotificationAccent(settings: Pick<Settings, 'accent' | 'appTheme'>): string {
+  if (settings.accent && settings.accent !== 'otomatik' && settings.accent in ACCENTS) {
+    return ACCENTS[settings.accent].dark.accent;
+  }
+  if (settings.appTheme && settings.appTheme !== 'vakit') {
+    return CUSTOM_THEMES[settings.appTheme]?.accent ?? '#F5C26B';
+  }
+  return '#F5C26B';
+}
+
+function formatStickyGrid(t: DayTimes['times'], nextKey?: PrayerKey): string {
+  const cell = (k: PrayerKey, label: string) => `${nextKey === k ? '▸ ' : ''}${label} ${t[k]}`;
+  return `${cell('imsak', 'İmsak')}  ·  ${cell('gunes', 'Güneş')}  ·  ${cell('ogle', 'Öğle')}\n${cell('ikindi', 'İkindi')}  ·  ${cell('aksam', 'Akşam')}  ·  ${cell('yatsi', 'Yatsı')}`;
+}
 
 export async function ensureChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
@@ -153,19 +170,38 @@ export async function updateStickyPrayerBar(days: DayTimes[], settings: Settings
   }
   const { next } = getCurrentAndNext(days, now);
   const t = today.times;
-  const nextLabel = next ? `${PRAYER_LABELS[next.key]}: ${t[next.key]}` : `İmsak: ${t.imsak}`;
+  const accent = getNotificationAccent(settings);
+  const style = settings.stickyBarStyle ?? 'detailed';
+  const showHijri = settings.stickyShowHijri ?? true;
+
+  const nextName = next ? PRAYER_LABELS[next.key] : 'İmsak';
+  const nextTime = next ? t[next.key] : t.imsak;
   const diffMin = next ? Math.max(1, Math.round((next.at.getTime() - now.getTime()) / 60000)) : 0;
   const rem = diffMin >= 60 ? `${Math.floor(diffMin / 60)} sa ${diffMin % 60} dk` : `${diffMin} dk`;
+
+  const title = next ? `${nextName} ${nextTime} · ${rem} kaldı` : `İmsak ${t.imsak}`;
+  const hijriPart = `${today.hijri.day} ${today.hijri.monthName}`;
+  const subtitle = showHijri ? `${hijriPart} · ${locationLabel}` : locationLabel;
+
+  let body: string;
+  if (style === 'compact') {
+    body = `▸ ${nextName} ${nextTime}  ·  ${locationLabel}`;
+  } else if (style === 'spiritual') {
+    const ayet = ayetOfDay();
+    body = `${formatStickyGrid(t, next?.key)}\n“${ayet.meaning}” (${ayet.ref})`;
+  } else {
+    body = formatStickyGrid(t, next?.key);
+  }
 
   await Notifications.scheduleNotificationAsync({
     identifier: STICKY_NOTIFICATION_ID,
     content: {
-      title: `${settings.appName} · ${nextLabel}${next ? ` (${rem} kaldı)` : ''}`,
-      subtitle: `${locationLabel} · ${today.hijri.day} ${today.hijri.monthName}`,
-      body: `İmsak ${t.imsak} · Güneş ${t.gunes} · Öğle ${t.ogle} · İkindi ${t.ikindi} · Akşam ${t.aksam} · Yatsı ${t.yatsi}`,
+      title,
+      subtitle,
+      body,
       sticky: true,
       autoDismiss: false,
-      color: '#F5C26B',
+      color: accent,
       data: { kind: 'sticky' } satisfies NurNotificationData,
     },
     trigger: Platform.OS === 'android' ? { channelId: STICKY_CHANNEL_ID } : null,
@@ -359,12 +395,13 @@ export async function sendTestNotification(settings: Settings, prayer: PrayerKey
   await ensureChannels();
   const cfg = settings.prayerNotifs[prayer];
   const plan = planFor(cfg, settings, 'at');
+  const accent = getNotificationAccent(settings);
   return Notifications.scheduleNotificationAsync({
     content: {
       title: `${settings.appName} · ${PRAYER_LABELS[prayer]} test bildirimi`,
       body: 'Bildirim ayarların bu şekilde çalışacak. 🤍',
       sound: plan.sound,
-      color: '#F5C26B',
+      color: accent,
       data: { kind: plan.kind, prayer, custom: plan.custom } satisfies NurNotificationData,
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: plan.channelId },

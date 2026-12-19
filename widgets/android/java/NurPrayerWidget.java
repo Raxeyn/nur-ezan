@@ -101,7 +101,7 @@ public class NurPrayerWidget extends AppWidgetProvider {
         boolean passed = !isNext && minutes(t) >= 0 && minutes(t) <= nowMin;
         int color = isNext ? st.accent : (passed ? st.textMuted : st.text);
         float base = st.wide ? 10f : 11f;
-        st.text(views, NAMES[i], LABELS[i], base, color);
+        st.text(views, NAMES[i], isNext ? "▸ " + LABELS[i] : LABELS[i], base, color);
         st.text(views, TIMES[i], t, st.wide ? 12f : 11f, color);
         views.setViewVisibility(ROWS[i], View.VISIBLE);
       }

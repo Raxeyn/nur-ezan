@@ -25,6 +25,7 @@ export type PrayerNotifs = Record<PrayerKey, PrayerNotif>;
 
 export type WidgetLayout = 'compact' | 'wide';
 export type WidgetShow = 'next' | 'all';
+export type StickyBarStyle = 'detailed' | 'compact' | 'spiritual';
 
 /** Ana ekran widget'ı görünümü (ayarlar uygulamada kalıcıdır, widget'a "nur.widget" verisiyle iletilir) */
 export interface WidgetSettings {
@@ -55,6 +56,10 @@ export interface Settings {
   showHadithInNotifications: boolean;
   /** Bildirim çubuğunda sabit vakit kartı */
   stickyBarEnabled: boolean;
+  /** Sabit bildirim çubuğu görünüm stili */
+  stickyBarStyle: StickyBarStyle;
+  /** Sabit bildirimde Hicrî tarih göster */
+  stickyShowHijri: boolean;
   /** İlk açılış / hoş geldiniz ekranı tamamlandı mı */
   onboardingDone: boolean;
   adhanSound: AdhanSoundId;
@@ -113,6 +118,8 @@ export const DEFAULT_SETTINGS: Settings = {
   widget: DEFAULT_WIDGET,
   showHadithInNotifications: true,
   stickyBarEnabled: true,
+  stickyBarStyle: 'detailed',
+  stickyShowHijri: true,
   onboardingDone: false,
   adhanSound: 'istanbul',
   hoca: 'erkek',
@@ -197,5 +204,9 @@ export function normalizeSettings(saved?: unknown): Settings {
   if (merged.adhanSound !== 'custom' && !ADHAN_SOUNDS.some((a) => a.id === merged.adhanSound)) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (merged.adhanSound === 'custom' && !merged.customSound?.uri) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (!Array.isArray(merged.microGoalDone)) merged.microGoalDone = [];
+  if (merged.stickyBarStyle !== 'detailed' && merged.stickyBarStyle !== 'compact' && merged.stickyBarStyle !== 'spiritual') {
+    merged.stickyBarStyle = DEFAULT_SETTINGS.stickyBarStyle;
+  }
+  if (typeof merged.stickyShowHijri !== 'boolean') merged.stickyShowHijri = DEFAULT_SETTINGS.stickyShowHijri;
   return merged;
 }

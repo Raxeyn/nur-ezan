@@ -15,7 +15,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { playAdhan, stopSound } from '@/services/audioService';
 import { requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
-import type { NotifMode, PrayerNotif } from '@/services/settings';
+import type { NotifMode, PrayerNotif, StickyBarStyle } from '@/services/settings';
 
 const MODES: { id: NotifMode; label: string }[] = [
   { id: 'ezan', label: 'Ezan sesi' },
@@ -146,6 +146,9 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
 
 export default function BildirimAyarScreen() {
   const { settings, update } = useSettings();
+  const theme = useTheme();
+  const stickyStyle = settings.stickyBarStyle ?? 'detailed';
+  const showHijri = settings.stickyShowHijri ?? true;
 
   return (
     <SubScreen title="Bildirimleri Düzenle" subtitle="Her vakit için ayrı bildirim, ezan sesi, uyarı ve titreşim ayarı.">
@@ -161,6 +164,60 @@ export default function BildirimAyarScreen() {
           }}
         />
       </GlassCard>
+
+      <Section title="Sabit Bildirim Çubuğu">
+        <SettingRow
+          icon="pin-outline"
+          title="Bildirim panelinde sabit vakit kartı"
+          subtitle="Günün vakitlerini ve kalan süreyi bildirim çubuğunda gösterir"
+          value={settings.stickyBarEnabled ?? true}
+          onValueChange={async (v) => {
+            if (v) await requestNotificationPermission();
+            update({ stickyBarEnabled: v });
+          }}
+        />
+        {(settings.stickyBarEnabled ?? true) ? (
+          <>
+            <Txt variant="small" className="mb-2 mt-2">
+              Görünüm stili
+            </Txt>
+            <Segmented<StickyBarStyle>
+              options={[
+                { id: 'detailed', label: 'Detaylı' },
+                { id: 'compact', label: 'Sade' },
+                { id: 'spiritual', label: 'Manevî' },
+              ]}
+              value={stickyStyle}
+              onChange={(v) => update({ stickyBarStyle: v })}
+            />
+            <SettingRow
+              icon="calendar-outline"
+              title="Hicrî tarihi göster"
+              subtitle="Üst satırda Hicrî gün ve ay bilgisini gösterir"
+              value={showHijri}
+              onValueChange={(v) => update({ stickyShowHijri: v })}
+            />
+            <View className="mt-2 rounded-2xl p-3.5" style={{ backgroundColor: 'rgba(15,18,32,0.75)', borderWidth: 1, borderColor: theme.glassBorder }}>
+              <View className="flex-row items-center">
+                <View className="mr-2 h-4 w-4 items-center justify-center rounded-full" style={{ backgroundColor: theme.accent }}>
+                  <Ionicons name="moon" size={9} color="#1A1206" />
+                </View>
+                <Txt variant="small" className="flex-1" numberOfLines={1}>
+                  {settings.appName} · {showHijri ? '10 Receb · ' : ''}Konumunuz
+                </Txt>
+              </View>
+              <Txt className="mt-1.5 text-sm font-semibold">Akşam 17:45 · 1 sa 30 dk kaldı</Txt>
+              <Txt variant="small" className="mt-1 leading-5">
+                {stickyStyle === 'compact'
+                  ? '▸ Akşam 17:45  ·  Konumunuz'
+                  : stickyStyle === 'spiritual'
+                    ? 'İmsak 06:43  ·  Güneş 08:15  ·  Öğle 13:05\nİkindi 15:24  ·  ▸ Akşam 17:45  ·  Yatsı 19:11\n“Şüphesiz zorlukla beraber bir kolaylık vardır.”'
+                    : 'İmsak 06:43  ·  Güneş 08:15  ·  Öğle 13:05\nİkindi 15:24  ·  ▸ Akşam 17:45  ·  Yatsı 19:11'}
+              </Txt>
+            </View>
+          </>
+        ) : null}
+      </Section>
 
       {settings.adhanEnabled ? (
         <>
