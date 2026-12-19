@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/nur_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/nur_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="16dp">
+  <TextView android:id="@+id/nur_dua_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="GÜNLÜK DUA" android:textColor="#FFF5C26B" android:textSize="11sp" android:textStyle="bold" />
+  <TextView android:id="@+id/nur_dua_arabic" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="6dp" android:gravity="end" android:maxLines="2" android:ellipsize="end"
+    android:text="حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ" android:textColor="#FFF7F1E3" android:textSize="19sp" />
+  <TextView android:id="@+id/nur_dua_meaning" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="6dp" android:maxLines="3" android:ellipsize="end"
+    android:text="“Allah bize yeter; O ne güzel vekildir.”" android:textColor="#E6F7F1E3" android:textSize="13sp" android:textStyle="italic" />
+  <TextView android:id="@+id/nur_dua_ref" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:layout_marginTop="4dp" android:text="Âl-i İmrân 3:173" android:textColor="#80F7F1E3" android:textSize="11sp" />
+</LinearLayout>

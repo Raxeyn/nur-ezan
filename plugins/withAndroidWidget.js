@@ -7,8 +7,10 @@ const path = require('path');
 const { withAndroidManifest, withDangerousMod, withStringsXml, AndroidConfig } = require('expo/config-plugins');
 
 const WIDGETS = [
-  { name: 'NurPrayerWidget', info: 'nur_widget_prayer_info', label: 'Vakte Kalan Süre' },
+  { name: 'NurPrayerWidget', info: 'nur_widget_prayer_info', label: 'Namaz Vakitleri' },
   { name: 'NurAyetWidget', info: 'nur_widget_ayet_info', label: 'Günün Ayeti' },
+  { name: 'NurHijriWidget', info: 'nur_widget_hijri_info', label: 'Günlük Hicrî Takvim' },
+  { name: 'NurDuaWidget', info: 'nur_widget_dua_info', label: 'Günlük Dua' },
 ];
 
 function copyDir(src, dest, transform) {
@@ -38,8 +40,10 @@ const withWidgetFiles = (config) =>
 const withWidgetStrings = (config) =>
   withStringsXml(config, (cfg) => {
     const add = (name, value) => AndroidConfig.Strings.setStringItem([{ $: { name }, _: value }], cfg.modResults);
-    cfg.modResults = add('nur_widget_prayer_desc', 'Sıradaki vakte kalan süre');
-    cfg.modResults = add('nur_widget_ayet_desc', 'Her gün yeni bir ayet');
+    cfg.modResults = add('nur_widget_prayer_desc', 'Sıradaki vakit ve tüm vakitler tek bakışta');
+    cfg.modResults = add('nur_widget_ayet_desc', 'Her gün ilham veren ayetler');
+    cfg.modResults = add('nur_widget_hijri_desc', 'Hicrî tarih, kalan gün sayısı ve özel günler');
+    cfg.modResults = add('nur_widget_dua_desc', 'Her gün yeni bir dua ile manevi destek');
     return cfg;
   });
 

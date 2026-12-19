@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/nur_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/nur_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="16dp">
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="GÜNLÜK HİCRÎ TAKVİM" android:textColor="#FFF5C26B" android:textSize="11sp" android:textStyle="bold" />
+  <TextView android:id="@+id/nur_hijri_date" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="6dp" android:maxLines="1" android:ellipsize="end"
+    android:text="Hicrî Takvim" android:textColor="#FFF7F1E3" android:textSize="18sp" android:textStyle="bold" />
+  <TextView android:id="@+id/nur_gregorian_date" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end"
+    android:text="" android:textColor="#B3F7F1E3" android:textSize="12sp" />
+  <TextView android:id="@+id/nur_hijri_event" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="8dp" android:maxLines="2" android:ellipsize="end"
+    android:text="Yaklaşan mübarek gün bilgisi" android:textColor="#FFE1A6" android:textSize="13sp" />
+</LinearLayout>

@@ -20,7 +20,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: theme.accent,
         tabBarInactiveTintColor: 'rgba(247,241,227,0.5)',
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
         tabBarStyle: {
           position: 'absolute',
           left: 14,
@@ -40,8 +40,10 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Vakitler', tabBarIcon: icon('time-outline', 'time') }} />
-      <Tabs.Screen name="benimle-kil" options={{ title: 'Benimle Kıl', tabBarIcon: icon('walk-outline', 'walk') }} />
+      <Tabs.Screen name="benimle-kil" options={{ title: 'Namaz', tabBarIcon: icon('walk-outline', 'walk') }} />
       <Tabs.Screen name="dualar-ramazan" options={{ title: 'Dualar', tabBarIcon: icon('moon-outline', 'moon') }} />
+      <Tabs.Screen name="kuran" options={{ title: 'Kur’an', tabBarIcon: icon('book-outline', 'book') }} />
+      <Tabs.Screen name="radyo" options={{ title: 'Radyo', tabBarIcon: icon('radio-outline', 'radio') }} />
       <Tabs.Screen name="ayarlar" options={{ title: 'Ayarlar', tabBarIcon: icon('settings-outline', 'settings') }} />
     </Tabs>
   );
