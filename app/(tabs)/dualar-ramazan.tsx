@@ -101,11 +101,11 @@ function RamazanCard({ events }: { events: ReligiousEvent[] }) {
 
 function DualarSection() {
   const theme = useTheme();
-  const [kat, setKat] = useState<DuaKategori>('sabah');
-  const [open, setOpen] = useState<string | null>(null);
+  const [kat, setKat] = useState<'tumu' | DuaKategori>('tumu');
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [missingId, setMissingId] = useState<string | null>(null);
-  const list = DUALAR.filter((d) => d.kategori === kat);
+  const list = kat === 'tumu' ? DUALAR : DUALAR.filter((d) => d.kategori === kat);
+  const dailyDua = DUALAR[Math.floor(Date.now() / 86400000) % DUALAR.length];
 
   useEffect(() => () => stopSound(), []);
 
@@ -131,56 +131,61 @@ function DualarSection() {
 
   return (
     <View>
+      {/* Her Gün Değişen Günün Duası */}
+      {dailyDua ? (
+        <GlassCard className="mb-5" highlight>
+          <View className="flex-row items-center justify-between">
+            <Txt variant="accent">GÜNÜN DUASI · {dailyDua.baslik.toLocaleUpperCase('tr-TR')}</Txt>
+            <Pressable onPress={() => void togglePlay(dailyDua)} hitSlop={10}>
+              <Ionicons name={playingId === dailyDua.id ? 'stop-circle' : 'play-circle'} size={28} color={dailyDua.audioSource ? theme.accent : theme.textMuted} />
+            </Pressable>
+          </View>
+          <Txt variant="arabic" className="mt-2 text-xl">{dailyDua.arabic}</Txt>
+          <Txt className="mt-2 font-medium" style={{ color: theme.accentSoft }}>{dailyDua.okunus}</Txt>
+          <Txt variant="muted" className="mt-1.5">{dailyDua.anlam}</Txt>
+          {dailyDua.kaynak ? <Txt variant="small" className="mt-1">{dailyDua.kaynak}</Txt> : null}
+        </GlassCard>
+      ) : null}
+
       <Txt variant="h2" className="mb-3">
-        Dualar
+        Tüm Dualar ({list.length})
       </Txt>
-      <Segmented<DuaKategori> options={DUA_KATEGORILERI.map((k) => ({ id: k.id, label: k.label }))} value={kat} onChange={setKat} />
+      <Segmented<'tumu' | DuaKategori>
+        options={[{ id: 'tumu', label: 'Tümü' }, ...DUA_KATEGORILERI.map((k) => ({ id: k.id, label: k.label }))]}
+        value={kat}
+        onChange={setKat}
+      />
       {list.map((d) => {
-        const isOpen = open === d.id;
         const isPlaying = playingId === d.id;
         return (
-          <Pressable key={d.id} onPress={() => setOpen(isOpen ? null : d.id)}>
-            <GlassCard className="mt-3">
-              <View className="flex-row items-center justify-between">
-                <Txt className="flex-1 font-semibold">{d.baslik}</Txt>
-                {d.tekrar ? <Txt variant="small" className="mr-2">{d.tekrar}×</Txt> : null}
-                <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    void togglePlay(d);
-                  }}
-                  hitSlop={10}
-                  className="mr-3"
-                >
-                  <Ionicons name={isPlaying ? 'stop-circle' : 'play-circle'} size={26} color={d.audioSource ? theme.accent : theme.textMuted} />
-                </Pressable>
-                <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={theme.textMuted} />
-              </View>
-              {missingId === d.id ? (
-                <Txt variant="small" className="mt-1" style={{ color: theme.accent }}>
-                  Ses dosyası bekleniyor ({d.audioFile})
-                </Txt>
-              ) : null}
-              <Txt variant="arabic" className="mt-2 text-xl" numberOfLines={isOpen ? undefined : 1}>
-                {d.arabic}
+          <GlassCard key={d.id} className="mt-3">
+            <View className="flex-row items-center justify-between">
+              <Txt className="flex-1 font-semibold">{d.baslik}</Txt>
+              {d.tekrar ? <Txt variant="small" className="mr-2">{d.tekrar}×</Txt> : null}
+              <Pressable onPress={() => void togglePlay(d)} hitSlop={10}>
+                <Ionicons name={isPlaying ? 'stop-circle' : 'play-circle'} size={28} color={d.audioSource ? theme.accent : theme.textMuted} />
+              </Pressable>
+            </View>
+            {missingId === d.id ? (
+              <Txt variant="small" className="mt-1" style={{ color: theme.accent }}>
+                Ses dosyası bekleniyor ({d.audioFile})
               </Txt>
-              {isOpen ? (
-                <>
-                  <Txt className="mt-2 font-medium" style={{ color: theme.accentSoft }}>
-                    {d.okunus}
-                  </Txt>
-                  <Txt variant="muted" className="mt-2">
-                    {d.anlam}
-                  </Txt>
-                  {d.kaynak ? (
-                    <Txt variant="small" className="mt-1">
-                      {d.kaynak}
-                    </Txt>
-                  ) : null}
-                </>
-              ) : null}
-            </GlassCard>
-          </Pressable>
+            ) : null}
+            <Txt variant="arabic" className="mt-2 text-xl">
+              {d.arabic}
+            </Txt>
+            <Txt className="mt-2 font-medium" style={{ color: theme.accentSoft }}>
+              Okunuşu: {d.okunus}
+            </Txt>
+            <Txt variant="muted" className="mt-1.5">
+              Meali: {d.anlam}
+            </Txt>
+            {d.kaynak ? (
+              <Txt variant="small" className="mt-1">
+                Kaynak: {d.kaynak}
+              </Txt>
+            ) : null}
+          </GlassCard>
         );
       })}
     </View>

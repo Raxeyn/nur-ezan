@@ -209,11 +209,51 @@ function MushafView() {
     return () => stopSound();
   }, [surahNum]);
 
-  const togglePlay = async (key: string, url: string, title: string) => {
+  const playAyahAt = (idx: number, detail: SurahDetail, continuous: boolean) => {
+    const a = detail.ayahs[idx];
+    if (!a || !a.audioUrl) {
+      setPlayingKey(null);
+      return;
+    }
+    setAudioError(false);
+    setPlayingKey(`ayah-${a.numberInSurah}`);
+    void playSound(
+      a.audioUrl,
+      {
+        title: `${detail.meta.turkishName} · ${a.numberInSurah}. Ayet`,
+        artist: 'Mişari Râşid el-Afâsî',
+        album: 'NÛR Kur’an-ı Kerim',
+      },
+      (progress) => {
+        if (progress.didJustFinish && continuous) {
+          const nextIdx = idx + 1;
+          if (nextIdx < detail.ayahs.length) playAyahAt(nextIdx, detail, true);
+          else setPlayingKey(null);
+        } else if (progress.didJustFinish && !continuous) {
+          setPlayingKey(null);
+        }
+      },
+    ).then((res) => {
+      if (!res.ok) {
+        setPlayingKey(null);
+        setAudioError(true);
+      }
+    });
+  };
+
+  const togglePlay = async (key: string, url: string, title: string, ayahIdx?: number) => {
     h.select();
-    if (playingKey === key) {
+    if (playingKey === key || (key === 'full' && playingKey !== null)) {
       stopSound();
       setPlayingKey(null);
+      return;
+    }
+    if (key === 'full' && surah) {
+      playAyahAt(0, surah, true);
+      return;
+    }
+    if (typeof ayahIdx === 'number' && surah) {
+      playAyahAt(ayahIdx, surah, false);
       return;
     }
     setAudioError(false);
@@ -222,9 +262,8 @@ function MushafView() {
       artist: 'Mişari Râşid el-Afâsî',
       album: 'NÛR Kur’an-ı Kerim',
     });
-    if (res.ok) {
-      setPlayingKey(key);
-    } else {
+    if (res.ok) setPlayingKey(key);
+    else {
       setPlayingKey(null);
       setAudioError(true);
     }
@@ -291,9 +330,9 @@ function MushafView() {
             </Txt>
             <Button
               className="mt-3"
-              icon={playingKey === 'full' ? 'stop' : 'play'}
-              label={playingKey === 'full' ? 'Tilaveti Durdur' : 'Sûreyi Baştan Sona Dinle'}
-              onPress={() => void togglePlay('full', surah.fullAudioUrl, `${surah.meta.turkishName} Sûresi (Tam)`)}
+              icon={playingKey !== null ? 'stop' : 'play'}
+              label={playingKey !== null ? 'Tilaveti Durdur' : 'Sûreyi Baştan Sona Dinle (Takip Modu)'}
+              onPress={() => void togglePlay('full', surah.fullAudioUrl, `${surah.meta.turkishName} Sûresi`)}
             />
             {audioError ? (
               <Txt variant="small" className="mt-2 text-center" style={{ color: '#F87171' }}>
@@ -302,23 +341,59 @@ function MushafView() {
             ) : null}
           </GlassCard>
 
-          {surah.ayahs.map((a) => {
+          {/* Mushaf Sayfası Görünümü (Elif-Bâ gibi sayfa tarzı + okunan ayeti vurgular) */}
+          <View
+            className="mt-4 rounded-2xl p-4"
+            style={{ backgroundColor: '#F3E7CE', borderWidth: 2, borderColor: '#8B734B' }}
+          >
+            <Txt style={{ color: '#451A03', fontSize: 12, fontWeight: '700', textAlign: 'center', marginBottom: 10 }}>
+              MUSHAF SAYFASI · DOKUNUP DİNLEYİN
+            </Txt>
+            <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6 }}>
+              {surah.ayahs.map((a, idx) => {
+                const key = `ayah-${a.numberInSurah}`;
+                const isPlaying = playingKey === key;
+                return (
+                  <Pressable
+                    key={a.numberInSurah}
+                    onPress={() => void togglePlay(key, a.audioUrl, `${surah.meta.turkishName} · ${a.numberInSurah}. Ayet`, idx)}
+                    className="rounded-xl px-2.5 py-1.5"
+                    style={{
+                      backgroundColor: isPlaying ? '#FDE68A' : 'transparent',
+                      borderWidth: isPlaying ? 1.5 : 0,
+                      borderColor: '#B45309',
+                    }}
+                  >
+                    <Txt style={{ color: isPlaying ? '#991B1B' : '#1C1917', fontSize: 22, lineHeight: 38, textAlign: 'right' }}>
+                      {a.arabic} <Txt style={{ color: '#B45309', fontSize: 15 }}>﴿{a.numberInSurah}﴾</Txt>
+                    </Txt>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {surah.ayahs.map((a, idx) => {
             const key = `ayah-${a.numberInSurah}`;
             const isPlaying = playingKey === key;
             return (
-              <GlassCard key={a.numberInSurah} className="mt-3">
+              <GlassCard key={a.numberInSurah} className="mt-3" highlight={isPlaying}>
                 <View className="flex-row items-center justify-between">
                   <View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: theme.accent + '28' }}>
                     <Txt variant="accent">{a.numberInSurah}. Ayet</Txt>
                   </View>
                   <Pressable
-                    onPress={() => void togglePlay(key, a.audioUrl, `${surah.meta.turkishName} · ${a.numberInSurah}. Ayet`)}
+                    onPress={() => void togglePlay(key, a.audioUrl, `${surah.meta.turkishName} · ${a.numberInSurah}. Ayet`, idx)}
                     hitSlop={10}
                   >
                     <Ionicons name={isPlaying ? 'stop-circle' : 'play-circle'} size={28} color={theme.accent} />
                   </Pressable>
                 </View>
-                <Txt variant="arabic" className="mt-3 text-2xl" style={{ lineHeight: 42 }}>
+                <Txt
+                  variant="arabic"
+                  className="mt-3 text-2xl"
+                  style={{ lineHeight: 42, color: isPlaying ? theme.accent : theme.text }}
+                >
                   {a.arabic}
                 </Txt>
                 <Txt variant="muted" className="mt-2">

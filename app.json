@@ -74,12 +74,16 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/android-icon-monochrome.png",
           "color": "#F5C26B",
           "defaultChannel": "ezan-istanbul-v2",
           "sounds": [
             "./assets/audio/ezan/istanbul.mp3",
             "./assets/audio/ezan/mekke.mp3",
             "./assets/audio/ezan/medine.mp3",
+            "./assets/audio/ezan/sabah.mp3",
+            "./assets/audio/ezan/kudus.mp3",
+            "./assets/audio/ezan/misir.mp3",
             "./assets/sounds/uyari.wav"
           ]
         }

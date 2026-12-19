@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import { useSettings } from './SettingsContext';
 import { DEFAULT_LOCATION, getCurrentLocation, type UserLocation } from '@/services/locationService';
-import { scheduleAll } from '@/services/notificationService';
+import { scheduleAll, updateStickyPrayerBar } from '@/services/notificationService';
 import { cacheNeedsRefresh, fetchAndCache30Days, getTodayTimes, loadCache, type DayTimes, type PrayerCache } from '@/services/prayerTimeService';
 import { syncWidgetData } from '@/services/widgetService';
 
@@ -82,10 +82,11 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     if (!ready || !cache) return;
     const t = setTimeout(() => {
       void scheduleAll(cache.days, settings).catch(() => {});
+      void updateStickyPrayerBar(cache.days, settings, cache.location.label).catch(() => {});
       void syncWidgetData(cache.days, settings.appName, cache.location.label);
     }, 800);
     return () => clearTimeout(t);
-  }, [ready, cache, settings.adhanEnabled, settings.preAlert5, settings.adhanSound, settings.prayerToggles, settings.appName]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, cache, settings.adhanEnabled, settings.preAlert5, settings.adhanSound, settings.prayerToggles, settings.appName, settings.stickyBarEnabled, settings.showHadithInNotifications]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<PrayerCtx>(() => {
     const days = cache?.days ?? [];

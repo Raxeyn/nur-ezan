@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
 import { useSettings } from '@/context/SettingsContext';
@@ -18,7 +18,7 @@ const ZIKIRLER = [
   { id: 'estagfirullah', label: 'Estağfirullah', arabic: 'أَسْتَغْفِرُ اللَّهَ' },
 ];
 
-type Target = '33' | '99' | 'sinirsiz';
+type Target = '33' | '99' | 'sinirsiz' | 'ozel';
 type ZikirMode = 'zikirmatik' | 'tespih' | 'yuzuk';
 type TasTheme = 'kehribar' | 'zumrut' | 'inci';
 
@@ -33,6 +33,7 @@ interface ZikirState {
   count: number;
   total: number;
   target: Target;
+  customTarget?: number;
   mode?: ZikirMode;
   tas?: TasTheme;
 }
@@ -64,7 +65,7 @@ export function Zikirmatik() {
 
   const mode = s.mode ?? 'zikirmatik';
   const tas = TAS_COLORS[s.tas ?? 'kehribar'];
-  const targetN = s.target === 'sinirsiz' ? 0 : Number(s.target);
+  const targetN = s.target === 'sinirsiz' ? 0 : s.target === 'ozel' ? Math.max(1, s.customTarget ?? 100) : Number(s.target);
   const z = ZIKIRLER[s.zikir] ?? ZIKIRLER[0];
   const progress = targetN ? (s.count % targetN || (s.count > 0 ? targetN : 0)) / targetN : 0;
   const activeBead = s.count % BEADS;
@@ -268,11 +269,28 @@ export function Zikirmatik() {
           options={[
             { id: '33', label: '33' },
             { id: '99', label: '99' },
+            { id: 'ozel', label: 'Özel' },
             { id: 'sinirsiz', label: '∞' },
           ]}
           value={s.target}
           onChange={(target) => setS({ ...s, target, count: 0 })}
         />
+        {s.target === 'ozel' ? (
+          <View className="mt-2.5 flex-row items-center justify-between rounded-2xl px-3 py-2" style={{ backgroundColor: 'rgba(255,255,255,0.06)' }}>
+            <Txt variant="small">Hedef sayı gir:</Txt>
+            <TextInput
+              value={String(s.customTarget ?? 100)}
+              onChangeText={(txt) => {
+                const n = parseInt(txt.replace(/\D/g, ''), 10);
+                setS({ ...s, customTarget: Number.isNaN(n) ? 1 : Math.min(99999, Math.max(1, n)) });
+              }}
+              keyboardType="number-pad"
+              maxLength={5}
+              className="w-24 rounded-xl px-3 py-1 text-right font-bold"
+              style={{ color: theme.accent, backgroundColor: 'rgba(0,0,0,0.25)' }}
+            />
+          </View>
+        ) : null}
       </View>
       <View className="mt-3 flex-row items-center justify-between">
         <Txt variant="small">Toplam: {s.total}</Txt>

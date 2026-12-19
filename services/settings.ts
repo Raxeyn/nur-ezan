@@ -13,6 +13,10 @@ export interface Settings {
   preAlert5: boolean;
   /** Bildirimlerde ayet ve hadis göster */
   showHadithInNotifications: boolean;
+  /** Bildirim çubuğunda sabit vakit kartı */
+  stickyBarEnabled: boolean;
+  /** İlk açılış / hoş geldiniz ekranı tamamlandı mı */
+  onboardingDone: boolean;
   adhanSound: AdhanSoundId;
   customSound?: { uri: string; name: string };
   prayerToggles: Record<Exclude<PrayerKey, 'gunes'>, boolean>;
@@ -32,6 +36,8 @@ export const DEFAULT_SETTINGS: Settings = {
   adhanEnabled: true,
   preAlert5: false,
   showHadithInNotifications: true,
+  stickyBarEnabled: true,
+  onboardingDone: false,
   adhanSound: 'istanbul',
   prayerToggles: { imsak: true, ogle: true, ikindi: true, aksam: true, yatsi: true },
   hoca: 'erkek',

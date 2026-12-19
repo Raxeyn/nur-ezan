@@ -177,6 +177,16 @@ export default function AyarlarScreen() {
               ))}
             </View>
             <SettingRow icon="alarm-outline" title="Ezana 5 Dk Kala" subtitle="Vakitten 5 dakika önce kısa bir uyarı" value={settings.preAlert5} onValueChange={(v) => update({ preAlert5: v })} />
+            <SettingRow
+              icon="pin-outline"
+              title="Bildirim Çubuğu Vakit Kartı"
+              subtitle="İzin verildiğinde günün tüm vakitlerini bildirim çubuğunda sabit gösterir"
+              value={settings.stickyBarEnabled ?? true}
+              onValueChange={async (v) => {
+                if (v) await requestNotificationPermission();
+                update({ stickyBarEnabled: v });
+              }}
+            />
             <SettingRow icon="heart-outline" title="Bildirimlerde ayet ve hadis göster" subtitle="Vakit bildirimlerinde kalbe dokunan kısa ayet veya hadis" value={settings.showHadithInNotifications ?? true} onValueChange={(v) => update({ showHadithInNotifications: v })} />
             <SettingRow icon="paper-plane-outline" title="Test bildirimi gönder" subtitle="5 saniye içinde örnek ezan bildirimi" onPress={() => void sendTestNotification(settings)} />
           </>

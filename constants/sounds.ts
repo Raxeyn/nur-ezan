@@ -1,14 +1,12 @@
 import type { AudioSource } from 'expo-audio';
 
-export type AdhanSoundId = 'istanbul' | 'mekke' | 'medine' | 'custom';
+export type AdhanSoundId = 'istanbul' | 'mekke' | 'medine' | 'sabah' | 'kudus' | 'misir' | 'custom';
 
 export interface AdhanSound {
   id: Exclude<AdhanSoundId, 'custom'>;
   label: string;
   description: string;
-  /** Gerçek MP3 dosyasının proje içi yolu */
   mp3Path: string;
-  /** res/raw bildirim kanalı dosya adı */
   file: string;
   channelId: string;
   source: AudioSource | null;
@@ -41,6 +39,33 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
     file: 'medine.mp3',
     channelId: 'ezan-medine-v2',
     source: require('../assets/audio/ezan/medine.mp3') as AudioSource,
+  },
+  {
+    id: 'sabah',
+    label: 'Sabah Ezanı (Essalâtü Hayrun)',
+    description: 'Fecr / Sabah namazına özel “Essalâtü hayrun mine’n-nevm”',
+    mp3Path: 'assets/audio/ezan/sabah.mp3',
+    file: 'sabah.mp3',
+    channelId: 'ezan-sabah-v2',
+    source: require('../assets/audio/ezan/sabah.mp3') as AudioSource,
+  },
+  {
+    id: 'kudus',
+    label: 'Kudüs (Mescid-i Aksâ)',
+    description: 'Mescid-i Aksâ üslubu (gerçek müezzin kaydı)',
+    mp3Path: 'assets/audio/ezan/kudus.mp3',
+    file: 'kudus.mp3',
+    channelId: 'ezan-kudus-v2',
+    source: require('../assets/audio/ezan/kudus.mp3') as AudioSource,
+  },
+  {
+    id: 'misir',
+    label: 'Kahire (Mısır)',
+    description: 'Klasik Mısır makamı (gerçek müezzin kaydı)',
+    mp3Path: 'assets/audio/ezan/misir.mp3',
+    file: 'misir.mp3',
+    channelId: 'ezan-misir-v2',
+    source: require('../assets/audio/ezan/misir.mp3') as AudioSource,
   },
 ];
 

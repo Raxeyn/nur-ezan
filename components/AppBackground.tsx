@@ -6,8 +6,8 @@ import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
 
 /**
- * Vakte göre değişen gradyan arka plan. Vakit değişince eski ve yeni gradyan
- * arasında yumuşak geçiş yapılır; Hafif Modda geçiş animasyonsuzdur.
+ * Vakte veya seçili temaya göre değişen yumuşak Apple-tarzı gradyan arka plan.
+ * Keskin kenarlı daireler olmadan pürüzsüz dikey/çapraz ışık geçişi sunar.
  */
 export function AppBackground({ children }: { children: ReactNode }) {
   const theme = useTheme();
@@ -25,19 +25,25 @@ export function AppBackground({ children }: { children: ReactNode }) {
       return;
     }
     opacity.value = 0;
-    opacity.value = withTiming(1, { duration: 1800 });
+    opacity.value = withTiming(1, { duration: 1600 });
   }, [theme.gradient, settings.liteMode, opacity]);
 
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
     <View style={styles.root}>
-      <LinearGradient colors={prev} style={StyleSheet.absoluteFill} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} />
+      <LinearGradient colors={prev} style={StyleSheet.absoluteFill} start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }} />
       <Animated.View style={[StyleSheet.absoluteFill, fade]}>
-        <LinearGradient colors={theme.gradient} style={StyleSheet.absoluteFill} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} />
+        <LinearGradient colors={theme.gradient} style={StyleSheet.absoluteFill} start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }} />
       </Animated.View>
-      {/* sıcak altın ışıltı */}
-      <View pointerEvents="none" style={[styles.glow, { backgroundColor: theme.accent }]} />
+      {/* Üstten yumuşak ortam ışıltısı (keskin yuvarlak olmadan) */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[theme.accent + '14', 'transparent']}
+        style={styles.topSheen}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+      />
       {children}
     </View>
   );
@@ -45,5 +51,5 @@ export function AppBackground({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0B0E1A' },
-  glow: { position: 'absolute', top: -120, right: -80, width: 260, height: 260, borderRadius: 130, opacity: 0.08 },
+  topSheen: { position: 'absolute', top: 0, left: 0, right: 0, height: 220 },
 });

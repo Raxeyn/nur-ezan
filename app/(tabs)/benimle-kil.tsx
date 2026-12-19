@@ -14,7 +14,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { buildFlow, POSTURE_STRIP, PRAYER_PLANS, stripPosture, type Hoca } from '@/data/namaz';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
-import { playSound, stopSound } from '@/services/audioService';
+import { pauseSound, playSound, resumeSound, stopSound } from '@/services/audioService';
 import { ymd } from '@/services/prayerTimeService';
 
 export default function BenimleKilScreen() {
@@ -35,7 +35,13 @@ export default function BenimleKilScreen() {
   const [word, setWord] = useState(0);
   const [done, setDone] = useState(false);
   const [audioMissing, setAudioMissing] = useState(false);
+  const [audioSynced, setAudioSynced] = useState(false);
   const prevPosture = useRef<string | null>(null);
+  const autoRef = useRef(auto);
+  autoRef.current = auto;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const wordsLenRef = useRef(0);
 
   useEffect(() => {
     if (params.plan) setPlanId(params.plan);
@@ -48,6 +54,7 @@ export default function BenimleKilScreen() {
     const rep = step.okuma.tekrar ?? 1;
     return Array.from({ length: rep }, () => base).flat();
   }, [step]);
+  wordsLenRef.current = words.length;
 
   const reset = useCallback(() => {
     stopSound();
@@ -87,38 +94,56 @@ export default function BenimleKilScreen() {
       h.medium();
       prevPosture.current = step.posture;
     }
-    if (settings.voiceGuide && !paused && step.okuma) {
-      void playSound(step.audioSource, {
-        title: `${plan.label} · ${step.title}`,
-        artist: settings.hoca === 'erkek' ? 'Erkek Hoca · Benimle Kıl' : 'Kadın Hoca · Benimle Kıl',
-        album: 'NÛR Namaz Rehberi',
-      }).then((res) => {
-        setAudioMissing(!res.ok && res.reason === 'missing');
+    if (settings.voiceGuide && !paused && step.okuma && step.audioSource) {
+      setAudioSynced(true);
+      setAudioMissing(false);
+      void playSound(
+        step.audioSource,
+        {
+          title: `${plan.label} · ${step.title}`,
+          artist: settings.hoca === 'erkek' ? 'Erkek Hoca · Benimle Kıl' : 'Kadın Hoca · Benimle Kıl',
+          album: 'NÛR Namaz Rehberi',
+        },
+        (progress) => {
+          if (progress.duration > 0 && wordsLenRef.current > 0) {
+            const ratio = Math.min(1, progress.currentTime / progress.duration);
+            setWord(Math.min(wordsLenRef.current, Math.floor(ratio * wordsLenRef.current)));
+          }
+          if (progress.didJustFinish && autoRef.current && !pausedRef.current) {
+            if (step.endsRekat) h.success();
+            next();
+          }
+        },
+      ).then((res) => {
+        if (!res.ok) {
+          setAudioSynced(false);
+          setAudioMissing(res.reason === 'missing');
+        }
       });
     } else {
       stopSound();
-      setAudioMissing(false);
+      setAudioSynced(false);
+      setAudioMissing(Boolean(settings.voiceGuide && step.okuma && !step.audioSource));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, started, done]);
 
-  // Karaoke vurgusu
+  // Ses dosyası olmayan adımlarda (Niyet, Celse, Tekbir vb.) zamanlayıcı bazlı karaoke ve otomatik geçiş
   useEffect(() => {
-    if (!started || paused || done || !step?.okuma || words.length === 0) return;
+    if (!started || paused || done || audioSynced || !step?.okuma || words.length === 0) return;
     const per = step.okuma.ms / words.length;
     const id = setInterval(() => setWord((w) => (w >= words.length ? w : w + 1)), Math.max(180, per));
     return () => clearInterval(id);
-  }, [started, paused, done, step, words.length]);
+  }, [started, paused, done, audioSynced, step, words.length]);
 
-  // Otomatik geçiş
   useEffect(() => {
-    if (!started || !auto || paused || done || !step) return;
+    if (!started || !auto || paused || done || audioSynced || !step) return;
     const id = setTimeout(() => {
       if (step.endsRekat) h.success();
       next();
     }, step.durationMs);
     return () => clearTimeout(id);
-  }, [started, auto, paused, done, step, next, h]);
+  }, [started, auto, paused, done, audioSynced, step, next, h]);
 
   useEffect(() => {
     if (done) {
@@ -305,7 +330,8 @@ export default function BenimleKilScreen() {
               icon={paused ? 'play' : 'pause'}
               label={paused ? 'Devam' : 'Duraklat'}
               onPress={() => {
-                if (!paused) stopSound();
+                if (!paused) pauseSound();
+                else resumeSound();
                 setPaused((p) => !p);
               }}
             />

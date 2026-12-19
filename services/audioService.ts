@@ -10,8 +10,16 @@ export interface AudioMeta {
   album?: string;
 }
 
+export interface PlaybackProgress {
+  currentTime: number;
+  duration: number;
+  playing: boolean;
+  didJustFinish: boolean;
+}
+
 let player: AudioPlayer | null = null;
 let modeSet = false;
+let statusSub: { remove: () => void } | null = null;
 
 async function ensureMode() {
   if (modeSet) return;
@@ -30,6 +38,7 @@ async function ensureMode() {
 export async function playSound(
   source: AudioSource | string | null | undefined,
   meta?: AudioMeta,
+  onStatus?: (progress: PlaybackProgress) => void,
 ): Promise<PlayResult> {
   if (!source) {
     stopSound();
@@ -38,7 +47,17 @@ export async function playSound(
   try {
     await ensureMode();
     stopSound();
-    player = createAudioPlayer(source, { keepAudioSessionActive: true });
+    player = createAudioPlayer(source, { updateInterval: 150, keepAudioSessionActive: true });
+    if (onStatus) {
+      statusSub = player.addListener('playbackStatusUpdate', (s) => {
+        onStatus({
+          currentTime: s.currentTime ?? 0,
+          duration: s.duration ?? 0,
+          playing: Boolean(s.playing),
+          didJustFinish: Boolean(s.didJustFinish),
+        });
+      });
+    }
     try {
       player.setActiveForLockScreen(
         true,
@@ -50,7 +69,7 @@ export async function playSound(
         { showSeekBackward: false, showSeekForward: false },
       );
     } catch {
-      // web veya kilit ekranı desteklemeyen ortam
+      // kilit ekranı desteklenmeyen ortam
     }
     player.play();
     return { ok: true };
@@ -59,7 +78,31 @@ export async function playSound(
   }
 }
 
+export function pauseSound(): void {
+  try {
+    player?.pause();
+  } catch {
+    // yoksay
+  }
+}
+
+export function resumeSound(): void {
+  try {
+    player?.play();
+  } catch {
+    // yoksay
+  }
+}
+
 export function stopSound(): void {
+  if (statusSub) {
+    try {
+      statusSub.remove();
+    } catch {
+      // yoksay
+    }
+    statusSub = null;
+  }
   if (player) {
     try {
       player.clearLockScreenControls();
@@ -80,10 +123,7 @@ export function isPlaying(): boolean {
   return Boolean(player?.playing);
 }
 
-/**
- * Ayarlardaki seçili ezan sesini çalar (özel MP3 varsa onu).
- * Kilit ekranında ve bildirim panelinde medya oynatıcı olarak görünür.
- */
+/** Ayarlardaki seçili ezan sesini çalar (özel MP3 varsa onu). */
 export function playAdhan(
   settings: Pick<Settings, 'adhanSound' | 'customSound'>,
   override?: AdhanSoundId,

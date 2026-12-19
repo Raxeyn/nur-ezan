@@ -13,21 +13,31 @@ interface Props {
 }
 
 /**
- * Koyu cam kart. Hafif Modda ve Android'de gerçek bulanıklık yerine yarı saydam
- * katman kullanılır (GPU/pil dostu).
+ * Apple-tarzı modern cam kart. İnce üst ışık çizgisi ve yumuşak yuvarlatılmış köşeler içerir.
  */
 export function GlassCard({ children, className = '', style, highlight }: Props) {
   const { settings } = useSettings();
   const theme = useTheme();
   const useBlur = Platform.OS === 'ios' && !settings.liteMode;
-  const border = highlight ? theme.accent + '88' : theme.glassBorder;
+  const border = highlight ? theme.accent + '90' : theme.glassBorder;
 
   return (
     <View
-      className={`overflow-hidden rounded-3xl ${className}`}
-      style={[{ borderWidth: 1, borderColor: border, backgroundColor: useBlur ? 'transparent' : theme.glass }, style]}
+      className={`overflow-hidden rounded-[26px] ${className}`}
+      style={[
+        {
+          borderWidth: 1,
+          borderColor: border,
+          backgroundColor: useBlur ? 'transparent' : theme.glass,
+          shadowColor: '#000',
+          shadowOpacity: settings.liteMode ? 0 : 0.22,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 8 },
+        },
+        style,
+      ]}
     >
-      {useBlur && <BlurView intensity={28} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
+      {useBlur && <BlurView intensity={32} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
       <View className="p-4">{children}</View>
     </View>
   );

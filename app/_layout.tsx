@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { UpdateModal } from '@/components/UpdateModal';
+import { WelcomeModal } from '@/components/WelcomeModal';
 import { PrayerProvider } from '@/context/PrayerContext';
 import { SettingsProvider, useSettings } from '@/context/SettingsContext';
 import { playAdhan } from '@/services/audioService';
@@ -71,6 +72,7 @@ function Bootstrap() {
         <Stack.Screen name="(tabs)" />
       </Stack>
       <UpdateModal release={release} onClose={() => setRelease(null)} />
+      <WelcomeModal visible={ready && !settings.onboardingDone} onDone={() => {}} />
     </>
   );
 }
