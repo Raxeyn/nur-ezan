@@ -133,9 +133,9 @@ export function Zikirmatik() {
               setS({ ...s, zikir: i, count: 0 });
             }}
             className="rounded-full px-3 py-1.5"
-            style={{ backgroundColor: i === s.zikir ? theme.accent : 'rgba(255,255,255,0.07)' }}
+            style={{ backgroundColor: i === s.zikir ? theme.accent : theme.fill }}
           >
-            <Txt className="text-xs font-semibold" style={{ color: i === s.zikir ? '#1A1206' : theme.text }}>
+            <Txt className="text-xs font-semibold" style={{ color: i === s.zikir ? theme.onAccent : theme.text }}>
               {item.label}
             </Txt>
           </Pressable>
@@ -193,7 +193,7 @@ export function Zikirmatik() {
                   borderColor: tas.glow,
                 }}
               >
-                <Txt className="text-xs font-bold" style={{ color: '#1A1206' }}>
+                <Txt className="text-xs font-bold" style={{ color: theme.onAccent }}>
                   BAS
                 </Txt>
               </Pressable>
@@ -276,7 +276,7 @@ export function Zikirmatik() {
           onChange={(target) => setS({ ...s, target, count: 0 })}
         />
         {s.target === 'ozel' ? (
-          <View className="mt-2.5 flex-row items-center justify-between rounded-2xl px-3 py-2" style={{ backgroundColor: 'rgba(255,255,255,0.06)' }}>
+          <View className="mt-2.5 flex-row items-center justify-between rounded-2xl px-3 py-2" style={{ backgroundColor: theme.fill }}>
             <Txt variant="small">Hedef sayı gir:</Txt>
             <TextInput
               value={String(s.customTarget ?? 100)}

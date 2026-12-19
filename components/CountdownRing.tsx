@@ -53,7 +53,7 @@ export const CountdownRing = memo(function CountdownRing({ current, next, lite, 
             <Stop offset="1" stopColor={theme.accent} />
           </LinearGradient>
         </Defs>
-        <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke="rgba(255,255,255,0.08)" strokeWidth={STROKE} fill="none" />
+        <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={theme.fill} strokeWidth={STROKE} fill="none" />
         <Circle
           cx={SIZE / 2}
           cy={SIZE / 2}

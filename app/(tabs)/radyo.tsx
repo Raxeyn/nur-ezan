@@ -97,9 +97,9 @@ export default function RadyoScreen() {
                   <View className="flex-row items-center">
                     <View
                       className="h-11 w-11 items-center justify-center rounded-2xl"
-                      style={{ backgroundColor: playing ? theme.accent : 'rgba(255,255,255,0.08)' }}
+                      style={{ backgroundColor: playing ? theme.accent : theme.fill }}
                     >
-                      <Ionicons name="radio" size={22} color={playing ? '#1A1206' : theme.accent} />
+                      <Ionicons name="radio" size={22} color={playing ? theme.onAccent : theme.accent} />
                     </View>
                     <View className="ml-3 flex-1">
                       <Txt className="font-semibold" numberOfLines={1}>

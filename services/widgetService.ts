@@ -1,8 +1,12 @@
+import { refreshWidgets } from '@/modules/nur-widget';
 import { ayetOfDay } from '@/data/ayetler';
 import { DUALAR } from '@/data/dualar';
-import { PRAYER_LABELS } from '@/constants/prayers';
+import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
+import { ACCENTS } from '@/constants/theme';
 import { flattenMoments, type DayTimes, ymd } from './prayerTimeService';
+import type { Settings } from './settings';
 import { KEYS, writeJSON } from './storage';
+import { resolveWidgetStyle, type WidgetStylePayload } from './widgetStyle';
 
 /**
  * Ana ekran widget'ları için veri (Namaz Vakitleri, Günün Ayeti, Hicrî Takvim, Günlük Dua).
@@ -11,6 +15,8 @@ import { KEYS, writeJSON } from './storage';
 interface WidgetDayContent {
   /** YYYY-MM-DD (yerel) */
   date: string;
+  /** O günün vakit saatleri ("HH:MM") — "tüm vakitleri göster" modunda kullanılır */
+  times?: Record<PrayerKey, string>;
   ayet: { arabic: string; meaning: string; ref: string };
   hijri: { date: string; gregorian: string; event: string };
   dua: { title: string; arabic: string; meaning: string; ref: string };
@@ -21,6 +27,8 @@ export interface WidgetPayload {
   appName: string;
   location: string;
   moments: { key: string; label: string; at: number }[];
+  /** Widget görünümü (Widget Düzenleme ekranı) */
+  style: WidgetStylePayload;
   ayet: { arabic: string; meaning: string; ref: string };
   hijri: { date: string; gregorian: string; event: string };
   dua: { title: string; arabic: string; meaning: string; ref: string };
@@ -38,6 +46,7 @@ function dayContent(date: Date, day: DayTimes | undefined, location: string): Wi
   const d = DUALAR[Math.floor(date.getTime() / 86400000) % DUALAR.length];
   return {
     date: ymd(date),
+    times: day?.times,
     ayet: ayetOfDay(date),
     hijri: day
       ? {
@@ -55,7 +64,16 @@ function dayContent(date: Date, day: DayTimes | undefined, location: string): Wi
   };
 }
 
-export async function syncWidgetData(days: DayTimes[], appName: string, location: string): Promise<void> {
+/** Widget vurgu rengi: kullanıcının seçtiği vurgu, 'otomatik' ise altın. */
+export function widgetAccent(settings: Pick<Settings, 'accent'>): string {
+  return settings.accent !== 'otomatik' && ACCENTS[settings.accent] ? ACCENTS[settings.accent].dark.accent : '#F5C26B';
+}
+
+/**
+ * Widget verisini yazar. `refresh` true ise (ayarlar değişti) ana ekrandaki widget'lar anında yeniden çizilir;
+ * aksi halde widget'lar yalnızca bir sonraki vakit geçişinde güncellenir.
+ */
+export async function syncWidgetData(days: DayTimes[], settings: Settings, location: string, refresh = false): Promise<void> {
   const now = Date.now();
   const moments = flattenMoments(days)
     .filter((m) => m.key !== 'gunes' && m.at.getTime() > now - 3600000)
@@ -72,13 +90,15 @@ export async function syncWidgetData(days: DayTimes[], appName: string, location
 
   const payload: WidgetPayload = {
     updatedAt: now,
-    appName,
+    appName: settings.appName,
     location,
     moments,
+    style: resolveWidgetStyle(settings.widget, widgetAccent(settings)),
     ayet: todayContent.ayet,
     hijri: todayContent.hijri,
     dua: todayContent.dua,
     daily,
   };
   await writeJSON(KEYS.widget, payload);
+  if (refresh) refreshWidgets();
 }

@@ -244,7 +244,7 @@ export default function DualarRamazanScreen() {
               const d = daysUntil(e.date);
               const icon = e.kind === 'bayram' ? 'gift-outline' : e.kind === 'kandil' ? 'flame-outline' : e.kind === 'ramazan' ? 'moon-outline' : 'calendar-outline';
               return (
-                <View key={e.id} className="flex-row items-center py-2.5" style={{ borderTopWidth: i ? 1 : 0, borderTopColor: 'rgba(255,255,255,0.05)' }}>
+                <View key={e.id} className="flex-row items-center py-2.5" style={{ borderTopWidth: i ? 1 : 0, borderTopColor: theme.line }}>
                   <Ionicons name={icon} size={18} color={theme.accent} />
                   <View className="ml-3 flex-1">
                     <Txt className="font-medium">{e.name}</Txt>

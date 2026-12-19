@@ -17,7 +17,7 @@ export function Button({ label, onPress, icon, variant = 'primary', className = 
       }}
       className={`flex-row items-center justify-center rounded-2xl px-4 py-3 ${className}`}
       style={({ pressed }) => ({
-        backgroundColor: primary ? theme.accent : 'rgba(255,255,255,0.07)',
+        backgroundColor: primary ? theme.accent : theme.fill,
         borderWidth: primary ? 0 : 1,
         borderColor: theme.glassBorder,
         opacity: disabled ? 0.4 : pressed ? 0.8 : 1,
@@ -26,10 +26,10 @@ export function Button({ label, onPress, icon, variant = 'primary', className = 
     >
       {icon ? (
         <View className="mr-2">
-          <Ionicons name={icon} size={18} color={primary ? '#1A1206' : theme.text} />
+          <Ionicons name={icon} size={18} color={primary ? theme.onAccent : theme.text} />
         </View>
       ) : null}
-      <Txt className="text-base font-semibold" style={{ color: primary ? '#1A1206' : theme.text }}>
+      <Txt className="text-base font-semibold" style={{ color: primary ? theme.onAccent : theme.text }}>
         {label}
       </Txt>
     </Pressable>

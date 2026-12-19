@@ -91,10 +91,20 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     const t = setTimeout(() => {
       void scheduleAll(cache.days, settings).catch(() => {});
       void updateStickyPrayerBar(cache.days, settings, cache.location.label).catch(() => {});
-      void syncWidgetData(cache.days, settings.appName, cache.location.label);
     }, 800);
     return () => clearTimeout(t);
-  }, [ready, cache, dayKey, settings.adhanEnabled, settings.preAlert5, settings.adhanSound, settings.prayerToggles, settings.appName, settings.stickyBarEnabled, settings.showHadithInNotifications]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, cache, dayKey, settings.adhanEnabled, settings.adhanSound, settings.prayerNotifs, settings.appName, settings.stickyBarEnabled, settings.showHadithInNotifications]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Widget verisi: görünüm ayarları (Widget Düzenleme) değişince ana ekrandaki widget anında yenilenir.
+  const widgetSig = `${settings.appName}|${settings.accent}|${JSON.stringify(settings.widget)}`;
+  const widgetSigRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready || !cache) return;
+    const changed = widgetSigRef.current !== null && widgetSigRef.current !== widgetSig;
+    widgetSigRef.current = widgetSig;
+    const t = setTimeout(() => void syncWidgetData(cache.days, settings, cache.location.label, changed), changed ? 350 : 800);
+    return () => clearTimeout(t);
+  }, [ready, cache, dayKey, widgetSig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<PrayerCtx>(() => {
     const days = cache?.days ?? [];

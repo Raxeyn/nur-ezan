@@ -26,7 +26,7 @@ export function SettingRow({ icon, title, subtitle, value, onValueChange, onPres
         {subtitle ? <Txt variant="small" className="mt-0.5">{subtitle}</Txt> : null}
       </View>
       {onValueChange ? (
-        <Switch value={value} onValueChange={onValueChange} trackColor={{ true: theme.accent, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
+        <Switch value={value} onValueChange={onValueChange} trackColor={{ true: theme.accent, false: theme.fillStrong }} thumbColor="#fff" />
       ) : (
         right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={theme.textMuted} /> : null)
       )}

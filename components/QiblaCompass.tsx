@@ -143,7 +143,7 @@ export function QiblaCompass() {
               strokeWidth={2.5}
               fill="rgba(0,0,0,0.28)"
             />
-            <Circle cx={105} cy={105} r={62} stroke="rgba(255,255,255,0.08)" strokeWidth={1} fill="none" />
+            <Circle cx={105} cy={105} r={62} stroke={theme.fill} strokeWidth={1} fill="none" />
 
             {/* 360° Pusula Derece Çizgileri */}
             {TICKS.map((deg) => {
@@ -155,7 +155,7 @@ export function QiblaCompass() {
                     y1={22}
                     x2={105}
                     y2={major ? 31 : 27}
-                    stroke={deg === 0 ? '#EF4444' : major ? theme.textMuted : 'rgba(255,255,255,0.22)'}
+                    stroke={deg === 0 ? '#EF4444' : major ? theme.textMuted : theme.fillStrong}
                     strokeWidth={major ? 2 : 1}
                   />
                 </G>
@@ -202,7 +202,7 @@ export function QiblaCompass() {
           </G>
 
           <Circle cx={105} cy={105} r={7} fill={isAligned ? alignedColor : theme.accent} />
-          <Circle cx={105} cy={105} r={3} fill="#0B0E1A" />
+          <Circle cx={105} cy={105} r={3} fill={theme.bg} />
         </Svg>
       </View>
 

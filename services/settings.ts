@@ -1,16 +1,56 @@
-import type { PrayerKey } from '@/constants/prayers';
+import { PRAYER_ORDER, type PrayerKey } from '@/constants/prayers';
 import { ADHAN_SOUNDS, type AdhanSoundId } from '@/constants/sounds';
-import { THEME_OPTIONS, type AppThemeId } from '@/constants/theme';
+import { ACCENTS, FONT_SCALES, THEME_OPTIONS, type AccentId, type AppThemeId, type FontScaleId } from '@/constants/theme';
 import type { Hoca } from '@/data/namaz';
 import type { UserLocation } from './locationService';
+
+/** ezan = seçili ezan MP3'ü · sessiz = ses yok (titreşim ayarına uyar) · gorsel = ses ve titreşim yok, sadece bildirim */
+export type NotifMode = 'ezan' | 'sessiz' | 'gorsel';
+export type BundledSoundId = Exclude<AdhanSoundId, 'custom'>;
+
+/** Tek bir vaktin bildirim ayarı */
+export interface PrayerNotif {
+  enabled: boolean;
+  mode: NotifMode;
+  /** 'varsayilan' = "Ezan Sesi" bölümündeki genel seçim */
+  sound: BundledSoundId | 'varsayilan';
+  /** Tam vaktinde bildirim / ezan */
+  atTime: boolean;
+  /** Vakitten 5 dk önce uyarı */
+  preAlert: boolean;
+  vibrate: boolean;
+}
+
+export type PrayerNotifs = Record<PrayerKey, PrayerNotif>;
+
+export type WidgetLayout = 'compact' | 'wide';
+export type WidgetShow = 'next' | 'all';
+
+/** Ana ekran widget'ı görünümü (ayarlar uygulamada kalıcıdır, widget'a "nur.widget" verisiyle iletilir) */
+export interface WidgetSettings {
+  /** #RRGGBB */
+  bgColor: string;
+  /** 0 (tam saydam) – 100 (opak) */
+  bgOpacity: number;
+  textScale: FontScaleId;
+  showCountdown: boolean;
+  layout: WidgetLayout;
+  show: WidgetShow;
+}
 
 export interface Settings {
   appName: string;
   appTheme: AppThemeId;
+  /** Vurgu rengi ('otomatik' = tema/vakit rengi) */
+  accent: AccentId;
+  /** Uygulama genelinde yazı boyutu ölçeği */
+  fontScale: FontScaleId;
   liteMode: boolean;
+  /** Tüm vakit bildirimleri için ana şalter */
   adhanEnabled: boolean;
-  /** "Ezana 5 Dk Kala" ön uyarısı */
-  preAlert5: boolean;
+  /** Her vakit için ayrı bildirim ayarı */
+  prayerNotifs: PrayerNotifs;
+  widget: WidgetSettings;
   /** Bildirimlerde ayet ve hadis göster */
   showHadithInNotifications: boolean;
   /** Bildirim çubuğunda sabit vakit kartı */
@@ -19,49 +59,141 @@ export interface Settings {
   onboardingDone: boolean;
   adhanSound: AdhanSoundId;
   customSound?: { uri: string; name: string };
-  prayerToggles: Record<Exclude<PrayerKey, 'gunes'>, boolean>;
   hoca: Hoca;
   voiceGuide: boolean;
   haptics: boolean;
   autoUpdateCheck: boolean;
+  /** Ana ekranda saate göre karşılama */
+  greetingEnabled: boolean;
+  /** Karşılamada kullanılacak isim / hitap (ör. "Ahmet", "Kardeşim") */
+  userName: string;
+  /** Cuma, Kandil, Ramazan, Arefe ve Bayramlarda özel karşılama */
+  specialDayMessages: boolean;
   manualLocation?: UserLocation;
   /** Mikro-hedef kartında tamamlanan gün sayısı */
   microGoalDone: string[];
 }
 
+export const DEFAULT_PRAYER_NOTIF: PrayerNotif = {
+  enabled: true,
+  mode: 'ezan',
+  sound: 'varsayilan',
+  atTime: true,
+  preAlert: false,
+  vibrate: true,
+};
+
+export const DEFAULT_PRAYER_NOTIFS: PrayerNotifs = {
+  imsak: { ...DEFAULT_PRAYER_NOTIF },
+  // Güneş vaktinde ezan okunmaz; istenirse sessiz hatırlatma olarak açılabilir.
+  gunes: { ...DEFAULT_PRAYER_NOTIF, enabled: false, mode: 'sessiz' },
+  ogle: { ...DEFAULT_PRAYER_NOTIF },
+  ikindi: { ...DEFAULT_PRAYER_NOTIF },
+  aksam: { ...DEFAULT_PRAYER_NOTIF },
+  yatsi: { ...DEFAULT_PRAYER_NOTIF },
+};
+
+export const DEFAULT_WIDGET: WidgetSettings = {
+  bgColor: '#0B1026',
+  bgOpacity: 95,
+  textScale: 'normal',
+  showCountdown: true,
+  layout: 'compact',
+  show: 'next',
+};
+
 export const DEFAULT_SETTINGS: Settings = {
   appName: 'NÛR',
   appTheme: 'vakit',
+  accent: 'otomatik',
+  fontScale: 'normal',
   liteMode: false,
   adhanEnabled: true,
-  preAlert5: false,
+  prayerNotifs: DEFAULT_PRAYER_NOTIFS,
+  widget: DEFAULT_WIDGET,
   showHadithInNotifications: true,
   stickyBarEnabled: true,
   onboardingDone: false,
   adhanSound: 'istanbul',
-  prayerToggles: { imsak: true, ogle: true, ikindi: true, aksam: true, yatsi: true },
   hoca: 'erkek',
   voiceGuide: true,
   haptics: true,
   autoUpdateCheck: true,
+  greetingEnabled: true,
+  userName: '',
+  specialDayMessages: true,
   microGoalDone: [],
+};
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+function normalizePrayerNotif(raw: Partial<PrayerNotif> | undefined, base: PrayerNotif, key: PrayerKey): PrayerNotif {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const out: PrayerNotif = {
+    enabled: typeof r.enabled === 'boolean' ? r.enabled : base.enabled,
+    mode: r.mode === 'ezan' || r.mode === 'sessiz' || r.mode === 'gorsel' ? r.mode : base.mode,
+    sound: r.sound === 'varsayilan' || ADHAN_SOUNDS.some((s) => s.id === r.sound) ? (r.sound as PrayerNotif['sound']) : base.sound,
+    atTime: typeof r.atTime === 'boolean' ? r.atTime : base.atTime,
+    preAlert: typeof r.preAlert === 'boolean' ? r.preAlert : base.preAlert,
+    vibrate: typeof r.vibrate === 'boolean' ? r.vibrate : base.vibrate,
+  };
+  // Güneş vaktinde ezan okunmaz
+  if (key === 'gunes' && out.mode === 'ezan') out.mode = 'sessiz';
+  return out;
+}
+
+function normalizeWidget(raw: Partial<WidgetSettings> | undefined): WidgetSettings {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const opacity = typeof r.bgOpacity === 'number' && Number.isFinite(r.bgOpacity) ? Math.round(Math.min(100, Math.max(0, r.bgOpacity))) : DEFAULT_WIDGET.bgOpacity;
+  return {
+    bgColor: typeof r.bgColor === 'string' && HEX.test(r.bgColor) ? r.bgColor.toUpperCase() : DEFAULT_WIDGET.bgColor,
+    bgOpacity: opacity,
+    textScale: FONT_SCALES.some((f) => f.id === r.textScale) ? (r.textScale as FontScaleId) : DEFAULT_WIDGET.textScale,
+    showCountdown: typeof r.showCountdown === 'boolean' ? r.showCountdown : DEFAULT_WIDGET.showCountdown,
+    layout: r.layout === 'wide' ? 'wide' : 'compact',
+    show: r.show === 'all' ? 'all' : 'next',
+  };
+}
+
+/** Eski sürümlerde ayrı saklanan alanlar (prayerNotifs'e taşınır) */
+type StoredSettings = Partial<Omit<Settings, 'prayerNotifs' | 'widget'>> & {
+  prayerNotifs?: Partial<Record<PrayerKey, Partial<PrayerNotif>>>;
+  widget?: Partial<WidgetSettings>;
+  prayerToggles?: Partial<Record<PrayerKey, boolean>>;
+  preAlert5?: boolean;
 };
 
 /**
  * Depodan okunan (eski sürümden kalma, eksik ya da bozuk olabilen) ayarları güvenli bir Settings'e çevirir.
  * Böylece geçersiz bir değer (ör. kaldırılmış tema veya ezan sesi) uygulamayı çökertmez.
  */
-export function normalizeSettings(saved?: Partial<Settings> | null): Settings {
-  const s = (saved && typeof saved === 'object' ? saved : {}) as Partial<Settings>;
+export function normalizeSettings(saved?: unknown): Settings {
+  const stored = (saved && typeof saved === 'object' ? saved : {}) as StoredSettings;
+  const { prayerToggles: legacyToggles, preAlert5: legacyPre, prayerNotifs: savedNotifs, widget: savedWidget, ...s } = stored;
+
   const merged: Settings = {
     ...DEFAULT_SETTINGS,
     ...s,
-    prayerToggles: { ...DEFAULT_SETTINGS.prayerToggles, ...(s.prayerToggles ?? {}) },
+    prayerNotifs: { ...DEFAULT_PRAYER_NOTIFS },
+    widget: normalizeWidget(savedWidget),
   };
+
+  // Her vakit için bildirim ayarı: kayıtlı ayar > eski prayerToggles/preAlert5 > varsayılan
+  for (const key of PRAYER_ORDER) {
+    const base = DEFAULT_PRAYER_NOTIFS[key];
+    const migrated: Partial<PrayerNotif> = {};
+    if (legacyToggles && typeof legacyToggles[key] === 'boolean') migrated.enabled = legacyToggles[key];
+    if (typeof legacyPre === 'boolean' && key !== 'gunes') migrated.preAlert = legacyPre;
+    merged.prayerNotifs[key] = normalizePrayerNotif({ ...migrated, ...(savedNotifs?.[key] ?? {}) }, base, key);
+  }
+
   const name = typeof merged.appName === 'string' ? merged.appName.trim().slice(0, 24) : '';
   merged.appName = name || DEFAULT_SETTINGS.appName;
+  merged.userName = typeof merged.userName === 'string' ? merged.userName.trim().slice(0, 24) : '';
   if (merged.hoca !== 'erkek' && merged.hoca !== 'kadin') merged.hoca = DEFAULT_SETTINGS.hoca;
   if (!THEME_OPTIONS.some((t) => t.id === merged.appTheme)) merged.appTheme = DEFAULT_SETTINGS.appTheme;
+  if (merged.accent !== 'otomatik' && !(merged.accent in ACCENTS)) merged.accent = DEFAULT_SETTINGS.accent;
+  if (!FONT_SCALES.some((f) => f.id === merged.fontScale)) merged.fontScale = DEFAULT_SETTINGS.fontScale;
   if (merged.adhanSound !== 'custom' && !ADHAN_SOUNDS.some((a) => a.id === merged.adhanSound)) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (merged.adhanSound === 'custom' && !merged.customSound?.uri) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (!Array.isArray(merged.microGoalDone)) merged.microGoalDone = [];

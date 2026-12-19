@@ -24,6 +24,15 @@ npm run typecheck
 ```
 Node.js **22.13+** gerekir.
 
+## Özelleştirme (Ayarlar sekmesinden)
+- **Tema ve Renkler** (`app/tema-ayar.tsx`): Vakte Göre (Seher / Gündüz / İkindi / Akşam / Gece tonları), Koyu, Açık, AMOLED siyah; vurgu rengi; yazı boyutu ölçeği.
+- **Bildirimleri Düzenle** (`app/bildirim-ayar.tsx`): her vakit için ayrı aç/kapat, ezan sesi (`assets/audio/ezan/*.mp3`), tam vakit + 5 dk önce uyarı, titreşim, sessiz / sadece görsel. Ses ve titreşim Android bildirim kanallarına bağlıdır; kanal seçimi `services/notificationService.ts` → `planFor`.
+- **Widget'ı Düzenle** (`app/widget-ayar.tsx`): arka plan rengi ve saydamlığı, yazı boyutu, sayaç, kompakt/geniş, sadece sıradaki / tüm vakitler; canlı önizleme. Ayarlar `nur.widget` verisiyle widget'a gider; `modules/nur-widget` (yerel Expo modülü) değişiklikte widget'ı anında yeniler.
+- **Karşılama**: ana ekranda saate göre selam + isim/hitap, Cuma / Kandil / Ramazan / Arefe / Bayram mesajları (`services/greeting.ts`, hicrî tarih vakit önbelleğinden gelir, çevrimdışı çalışır).
+
+Tüm ayarlar `nur.settings.v1` altında kalıcıdır; eski sürümlerin `prayerToggles` / `preAlert5` ayarları açılışta `prayerNotifs`'e taşınır.
+Yerel modül (`modules/`) native değişikliktir: `runtimeVersion` (fingerprint) değişir ve bir sonraki yayın OTA yerine yeni APK olur.
+
 ## Ezan sesleri
 `assets/audio/ezan/` içindeki gerçek müezzin MP3'leri hem uygulama içinde hem bildirim sesi olarak kullanılır (ayrıntı: o klasördeki README).
 "5 Dk Kala" uyarısı sistemin varsayılan bildirim sesini çalar. Yapay/TTS ses kullanılmaz.

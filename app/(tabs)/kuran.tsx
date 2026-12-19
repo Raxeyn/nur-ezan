@@ -61,7 +61,7 @@ function ElifbaView() {
           }}
           disabled={pageIdx === 0}
           className="flex-row items-center rounded-xl px-3 py-2"
-          style={{ backgroundColor: 'rgba(255,255,255,0.08)', opacity: pageIdx === 0 ? 0.35 : 1 }}
+          style={{ backgroundColor: theme.fill, opacity: pageIdx === 0 ? 0.35 : 1 }}
         >
           <Ionicons name="chevron-back" size={16} color={theme.text} />
           <Txt variant="small" className="ml-1">Önceki</Txt>
@@ -79,7 +79,7 @@ function ElifbaView() {
           }}
           disabled={pageIdx === ELIFBA_PAGES.length - 1}
           className="flex-row items-center rounded-xl px-3 py-2"
-          style={{ backgroundColor: 'rgba(255,255,255,0.08)', opacity: pageIdx === ELIFBA_PAGES.length - 1 ? 0.35 : 1 }}
+          style={{ backgroundColor: theme.fill, opacity: pageIdx === ELIFBA_PAGES.length - 1 ? 0.35 : 1 }}
         >
           <Txt variant="small" className="mr-1">Sonraki</Txt>
           <Ionicons name="chevron-forward" size={16} color={theme.text} />
@@ -277,7 +277,7 @@ function MushafView() {
         placeholder="114 Sûreden ara (ör. Yasin, Bakara, 112)…"
         placeholderTextColor={theme.textMuted}
         className="mb-3 rounded-2xl px-4 py-2.5 text-sm"
-        style={{ color: theme.text, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: theme.glassBorder }}
+        style={{ color: theme.text, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
       />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -292,16 +292,16 @@ function MushafView() {
               }}
               className="rounded-2xl px-4 py-2.5"
               style={{
-                backgroundColor: active ? theme.accent : 'rgba(255,255,255,0.06)',
+                backgroundColor: active ? theme.accent : theme.fill,
                 borderWidth: 1,
                 borderColor: active ? theme.accent : theme.glassBorder,
               }}
             >
-              <Txt className="font-semibold" style={{ color: active ? '#1A1206' : theme.text }}>
+              <Txt className="font-semibold" style={{ color: active ? theme.onAccent : theme.text }}>
                 {s.number}. {s.turkishName}
               </Txt>
               {s.numberOfAyahs > 0 ? (
-                <Txt variant="small" style={{ color: active ? '#1A1206' : theme.textMuted }}>
+                <Txt variant="small" style={{ color: active ? theme.onAccent : theme.textMuted }}>
                   {s.numberOfAyahs} ayet
                 </Txt>
               ) : null}

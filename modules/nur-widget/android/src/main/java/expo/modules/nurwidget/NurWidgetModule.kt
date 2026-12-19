@@ -1,0 +1,44 @@
+package expo.modules.nurwidget
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+
+/**
+ * NÛR ana ekran widget'larını anında yeniler (widget ayarları değişince).
+ * Widget sınıfları plugins/withAndroidWidget.js ile `<paket>.widget` altına eklenir; bu modül onlara
+ * sistemin kendi APPWIDGET_UPDATE yayınını gönderir, böylece widget en güncel "nur.widget" verisini yeniden okur.
+ */
+class NurWidgetModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("NurWidget")
+
+    // Yerleştirilmiş widget sayısını döndürür (0 = ana ekranda NÛR widget'ı yok).
+    Function("refresh") {
+      val context = appContext.reactContext ?: return@Function 0
+      val manager = AppWidgetManager.getInstance(context)
+      var count = 0
+      for (name in PROVIDERS) {
+        val cls = try {
+          Class.forName("${context.packageName}.widget.$name")
+        } catch (e: ClassNotFoundException) {
+          continue
+        }
+        val ids = manager.getAppWidgetIds(ComponentName(context, cls))
+        if (ids.isEmpty()) continue
+        val intent = Intent(context, cls)
+          .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+          .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+        context.sendBroadcast(intent)
+        count += ids.size
+      }
+      count
+    }
+  }
+
+  companion object {
+    private val PROVIDERS = listOf("NurPrayerWidget", "NurAyetWidget", "NurHijriWidget", "NurDuaWidget")
+  }
+}

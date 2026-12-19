@@ -30,14 +30,14 @@ export function GlassCard({ children, className = '', style, highlight }: Props)
           borderColor: border,
           backgroundColor: useBlur ? 'transparent' : theme.glass,
           shadowColor: '#000',
-          shadowOpacity: settings.liteMode ? 0 : 0.22,
+          shadowOpacity: settings.liteMode ? 0 : theme.mode === 'light' ? 0.08 : 0.22,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 8 },
         },
         style,
       ]}
     >
-      {useBlur && <BlurView intensity={32} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
+      {useBlur && <BlurView intensity={32} tint={theme.mode === 'light' ? 'light' : 'dark'} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
       <View className="p-4">{children}</View>
     </View>
   );

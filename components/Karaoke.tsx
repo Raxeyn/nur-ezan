@@ -6,12 +6,12 @@ import { useTheme } from '@/hooks/useTheme';
 export const Karaoke = memo(function Karaoke({ words, index }: { words: string[]; index: number }) {
   const theme = useTheme();
   return (
-    <Text style={{ fontSize: 19, lineHeight: 30, fontWeight: '600' }}>
+    <Text style={{ fontSize: 19 * theme.fontScale, lineHeight: 30 * theme.fontScale, fontWeight: '600' }}>
       {words.map((w, i) => (
         <Text
           key={i}
           style={{
-            color: i < index ? theme.accent : i === index ? theme.accentSoft : 'rgba(247,241,227,0.45)',
+            color: i < index ? theme.accent : i === index ? theme.accentSoft : theme.textMuted,
             textDecorationLine: i === index ? 'underline' : 'none',
           }}
         >

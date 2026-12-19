@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CUSTOM_THEMES, PALETTES, type Palette, type ThemePeriod } from '@/constants/theme';
+import { applyAccent, CUSTOM_THEMES, fontScaleValue, PALETTES, type Theme, type ThemePeriod } from '@/constants/theme';
 import type { PrayerKey } from '@/constants/prayers';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
@@ -25,21 +25,25 @@ function fallbackPeriod(h: number): ThemePeriod {
 }
 
 /**
- * Seçili tema ('vakit' ise günün vaktine göre otomatik, değilse seçilen özel tema) paletini döndürür.
+ * Seçili temayı döndürür:
+ *  - 'vakit': günün vaktine göre otomatik (Seher / Gündüz / İkindi / Akşam / Gece tonları)
+ *  - 'koyu' | 'acik' | 'amoled' ve klasik renkli temalar: sabit
+ * Ayarlardaki vurgu rengi ve yazı boyutu ölçeği üstüne uygulanır.
  */
-export function useTheme(): Palette {
+export function useTheme(): Theme {
   const { days } = usePrayer();
   const { settings } = useSettings();
   const now = useNow(60000);
-  const minuteKey = Math.floor(now.getTime() / 60000);
+
+  const auto = !settings.appTheme || settings.appTheme === 'vakit';
+  let key: string = settings.appTheme;
+  if (auto) {
+    const { current } = getCurrentAndNext(days, now);
+    key = `vakit:${current ? PERIOD_FOR[current.key] : fallbackPeriod(now.getHours())}`;
+  }
 
   return useMemo(() => {
-    if (settings.appTheme && settings.appTheme !== 'vakit') {
-      return CUSTOM_THEMES[settings.appTheme] ?? PALETTES.yatsi;
-    }
-    const { current } = getCurrentAndNext(days, now);
-    const period = current ? PERIOD_FOR[current.key] : fallbackPeriod(now.getHours());
-    return PALETTES[period];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days, minuteKey, settings.appTheme]);
+    const base = key.startsWith('vakit:') ? PALETTES[key.slice(6) as ThemePeriod] : (CUSTOM_THEMES[key as keyof typeof CUSTOM_THEMES] ?? PALETTES.yatsi);
+    return { ...applyAccent(base, settings.accent), fontScale: fontScaleValue(settings.fontScale) };
+  }, [key, settings.accent, settings.fontScale]);
 }

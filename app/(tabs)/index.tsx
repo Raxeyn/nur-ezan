@@ -12,6 +12,7 @@ import { PRAYER_ICONS, PRAYER_LABELS, PRAYER_ORDER } from '@/constants/prayers';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { ayetOfDay } from '@/data/ayetler';
+import { formatGreeting, greetingFor, specialDayFor } from '@/services/greeting';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
@@ -34,6 +35,14 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [days, minute, tick],
   );
+  const greeting = useMemo(() => greetingFor(minute), [minute.getHours()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const special = useMemo(() => {
+    if (!settings.specialDayMessages) return null;
+    const todayDay = days.find((d) => d.date === ymd(minute));
+    const tomorrow = new Date(minute.getFullYear(), minute.getMonth(), minute.getDate() + 1);
+    const tomorrowDay = days.find((d) => d.date === ymd(tomorrow));
+    return specialDayFor(minute, todayDay?.hijri, tomorrowDay?.hijri);
+  }, [days, minute.toDateString(), settings.specialDayMessages]); // eslint-disable-line react-hooks/exhaustive-deps
   const ayet = useMemo(() => ayetOfDay(minute), [minute.toDateString()]); // eslint-disable-line react-hooks/exhaustive-deps
   const todayKey = ymd(minute);
   const goalDone = settings.microGoalDone.includes(todayKey);
@@ -43,6 +52,18 @@ export default function HomeScreen() {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh({ force: true, relocate: true })} tintColor={theme.accent} />}>
+      {/* Akıllı karşılama */}
+      {settings.greetingEnabled ? (
+        <Animated.View entering={Enter(0)} className="mb-4">
+          <Txt variant="h2" accessibilityRole="header">
+            {formatGreeting(greeting, settings.userName)}
+          </Txt>
+          <Txt variant="muted" className="mt-0.5">
+            {greeting.sub}
+          </Txt>
+        </Animated.View>
+      ) : null}
+
       {/* Başlık */}
       <View className="mb-4 flex-row items-start justify-between">
         <View className="flex-1">
@@ -68,8 +89,24 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {special ? (
+        <Animated.View entering={Enter(0)} className="mb-4">
+          <GlassCard highlight>
+            <View className="flex-row items-center">
+              <Txt className="text-2xl">{special.emoji}</Txt>
+              <View className="ml-3 flex-1">
+                <Txt variant="accent">{special.title.toLocaleUpperCase('tr-TR')}</Txt>
+                <Txt variant="muted" className="mt-1">
+                  {special.message}
+                </Txt>
+              </View>
+            </View>
+          </GlassCard>
+        </Animated.View>
+      ) : null}
+
       {offline ? (
-        <View className="mb-3 flex-row items-center self-start rounded-full px-3 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+        <View className="mb-3 flex-row items-center self-start rounded-full px-3 py-1" style={{ backgroundColor: theme.fill }}>
           <Ionicons name="cloud-offline-outline" size={13} color={theme.textMuted} />
           <Txt variant="small" className="ml-1.5">
             Çevrimdışı – kayıtlı vakitler gösteriliyor
@@ -102,7 +139,7 @@ export default function HomeScreen() {
                 style={{
                   backgroundColor: isCurrent ? theme.accent + '26' : 'transparent',
                   borderTopWidth: i === 0 || isCurrent ? 0 : 1,
-                  borderTopColor: 'rgba(255,255,255,0.05)',
+                  borderTopColor: theme.line,
                 }}
               >
                 <Ionicons name={PRAYER_ICONS[key] as keyof typeof Ionicons.glyphMap} size={18} color={isCurrent || isNext ? theme.accent : theme.textMuted} />

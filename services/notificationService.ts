@@ -1,21 +1,26 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { ADHAN_PRAYERS, PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
-import { ADHAN_SOUNDS, getSound, PRE_ALERT } from '@/constants/sounds';
+import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
+import { ADHAN_SOUNDS, getSound, noVibrateChannelId, PRE_ALERT, type AdhanSound } from '@/constants/sounds';
 import { getUpcomingEvents } from './eventsService';
 import { flattenMoments, getCurrentAndNext, getTodayTimes, type DayTimes } from './prayerTimeService';
-import type { Settings } from './settings';
+import type { PrayerNotif, Settings } from './settings';
 
-export type NotificationKind = 'adhan' | 'pre' | 'sticky' | 'kabul' | 'special';
+export type NotificationKind = 'adhan' | 'vakit' | 'pre' | 'sticky' | 'kabul' | 'special';
 
 export interface NurNotificationData extends Record<string, unknown> {
   kind: NotificationKind;
   prayer?: PrayerKey;
+  /** Özel (kullanıcının eklediği) MP3 ezan: ön planda uygulama içinden çalınır */
+  custom?: boolean;
 }
 
 const SCHEDULE_DAYS = 7;
 const MAX_PENDING = Platform.OS === 'ios' ? 60 : 120;
 const SILENT_CHANNEL_ID = 'nur-sessiz-v1';
+/** Vakit bildirimi: ses yok, titreşim var / ses ve titreşim yok (sadece görsel) */
+const VAKIT_SILENT_VIBRATE_CHANNEL_ID = 'vakit-sessiz-v1';
+const VAKIT_VISUAL_CHANNEL_ID = 'vakit-gorsel-v1';
 const STICKY_CHANNEL_ID = 'nur-sabit-vakit-v1';
 const STICKY_NOTIFICATION_ID = 'nur-sticky-prayer-bar';
 
@@ -44,6 +49,17 @@ export async function ensureChannels(): Promise<void> {
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
       bypassDnd: false,
     });
+    // Titreşimi kapalı seçen vakitler için aynı ezan sesi, titreşimsiz kanal (Android'de titreşim kanala bağlıdır)
+    await Notifications.setNotificationChannelAsync(noVibrateChannelId(s), {
+      name: `Ezan – ${s.label} (titreşimsiz)`,
+      description: 'Vakit girdiğinde ezan okur, titreşim yok',
+      importance: Notifications.AndroidImportance.MAX,
+      sound: s.file,
+      enableVibrate: false,
+      lightColor: '#F5C26B',
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      bypassDnd: false,
+    });
   }
   await Notifications.setNotificationChannelAsync(PRE_ALERT.channelId, {
     name: 'Ezana 5 Dk Kala',
@@ -51,6 +67,29 @@ export async function ensureChannels(): Promise<void> {
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'default',
     vibrationPattern: [0, 200],
+  });
+  await Notifications.setNotificationChannelAsync(PRE_ALERT.noVibrateChannelId, {
+    name: 'Ezana 5 Dk Kala (titreşimsiz)',
+    description: 'Vakit girmeden 5 dakika önce kısa uyarı, titreşim yok',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: 'default',
+    enableVibrate: false,
+  });
+  await Notifications.setNotificationChannelAsync(VAKIT_SILENT_VIBRATE_CHANNEL_ID, {
+    name: 'Vakit Bildirimi (Sessiz, titreşimli)',
+    description: 'Ses çalmadan sadece titreşimle vakit bildirimi',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: null,
+    vibrationPattern: [0, 300, 200, 300],
+    lightColor: '#F5C26B',
+  });
+  await Notifications.setNotificationChannelAsync(VAKIT_VISUAL_CHANNEL_ID, {
+    name: 'Vakit Bildirimi (Sadece görsel)',
+    description: 'Ses ve titreşim olmadan yalnızca görsel vakit bildirimi',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: null,
+    enableVibrate: false,
+    lightColor: '#F5C26B',
   });
   await Notifications.setNotificationChannelAsync(SILENT_CHANNEL_ID, {
     name: 'Manevî Hatırlatmalar (Sessiz)',
@@ -133,9 +172,40 @@ export async function updateStickyPrayerBar(days: DayTimes[], settings: Settings
   });
 }
 
+export interface NotifPlan {
+  channelId: string;
+  /** Bildirim içeriğine yazılacak ses (Android 8+ gerçek ses kanaldan gelir; iOS ve eski Android için) */
+  sound: string | false;
+  kind: NotificationKind;
+  /** Özel MP3 ezan seçili: ön planda uygulama içinden çalınır, bildirim sesi susturulur */
+  custom: boolean;
+}
+
+/** Bir vaktin ayarına göre hangi kanal/ses/kind ile bildirim gösterileceği. */
+export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound'>, stage: 'at' | 'pre'): NotifPlan {
+  if (cfg.mode === 'gorsel' || (cfg.mode === 'sessiz' && !cfg.vibrate)) {
+    return { channelId: VAKIT_VISUAL_CHANNEL_ID, sound: false, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
+  }
+  if (cfg.mode === 'sessiz') {
+    return { channelId: VAKIT_SILENT_VIBRATE_CHANNEL_ID, sound: false, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
+  }
+  // Ezan sesi modu: 5 dk öncesi kısa sistem sesi, tam vakitte seçili ezan MP3'ü
+  if (stage === 'pre') {
+    return { channelId: cfg.vibrate ? PRE_ALERT.channelId : PRE_ALERT.noVibrateChannelId, sound: 'default', kind: 'pre', custom: false };
+  }
+  const global = settings.adhanSound;
+  const sound: AdhanSound = cfg.sound !== 'varsayilan' ? getSound(cfg.sound) : getSound(global === 'custom' ? 'istanbul' : global);
+  return {
+    channelId: cfg.vibrate ? sound.channelId : noVibrateChannelId(sound),
+    sound: sound.file,
+    kind: 'adhan',
+    custom: cfg.sound === 'varsayilan' && global === 'custom',
+  };
+}
+
 /**
- * Önümüzdeki 7 günün ezan, 5 dk ön uyarı, namaz sonrası "Allah kabul etsin"
- * ve Ramazan/Kandil/Cuma sessiz bildirimlerini kurar.
+ * Önümüzdeki 7 günün vakit bildirimlerini (her vakit için ayrı ayar: ezan/sessiz/görsel, tam vakit, 5 dk önce, titreşim),
+ * namaz sonrası "Allah kabul etsin" ve Ramazan/Kandil/Cuma sessiz bildirimlerini kurar.
  */
 export async function scheduleAll(days: DayTimes[], settings: Settings): Promise<number> {
   await Notifications.cancelAllScheduledNotificationsAsync();
@@ -144,55 +214,53 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
 
   const now = Date.now();
   const horizon = now + SCHEDULE_DAYS * 86400000;
-  const sound = getSound(settings.adhanSound === 'custom' ? 'istanbul' : settings.adhanSound);
   let count = 0;
 
   if (settings.adhanEnabled) {
-    const moments = flattenMoments(days).filter(
-      (m) =>
-        ADHAN_PRAYERS.includes(m.key) &&
-        settings.prayerToggles[m.key as keyof Settings['prayerToggles']] &&
-        m.at.getTime() > now &&
-        m.at.getTime() < horizon,
-    );
+    const moments = flattenMoments(days).filter((m) => settings.prayerNotifs[m.key].enabled && m.at.getTime() > now && m.at.getTime() < horizon);
 
     for (const m of moments) {
       if (count >= MAX_PENDING - 12) break;
       const label = PRAYER_LABELS[m.key];
+      const cfg = settings.prayerNotifs[m.key];
+      const isSunrise = m.key === 'gunes';
 
-      if (settings.preAlert5) {
+      if (cfg.preAlert) {
         const pre = m.at.getTime() - 5 * 60000;
         if (pre > now) {
+          const plan = planFor(cfg, settings, 'pre');
           await Notifications.scheduleNotificationAsync({
             content: {
-              title: `${label} ezanına 5 dakika var`,
-              body: 'Abdest almak için güzel bir an. 💧',
-              sound: 'default',
+              title: isSunrise ? 'Güneş doğmasına 5 dakika var' : `${label} ezanına 5 dakika var`,
+              body: isSunrise ? 'Sabah namazını henüz kılmadıysan vakit daralıyor.' : 'Abdest almak için güzel bir an. 💧',
+              sound: plan.sound,
               color: '#F5C26B',
-              data: { kind: 'pre', prayer: m.key } satisfies NurNotificationData,
+              data: { kind: plan.kind, prayer: m.key } satisfies NurNotificationData,
             },
-            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: pre, channelId: PRE_ALERT.channelId },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: pre, channelId: plan.channelId },
           });
           count++;
         }
       }
 
+      if (!cfg.atTime) continue;
+      const plan = planFor(cfg, settings, 'at');
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: `${label} vakti 🕌`,
-          body: (settings.showHadithInNotifications ?? true) ? GENTLE_LINES[m.key] : `${label} namazı vakti girdi.`,
-          sound: sound.file,
+          title: isSunrise ? 'Güneş doğdu 🌅' : `${label} vakti 🕌`,
+          body: (settings.showHadithInNotifications ?? true) ? GENTLE_LINES[m.key] || `${label} vakti girdi.` : `${label} ${isSunrise ? 'vakti girdi.' : 'namazı vakti girdi.'}`,
+          sound: plan.sound,
           color: '#F5C26B',
           priority: Notifications.AndroidNotificationPriority.MAX,
-          data: { kind: 'adhan', prayer: m.key } satisfies NurNotificationData,
+          data: { kind: plan.kind, prayer: m.key, custom: plan.custom } satisfies NurNotificationData,
         },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: m.at, channelId: sound.channelId },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: m.at, channelId: plan.channelId },
       });
       count++;
 
       // Namaz bitimi tahmini (~18 dk sonra) sessiz "Allah kabul etsin" mesajı
       const postAt = m.at.getTime() + 18 * 60000;
-      if (postAt < horizon && count < MAX_PENDING - 6) {
+      if (!isSunrise && postAt < horizon && count < MAX_PENDING - 6) {
         await Notifications.scheduleNotificationAsync({
           content: {
             title: `${label} namazı · Allah kabul etsin 🤍`,
@@ -286,16 +354,19 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
   return count;
 }
 
-export function sendTestNotification(settings: Settings) {
-  const sound = getSound(settings.adhanSound === 'custom' ? 'istanbul' : settings.adhanSound);
+/** 5 sn sonra, seçilen vaktin (varsayılan: Akşam) kendi ayarlarıyla örnek bildirim gösterir. */
+export async function sendTestNotification(settings: Settings, prayer: PrayerKey = 'aksam') {
+  await ensureChannels();
+  const cfg = settings.prayerNotifs[prayer];
+  const plan = planFor(cfg, settings, 'at');
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: `${settings.appName} test bildirimi`,
-      body: 'Ezan bildirimleri çalışıyor. 🤍',
-      sound: sound.file,
+      title: `${settings.appName} · ${PRAYER_LABELS[prayer]} test bildirimi`,
+      body: 'Bildirim ayarların bu şekilde çalışacak. 🤍',
+      sound: plan.sound,
       color: '#F5C26B',
-      data: { kind: 'adhan', prayer: 'aksam' },
+      data: { kind: plan.kind, prayer, custom: plan.custom } satisfies NurNotificationData,
     },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: sound.channelId },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: plan.channelId },
   });
 }

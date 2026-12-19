@@ -22,7 +22,7 @@ TaskManager.defineTask(REFRESH_TASK, async () => {
     }
     if (cache) {
       await scheduleAll(cache.days, settings);
-      await syncWidgetData(cache.days, settings.appName, cache.location.label);
+      await syncWidgetData(cache.days, settings, cache.location.label);
     }
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {

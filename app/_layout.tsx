@@ -12,28 +12,27 @@ import { UpdateModal } from '@/components/UpdateModal';
 import { WelcomeModal } from '@/components/WelcomeModal';
 import { PrayerProvider } from '@/context/PrayerContext';
 import { SettingsProvider, useSettings } from '@/context/SettingsContext';
+import { useTheme } from '@/hooks/useTheme';
 import { playAdhan } from '@/services/audioService';
 import { registerBackgroundRefresh } from '@/services/backgroundTask';
 import { ensureChannels, requestNotificationPermission, type NurNotificationData } from '@/services/notificationService';
 import { applyOtaUpdate, checkForApkUpdate, type ApkRelease } from '@/services/updateService';
 
-let customSoundActive = false;
-
-// Ön planda gelen bildirim: özel ses seçiliyse sistem sesi yerine uygulama içinden çalınır.
+// Ön planda gelen bildirim: özel (kullanıcı MP3'ü) ezan seçiliyse sistem sesi yerine uygulama içinden çalınır.
 Notifications.setNotificationHandler({
   handleNotification: async (n) => {
     const data = n.request.content.data as Partial<NurNotificationData>;
-    const silent = data?.kind === 'adhan' && customSoundActive;
+    const silent = data?.kind === 'adhan' && data.custom === true;
     return { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: !silent, shouldSetBadge: false };
   },
 });
 
 function Bootstrap() {
   const { settings, ready } = useSettings();
+  const theme = useTheme();
   const [release, setRelease] = useState<ApkRelease | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  customSoundActive = settings.adhanSound === 'custom' && !!settings.customSound;
 
   useEffect(() => {
     void ensureChannels();
@@ -41,7 +40,7 @@ function Bootstrap() {
     void registerBackgroundRefresh();
     const sub = Notifications.addNotificationReceivedListener((n) => {
       const data = n.request.content.data as Partial<NurNotificationData>;
-      if (data?.kind === 'adhan' && customSoundActive) void playAdhan(settingsRef.current);
+      if (data?.kind === 'adhan' && data.custom === true) void playAdhan(settingsRef.current);
     });
     return () => sub.remove();
   }, []);
@@ -75,8 +74,8 @@ function Bootstrap() {
 
   return (
     <>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#0B0E1A' }, animation: settings.liteMode ? 'none' : 'fade' }}>
+      <StatusBar style={theme.mode === 'light' ? 'dark' : 'light'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: settings.liteMode ? 'none' : 'fade' }}>
         <Stack.Screen name="(tabs)" />
       </Stack>
       <UpdateModal release={release} onClose={() => setRelease(null)} />

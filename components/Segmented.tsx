@@ -7,7 +7,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   const theme = useTheme();
   const h = useHaptics();
   return (
-    <View className="flex-row rounded-2xl p-1" style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: theme.glassBorder }}>
+    <View className="flex-row rounded-2xl p-1" style={{ backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}>
       {options.map((o) => {
         const active = o.id === value;
         return (
@@ -22,7 +22,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
           >
-            <Txt className="text-sm font-semibold" style={{ color: active ? '#1A1206' : theme.text }}>
+            <Txt className="text-sm font-semibold" style={{ color: active ? theme.onAccent : theme.text }}>
               {o.label}
             </Txt>
           </Pressable>

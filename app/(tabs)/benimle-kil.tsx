@@ -189,7 +189,7 @@ export default function BenimleKilScreen() {
                     setPlanId(p.id);
                   }}
                   className="rounded-2xl px-4 py-3"
-                  style={{ backgroundColor: active ? theme.accent + '30' : 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: active ? theme.accent : theme.glassBorder }}
+                  style={{ backgroundColor: active ? theme.accent + '30' : theme.fill, borderWidth: 1, borderColor: active ? theme.accent : theme.glassBorder }}
                 >
                   <Txt className="font-semibold">{p.label}</Txt>
                   <Txt variant="small">{p.rekat} rekat</Txt>
@@ -210,11 +210,11 @@ export default function BenimleKilScreen() {
             </Txt>
             <View className="mt-4 flex-row items-center justify-between">
               <Txt>Otomatik geçiş</Txt>
-              <Switch value={auto} onValueChange={setAuto} trackColor={{ true: theme.accent, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
+              <Switch value={auto} onValueChange={setAuto} trackColor={{ true: theme.accent, false: theme.fillStrong }} thumbColor="#fff" />
             </View>
             <View className="mt-2 flex-row items-center justify-between">
               <Txt>Sesli anlatım</Txt>
-              <Switch value={settings.voiceGuide} onValueChange={(v) => update({ voiceGuide: v })} trackColor={{ true: theme.accent, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
+              <Switch value={settings.voiceGuide} onValueChange={(v) => update({ voiceGuide: v })} trackColor={{ true: theme.accent, false: theme.fillStrong }} thumbColor="#fff" />
             </View>
             <Button className="mt-4" label="Başlayalım" icon="play" onPress={() => setStarted(true)} />
           </GlassCard>
@@ -252,9 +252,9 @@ export default function BenimleKilScreen() {
                 <View
                   key={i}
                   className="h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: i + 1 < step.rekat ? theme.accent : i + 1 === step.rekat ? theme.accent + '40' : 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: theme.accent + '66' }}
+                  style={{ backgroundColor: i + 1 < step.rekat ? theme.accent : i + 1 === step.rekat ? theme.accent + '40' : theme.fill, borderWidth: 1, borderColor: theme.accent + '66' }}
                 >
-                  <Txt className="text-xs font-bold" style={{ color: i + 1 < step.rekat ? '#1A1206' : theme.text }}>
+                  <Txt className="text-xs font-bold" style={{ color: i + 1 < step.rekat ? theme.onAccent : theme.text }}>
                     {i + 1}
                   </Txt>
                 </View>
@@ -264,7 +264,7 @@ export default function BenimleKilScreen() {
               {step.rekat}. Rekat · {index + 1}/{steps.length}
             </Txt>
           </View>
-          <View className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+          <View className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ backgroundColor: theme.fill }}>
             <View className="h-full rounded-full" style={{ width: `${progress * 100}%`, backgroundColor: theme.accent }} />
           </View>
 
@@ -274,8 +274,8 @@ export default function BenimleKilScreen() {
               const active = p.id === activeStrip;
               return (
                 <View key={p.id} className="flex-1 flex-row items-center">
-                  <View className="flex-1 items-center rounded-xl py-1.5" style={{ backgroundColor: active ? theme.accent : 'rgba(255,255,255,0.05)' }}>
-                    <Txt className="text-xs font-semibold" style={{ color: active ? '#1A1206' : theme.textMuted }}>
+                  <View className="flex-1 items-center rounded-xl py-1.5" style={{ backgroundColor: active ? theme.accent : theme.fill }}>
+                    <Txt className="text-xs font-semibold" style={{ color: active ? theme.onAccent : theme.textMuted }}>
                       {p.label}
                     </Txt>
                   </View>

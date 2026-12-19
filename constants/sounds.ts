@@ -75,10 +75,22 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
  */
 export const PRE_ALERT = {
   channelId: 'on-uyari-v2',
+  /** Titreşimi kapalı seçenler için aynı sistem sesi, titreşimsiz kanal */
+  noVibrateChannelId: 'on-uyari-nv-v1',
   /** Eski sürümlerde yer tutucu .wav ile oluşturulmuş kanallar */
   legacyChannelIds: ['on-uyari'],
 };
 
 export function getSound(id: AdhanSoundId): AdhanSound {
   return ADHAN_SOUNDS.find((s) => s.id === id) ?? ADHAN_SOUNDS[0];
+}
+
+/** Aynı ezan sesinin titreşimsiz kanal kimliği (Android'de titreşim kanala bağlıdır). */
+export function noVibrateChannelId(sound: Pick<AdhanSound, 'channelId'>): string {
+  return `${sound.channelId}-nv`;
+}
+
+/** Kısa ad ("Sabah Ezanı (Essalâtü Hayrun)" → "Sabah Ezanı") — çip ve listelerde kullanılır. */
+export function shortSoundLabel(sound: Pick<AdhanSound, 'label'>): string {
+  return sound.label.split(' (')[0];
 }

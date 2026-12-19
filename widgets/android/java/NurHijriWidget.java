@@ -14,13 +14,14 @@ public class NurHijriWidget extends AppWidgetProvider {
     JSONObject data = WidgetData.read(context);
     JSONObject day = NurWidgetScheduler.today(data);
     JSONObject hijri = day != null ? day.optJSONObject("hijri") : (data != null ? data.optJSONObject("hijri") : null);
+    NurWidgetStyle st = NurWidgetStyle.from(data);
     for (int id : ids) {
       RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.nur_widget_hijri);
-      if (hijri != null) {
-        views.setTextViewText(R.id.nur_hijri_date, hijri.optString("date", "Hicrî Takvim"));
-        views.setTextViewText(R.id.nur_gregorian_date, hijri.optString("gregorian", ""));
-        views.setTextViewText(R.id.nur_hijri_event, hijri.optString("event", "Hayırlı günler"));
-      }
+      st.applyBackground(views);
+      st.text(views, R.id.nur_title, null, 11f, st.accent);
+      st.text(views, R.id.nur_hijri_date, hijri != null ? hijri.optString("date", "Hicrî Takvim") : null, 18f, st.text);
+      st.text(views, R.id.nur_gregorian_date, hijri != null ? hijri.optString("gregorian", "") : null, 12f, st.textMuted);
+      st.text(views, R.id.nur_hijri_event, hijri != null ? hijri.optString("event", "Hayırlı günler") : null, 13f, st.accent);
       views.setOnClickPendingIntent(R.id.nur_root, NurPrayerWidget.launchIntent(context));
       manager.updateAppWidget(id, views);
     }

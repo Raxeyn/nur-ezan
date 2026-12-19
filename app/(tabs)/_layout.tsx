@@ -19,7 +19,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.accent,
-        tabBarInactiveTintColor: 'rgba(247,241,227,0.5)',
+        tabBarInactiveTintColor: theme.textMuted,
         tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
         tabBarStyle: {
           position: 'absolute',
@@ -33,8 +33,8 @@ export default function TabsLayout() {
           borderRadius: 24,
           borderTopWidth: 0,
           borderWidth: 1,
-          borderColor: 'rgba(255,255,255,0.12)',
-          backgroundColor: 'rgba(16,19,34,0.92)',
+          borderColor: theme.glassBorder,
+          backgroundColor: theme.surface,
           elevation: 0,
         },
       }}

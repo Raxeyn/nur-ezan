@@ -14,14 +14,14 @@ public class NurDuaWidget extends AppWidgetProvider {
     JSONObject data = WidgetData.read(context);
     JSONObject day = NurWidgetScheduler.today(data);
     JSONObject dua = day != null ? day.optJSONObject("dua") : (data != null ? data.optJSONObject("dua") : null);
+    NurWidgetStyle st = NurWidgetStyle.from(data);
     for (int id : ids) {
       RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.nur_widget_dua);
-      if (dua != null) {
-        views.setTextViewText(R.id.nur_dua_title, dua.optString("title", "Günlük Dua"));
-        views.setTextViewText(R.id.nur_dua_arabic, dua.optString("arabic"));
-        views.setTextViewText(R.id.nur_dua_meaning, "“" + dua.optString("meaning") + "”");
-        views.setTextViewText(R.id.nur_dua_ref, dua.optString("ref"));
-      }
+      st.applyBackground(views);
+      st.text(views, R.id.nur_dua_title, dua != null ? dua.optString("title", "Günlük Dua") : null, 11f, st.accent);
+      st.text(views, R.id.nur_dua_arabic, dua != null ? dua.optString("arabic") : null, 19f, st.text);
+      st.text(views, R.id.nur_dua_meaning, dua != null ? "“" + dua.optString("meaning") + "”" : null, 13f, st.text);
+      st.text(views, R.id.nur_dua_ref, dua != null ? dua.optString("ref") : null, 11f, st.textMuted);
       views.setOnClickPendingIntent(R.id.nur_root, NurPrayerWidget.launchIntent(context));
       manager.updateAppWidget(id, views);
     }
