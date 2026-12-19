@@ -12,7 +12,8 @@ public class NurDuaWidget extends AppWidgetProvider {
   @Override
   public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
     JSONObject data = WidgetData.read(context);
-    JSONObject dua = data != null ? data.optJSONObject("dua") : null;
+    JSONObject day = NurWidgetScheduler.today(data);
+    JSONObject dua = day != null ? day.optJSONObject("dua") : (data != null ? data.optJSONObject("dua") : null);
     for (int id : ids) {
       RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.nur_widget_dua);
       if (dua != null) {
@@ -24,5 +25,6 @@ public class NurDuaWidget extends AppWidgetProvider {
       views.setOnClickPendingIntent(R.id.nur_root, NurPrayerWidget.launchIntent(context));
       manager.updateAppWidget(id, views);
     }
+    NurWidgetScheduler.scheduleNext(context, NurDuaWidget.class, 4);
   }
 }

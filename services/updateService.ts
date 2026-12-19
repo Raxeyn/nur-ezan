@@ -1,6 +1,10 @@
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
+import { KEYS, readJSON, writeJSON } from './storage';
+
+/** APK sürüm kontrolü en fazla bu sıklıkta yapılır (elle kontrolde atlanır). */
+const APK_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
 
 export interface ApkRelease {
   version: string;
@@ -38,35 +42,62 @@ interface GhRelease {
   assets: { name: string; browser_download_url: string }[];
 }
 
-/** GitHub Releases'te daha yeni bir APK varsa döndürür, yoksa null. */
-export async function checkForApkUpdate(): Promise<ApkRelease | null> {
+/** Çalışan uygulamanın runtimeVersion'ı (fingerprint). Geliştirme / Expo Go / OTA kapalıysa null. */
+export function currentRuntimeVersion(): string | null {
+  if (__DEV__ || !Updates.isEnabled) return null;
+  return Updates.runtimeVersion ?? null;
+}
+
+/** Release gövdesindeki gizli işaret: <!-- nur:runtimeVersion=... --> (workflow ekler). */
+export function parseReleaseRuntimeVersion(body: string | null | undefined): string | null {
+  const m = /<!--\s*nur:runtimeVersion=([^\s>]+)\s*-->/.exec(body ?? '');
+  return m ? m[1] : null;
+}
+
+/**
+ * Yeni APK gerekiyorsa döndürür, gerekmiyorsa null.
+ * JS/arayüz değişiklikleri OTA ile gelir; APK sadece son release'in runtimeVersion'ı bu uygulamanınkinden
+ * FARKLIYSA (yerel/native değişiklik) önerilir. Otomatik kontrol 12 saatte bir yapılır.
+ */
+export async function checkForApkUpdate(opts: { force?: boolean } = {}): Promise<ApkRelease | null> {
   const repo = getGithubRepo();
-  if (!repo) return null;
+  const mine = currentRuntimeVersion();
+  if (!repo || !mine) return null;
+  if (!opts.force) {
+    const last = await readJSON<number>(KEYS.lastApkCheck);
+    if (typeof last === 'number' && Date.now() - last < APK_CHECK_INTERVAL_MS) return null;
+  }
   const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
     headers: { Accept: 'application/vnd.github+json' },
   });
   if (!res.ok) return null;
+  await writeJSON(KEYS.lastApkCheck, Date.now());
   const rel = (await res.json()) as GhRelease;
+  const target = parseReleaseRuntimeVersion(rel.body);
+  if (!target || target === mine) return null; // aynı runtime: OTA yeter
+  if (compareVersions(rel.tag_name, currentVersion()) <= 0) return null;
   const apk = rel.assets.find((a) => a.name.toLowerCase().endsWith('.apk'));
   if (!apk) return null;
-  if (compareVersions(rel.tag_name, currentVersion()) <= 0) return null;
   return {
     version: rel.tag_name.replace(/^v/i, ''),
     name: rel.name ?? rel.tag_name,
-    notes: (rel.body ?? '').slice(0, 600),
+    notes: (rel.body ?? '').replace(/<!--[\s\S]*?-->/g, '').trim().slice(0, 600),
     downloadUrl: apk.browser_download_url,
     pageUrl: rel.html_url,
   };
 }
 
-/** expo-updates (OTA): yeni JS paketi varsa indirir; true dönerse reloadAsync ile uygulanabilir. */
+/**
+ * expo-updates (OTA): yeni JS paketi varsa indirir. true dönerse indirildi; bir sonraki açılışta kendiliğinden
+ * uygulanır, istenirse hemen applyOtaUpdate() ile uygulanır. (Açılıştaki sessiz indirmeyi expo-updates yapar.)
+ */
 export async function checkForOtaUpdate(): Promise<boolean> {
   if (__DEV__ || !Updates.isEnabled) return false;
   try {
     const res = await Updates.checkForUpdateAsync();
     if (!res.isAvailable) return false;
-    await Updates.fetchUpdateAsync();
-    return true;
+    const fetched = await Updates.fetchUpdateAsync();
+    return fetched.isNew;
   } catch {
     return false;
   }

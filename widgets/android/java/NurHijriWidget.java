@@ -12,7 +12,8 @@ public class NurHijriWidget extends AppWidgetProvider {
   @Override
   public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
     JSONObject data = WidgetData.read(context);
-    JSONObject hijri = data != null ? data.optJSONObject("hijri") : null;
+    JSONObject day = NurWidgetScheduler.today(data);
+    JSONObject hijri = day != null ? day.optJSONObject("hijri") : (data != null ? data.optJSONObject("hijri") : null);
     for (int id : ids) {
       RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.nur_widget_hijri);
       if (hijri != null) {
@@ -23,5 +24,6 @@ public class NurHijriWidget extends AppWidgetProvider {
       views.setOnClickPendingIntent(R.id.nur_root, NurPrayerWidget.launchIntent(context));
       manager.updateAppWidget(id, views);
     }
+    NurWidgetScheduler.scheduleNext(context, NurHijriWidget.class, 3);
   }
 }

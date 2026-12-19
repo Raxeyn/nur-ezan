@@ -33,10 +33,10 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       busy.current = true;
       setLoading(true);
       try {
-        const cached = await loadCache();
+        const cached = await loadCache().catch(() => null);
         if (cached) setCache(cached);
         let loc: UserLocation | null = settings.manualLocation ?? null;
-        if (!loc && (opts?.relocate || !cached)) loc = await getCurrentLocation();
+        if (!loc && (opts?.relocate || !cached)) loc = await getCurrentLocation().catch(() => null);
         const target = loc ?? cached?.location ?? DEFAULT_LOCATION;
         if (opts?.force || cacheNeedsRefresh(cached, target)) {
           try {
@@ -46,7 +46,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
             setError(null);
           } catch {
             setOffline(true);
-            if (!cached) setError('Vakitler alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+            if (!cached || !getTodayTimes(cached.days)) setError('Vakitler alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
           }
         }
       } finally {
@@ -72,6 +72,14 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, []);
 
+  // Uygulama açıkken gece yarısı geçilirse "bugün"ü kendiliğinden yenile
+  useEffect(() => {
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+    const t = setTimeout(() => setDayKey(new Date().toDateString()), Math.max(1000, midnight.getTime() - now.getTime()));
+    return () => clearTimeout(t);
+  }, [dayKey]);
+
   useEffect(() => {
     if (ready && cache) void refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,7 +94,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       void syncWidgetData(cache.days, settings.appName, cache.location.label);
     }, 800);
     return () => clearTimeout(t);
-  }, [ready, cache, settings.adhanEnabled, settings.preAlert5, settings.adhanSound, settings.prayerToggles, settings.appName, settings.stickyBarEnabled, settings.showHadithInNotifications]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, cache, dayKey, settings.adhanEnabled, settings.preAlert5, settings.adhanSound, settings.prayerToggles, settings.appName, settings.stickyBarEnabled, settings.showHadithInNotifications]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<PrayerCtx>(() => {
     const days = cache?.days ?? [];

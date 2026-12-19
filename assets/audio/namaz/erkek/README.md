@@ -1,20 +1,12 @@
 # Erkek Hoca Namaz Rehberi Ses Dosyaları (MP3)
 
-`data/prayerGuideMale.ts` adımlarıyla eşleşen gerçek insan sesi MP3 kayıtları:
+Bu klasörde yalnızca erkek hocaya özel kayıtlar durur. Ortak okumalar (`subhaneke`, `besmele`, `fatiha`, `ihlas`,
+`kevser`, `ruku`, `kavme`, `secde`, `tahiyyat`, `salli`, `barik`) `../ortak/` içindedir; Rabbenâ duası `assets/audio/dualar/huzur-4.mp3`'ten gelir.
 
-- `kamet.mp3`
-- `niyet.mp3`
-- `tekbir.mp3`
-- `subhaneke.mp3`
-- `fatiha.mp3`
-- `ihlas.mp3`
-- `kevser.mp3`
-- `ruku.mp3`
-- `kavme.mp3`
-- `secde.mp3`
-- `tahiyyat.mp3`
-- `salli_barik.mp3`
-- `rabbena.mp3`
-- `selam.mp3`
+Şu an bulunan: `kamet.mp3`.
 
-Ses dosyası eklenmemişse uygulama yapay ses (TTS) çalmaz; **"Ses dosyası bekleniyor"** uyarısı gösterir.
+Kaydı olmayan adımlar (uygulama **"Ses dosyası bekleniyor"** gösterir, yapay ses çalmaz):
+`niyet`, `tekbir`, `celse`, `selam`.
+
+Eklemek için MP3'ü koyup `data/prayerGuideMale.ts` içindeki `MALE_AUDIO_SOURCES` kaydını `null` yerine `require(...)` yapın.
+`npm run check:assets` hangi adımların hâlâ eksik olduğunu listeler.

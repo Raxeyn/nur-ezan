@@ -51,7 +51,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "sounds": "node scripts/generate-sounds.js"
+    "check:assets": "node scripts/check-assets.js"
   },
   "private": true
 }

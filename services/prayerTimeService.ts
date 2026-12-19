@@ -48,46 +48,97 @@ async function fetchMonth(loc: UserLocation, year: number, month: number): Promi
   try {
     const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) throw new Error(`AlAdhan ${res.status}`);
-    const json = (await res.json()) as { data: AladhanDay[] };
-    return json.data.map((d) => {
-      const [dd, mm, yyyy] = d.date.gregorian.date.split('-');
-      const times = {} as Record<PrayerKey, string>;
-      for (const key of PRAYER_ORDER) times[key] = (d.timings[API_KEY_MAP[key]] ?? '00:00').slice(0, 5);
-      const hm = d.date.hijri.month.number;
-      return {
-        date: `${yyyy}-${mm}-${dd}`,
-        times,
-        hijri: { day: Number(d.date.hijri.day), month: hm, monthName: HIJRI_MONTHS_TR[hm - 1] ?? '', year: Number(d.date.hijri.year) },
-      };
-    });
+    const json = (await res.json()) as { data?: AladhanDay[] };
+    if (!Array.isArray(json.data)) throw new Error('AlAdhan: beklenmeyen yanıt');
+    const out: DayTimes[] = [];
+    for (const d of json.data) {
+      try {
+        const [dd, mm, yyyy] = d.date.gregorian.date.split('-');
+        const times = {} as Record<PrayerKey, string>;
+        for (const key of PRAYER_ORDER) times[key] = normalizeTime(d.timings[API_KEY_MAP[key]]);
+        const hm = d.date.hijri.month.number;
+        out.push({
+          date: `${yyyy}-${mm}-${dd}`,
+          times,
+          hijri: { day: Number(d.date.hijri.day), month: hm, monthName: HIJRI_MONTHS_TR[hm - 1] ?? '', year: Number(d.date.hijri.year) },
+        });
+      } catch {
+        // bozuk tek bir gün tüm ayı düşürmesin
+      }
+    }
+    return out.filter(isValidDay);
   } finally {
     clearTimeout(timer);
   }
 }
 
-/** Bugünden itibaren 30 günlük vakitleri çeker ve önbelleğe yazar. */
+/** "05:12 (+03)" → "05:12"; geçersizse "" (isValidDay eler). */
+function normalizeTime(raw: string | undefined): string {
+  const m = /^(\d{1,2}):(\d{2})/.exec(raw ?? '');
+  return m ? `${pad(Number(m[1]))}:${m[2]}` : '';
+}
+
+function isValidDay(d: DayTimes | null | undefined): d is DayTimes {
+  if (!d || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !d.times || !d.hijri) return false;
+  return PRAYER_ORDER.every((k) => /^\d{2}:\d{2}$/.test(d.times[k] ?? ''));
+}
+
+function sameArea(a: UserLocation, b: UserLocation): boolean {
+  return Math.abs(a.latitude - b.latitude) <= 0.2 && Math.abs(a.longitude - b.longitude) <= 0.2;
+}
+
+/**
+ * Bugünden itibaren 30 günlük vakitleri çeker ve önbelleğe yazar.
+ * Ay sonunda ikinci ay isteği düşerse eldeki günlerle (ve aynı bölgedeki eski önbellekle) devam eder;
+ * bugünün vakti alınamıyorsa hata fırlatır ve mevcut önbelleğe dokunmaz.
+ */
 export async function fetchAndCache30Days(loc: UserLocation): Promise<PrayerCache> {
   const now = new Date();
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const [a, b] = await Promise.all([
+  const [a, b] = await Promise.allSettled([
     fetchMonth(loc, now.getFullYear(), now.getMonth() + 1),
     fetchMonth(loc, next.getFullYear(), next.getMonth() + 1),
   ]);
+  const fetched = [...(a.status === 'fulfilled' ? a.value : []), ...(b.status === 'fulfilled' ? b.value : [])];
   const today = ymd(now);
-  const days = [...a, ...b].filter((d) => d.date >= today).slice(0, 30);
+
+  let previous: DayTimes[] = [];
+  try {
+    const old = await loadCache();
+    if (old && sameArea(old.location, loc)) previous = old.days;
+  } catch {
+    // eski önbellek okunamadı — yok say
+  }
+  const byDate = new Map<string, DayTimes>();
+  for (const d of previous) byDate.set(d.date, d);
+  for (const d of fetched) byDate.set(d.date, d);
+  const days = [...byDate.values()]
+    .filter((d) => d.date >= today)
+    .sort((x, y) => (x.date < y.date ? -1 : 1))
+    .slice(0, 30);
+
+  if (days[0]?.date !== today) {
+    throw a.status === 'rejected' ? a.reason : new Error('Bugünün vakitleri alınamadı');
+  }
   const cache: PrayerCache = { location: loc, fetchedAt: Date.now(), days };
   await writeJSON(KEYS.prayerCache, cache);
   return cache;
 }
 
-export function loadCache(): Promise<PrayerCache | null> {
-  return readJSON<PrayerCache>(KEYS.prayerCache);
+/** Önbelleği okur; bozuk veriyi eler, dünden eski günleri atar. Yapı geçersizse null. */
+export async function loadCache(): Promise<PrayerCache | null> {
+  const raw = await readJSON<PrayerCache>(KEYS.prayerCache);
+  if (!raw || !Array.isArray(raw.days) || !raw.location || typeof raw.location.latitude !== 'number') return null;
+  const keepFrom = ymd(new Date(Date.now() - 86400000));
+  const days = raw.days.filter((d) => isValidDay(d) && d.date >= keepFrom);
+  return { location: raw.location, fetchedAt: Number(raw.fetchedAt) || 0, days };
 }
 
 /** Önbellek 7 günden eskiyse, 10 günden az veri kaldıysa veya konum ~20 km değiştiyse yenilenmeli. */
 export function cacheNeedsRefresh(cache: PrayerCache | null, loc?: UserLocation | null): boolean {
   if (!cache || cache.days.length === 0) return true;
   const today = ymd(new Date());
+  if (!cache.days.some((d) => d.date === today)) return true;
   const remaining = cache.days.filter((d) => d.date >= today).length;
   if (remaining < 10) return true;
   if (Date.now() - cache.fetchedAt > 7 * 86400000) return true;

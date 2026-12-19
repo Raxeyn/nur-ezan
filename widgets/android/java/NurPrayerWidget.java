@@ -1,10 +1,8 @@
 package __PACKAGE__.widget;
 
-import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
@@ -21,9 +19,8 @@ public class NurPrayerWidget extends AppWidgetProvider {
 
   @Override
   public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-    long nextAt = 0;
-    for (int id : ids) nextAt = render(context, manager, id);
-    scheduleRefresh(context, nextAt);
+    for (int id : ids) render(context, manager, id);
+    NurWidgetScheduler.scheduleNext(context, NurPrayerWidget.class, 1);
   }
 
   static long render(Context context, AppWidgetManager manager, int id) {
@@ -67,18 +64,5 @@ public class NurPrayerWidget extends AppWidgetProvider {
     Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
     if (launch == null) launch = new Intent();
     return PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-  }
-
-  /** Vakit girince widget'ı bir sonraki vakte geçirmek için (tam zamanlı izin gerektirmez). */
-  static void scheduleRefresh(Context context, long at) {
-    if (at <= 0) return;
-    AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-    if (am == null) return;
-    Intent intent = new Intent(context, NurPrayerWidget.class);
-    intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-    int[] ids = AppWidgetManager.getInstance(context).getAppWidgetIds(new ComponentName(context, NurPrayerWidget.class));
-    intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-    PendingIntent pi = PendingIntent.getBroadcast(context, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    am.setAndAllowWhileIdle(AlarmManager.RTC, at + 1000, pi);
   }
 }

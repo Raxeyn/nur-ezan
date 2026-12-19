@@ -1,0 +1,206 @@
+name: Yayınla (OTA veya APK)
+
+# main'e her push'ta:
+#  - Sadece JS/TS/asset değiştiyse  → sadece OTA güncellemesi (expo-updates / EAS Update) yayınlanır.
+#  - package.json, app.json, plugins/widgets gibi YEREL (native) bir şey değiştiyse → yeni APK derlenip GitHub Releases'a yüklenir.
+#
+# Karar "runtimeVersion" (fingerprint) ile verilir: bu hash native'i etkileyen her şeyden (package.json bağımlılıkları,
+# app.json, config plugin'leri, widgets/, bildirim sesleri, ikonlar…) hesaplanır. Son release'in hash'iyle aynıysa OTA yeter.
+#
+# Gerekli GitHub Secret: EXPO_TOKEN  (https://expo.dev/settings/access-tokens)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/**'
+      - '.claude/**'
+  workflow_dispatch:
+    inputs:
+      force_apk:
+        description: 'Yerel değişiklik olmasa da yeni APK derle'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  kontrol:
+    name: Kontrol ve karar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      runtime: ${{ steps.karar.outputs.runtime }}
+      build_apk: ${{ steps.karar.outputs.build_apk }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: TypeScript kontrolü
+        run: npx tsc --noEmit
+
+      - name: Asset ve ses kontrolü
+        run: npm run check:assets
+
+      - name: APK mı, OTA mı?
+        id: karar
+        env:
+          FORCE_APK: ${{ inputs.force_apk }}
+        run: |
+          RUNTIME=$(npx expo-updates runtimeversion:resolve --platform android | grep -o '"runtimeVersion":"[^"]*"' | head -1 | cut -d'"' -f4)
+          if [ -z "$RUNTIME" ]; then echo "::error::runtimeVersion hesaplanamadı"; exit 1; fi
+          LATEST_BODY=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.body' 2>/dev/null || true)
+          LATEST_RUNTIME=$(printf '%s' "$LATEST_BODY" | grep -o 'nur:runtimeVersion=[^ >]*' | head -1 | cut -d= -f2 || true)
+          echo "Bu commit runtimeVersion : $RUNTIME"
+          echo "Son release runtimeVersion: ${LATEST_RUNTIME:-<yok>}"
+          if [ "$FORCE_APK" = "true" ] || [ "$RUNTIME" != "$LATEST_RUNTIME" ]; then BUILD=true; else BUILD=false; fi
+          echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
+          echo "build_apk=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "### Karar: $([ "$BUILD" = true ] && echo 'yeni APK derlenecek' || echo 'sadece OTA yayınlanacak')" >> "$GITHUB_STEP_SUMMARY"
+
+  ota:
+    name: OTA güncellemesi
+    needs: kontrol
+    if: needs.kontrol.outputs.build_apk != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+      EXPECTED_RUNTIME: ${{ needs.kontrol.outputs.runtime }}
+    steps:
+      - name: EXPO_TOKEN kontrolü
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::EXPO_TOKEN secret'ı tanımlı değil. https://expo.dev/settings/access-tokens adresinden bir token oluşturup GitHub → Settings → Secrets and variables → Actions altına EXPO_TOKEN adıyla ekleyin."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: OTA güncellemesini yayınla
+        run: |
+          MSG=$(printf '%s' "${COMMIT_MESSAGE:-Manuel güncelleme}" | head -n1 | cut -c1-120)
+          OUT=$(npx eas-cli@latest update --channel production --environment production --platform android --message "$MSG" --json --non-interactive)
+          echo "$OUT"
+          # Güncelleme, kurulu APK'ların runtimeVersion'ı ile aynı gruba gitmediyse hiçbir cihaz almaz — sessiz geçme
+          if ! printf '%s' "$OUT" | grep -q "$EXPECTED_RUNTIME"; then
+            echo "::error::OTA beklenen runtimeVersion ($EXPECTED_RUNTIME) ile yayınlanmadı; cihazlar bu güncellemeyi almaz."
+            exit 1
+          fi
+
+  apk:
+    name: APK derle ve yayınla
+    needs: kontrol
+    if: needs.kontrol.outputs.build_apk == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      APP_VERSION: 1.0.${{ github.run_number }}
+      VERSION_CODE: ${{ github.run_number }}
+      # APK'ya gömülen runtimeVersion, kontrol job'ında hesaplananla birebir aynı olsun (OTA'nın eşleşmesi için)
+      EXPO_UPDATES_FINGERPRINT_OVERRIDE: ${{ needs.kontrol.outputs.runtime }}
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.daemon=false
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Gradle önbelleği
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: Android projesini üret (prebuild)
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Release APK derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+
+      - name: Gömülü runtimeVersion'ı doğrula
+        run: |
+          FP_FILE=$(find android/app/build -type f -name fingerprint -path '*UpdatesResources*' | head -1)
+          if [ -z "$FP_FILE" ]; then echo "::warning::Gömülü fingerprint dosyası bulunamadı, doğrulama atlandı"; exit 0; fi
+          EMBEDDED=$(cat "$FP_FILE")
+          echo "APK runtimeVersion: $EMBEDDED"
+          if [ "$EMBEDDED" != "$EXPO_UPDATES_FINGERPRINT_OVERRIDE" ]; then
+            echo "::error::APK'ya gömülen runtimeVersion ($EMBEDDED) beklenenle ($EXPO_UPDATES_FINGERPRINT_OVERRIDE) uyuşmuyor"
+            exit 1
+          fi
+
+      - name: APK'yı yeniden adlandır
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/NUR-v${APP_VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk dist/app-release.apk
+          ls -lh dist
+
+      - name: GitHub Releases'e yükle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}
+          name: NÛR v${{ env.APP_VERSION }}
+          body: |
+            📲 **Kurulum:** Telefonunuzdan `NUR-v${{ env.APP_VERSION }}.apk` dosyasını indirip açın.
+            Gerekirse "Bilinmeyen kaynaklardan yüklemeye izin ver" seçeneğini açın.
+
+            Değişiklik: ${{ github.event.head_commit.message || 'Manuel derleme' }}
+
+            <!-- nur:runtimeVersion=${{ needs.kontrol.outputs.runtime }} -->
+          files: |
+            dist/NUR-v${{ env.APP_VERSION }}.apk
+            dist/app-release.apk
+          make_latest: true
+
+      - name: APK'yı artifact olarak da sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: NUR-v${{ env.APP_VERSION }}
+          path: dist/app-release.apk
+          retention-days: 14

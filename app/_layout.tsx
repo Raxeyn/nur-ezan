@@ -3,6 +3,7 @@ import '@/services/backgroundTask';
 
 import * as Notifications from 'expo-notifications';
 import { Stack } from 'expo-router';
+import * as Updates from 'expo-updates';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
@@ -14,7 +15,7 @@ import { SettingsProvider, useSettings } from '@/context/SettingsContext';
 import { playAdhan } from '@/services/audioService';
 import { registerBackgroundRefresh } from '@/services/backgroundTask';
 import { ensureChannels, requestNotificationPermission, type NurNotificationData } from '@/services/notificationService';
-import { applyOtaUpdate, checkForApkUpdate, checkForOtaUpdate, type ApkRelease } from '@/services/updateService';
+import { applyOtaUpdate, checkForApkUpdate, type ApkRelease } from '@/services/updateService';
 
 let customSoundActive = false;
 
@@ -45,16 +46,23 @@ function Bootstrap() {
     return () => sub.remove();
   }, []);
 
-  // Çift katmanlı güncelleme: önce OTA (JS), sonra GitHub Releases (APK)
+  // 1) OTA: expo-updates açılışta yeni arayüzü sessizce indirir (ON_LOAD). İndirilince bir kez onay sorulur;
+  //    "Sonra" denirse bir sonraki açılışta kendiliğinden uygulanır.
+  const { isUpdatePending } = Updates.useUpdates();
+  const otaPrompted = useRef(false);
+  useEffect(() => {
+    if (!ready || !settings.autoUpdateCheck || !isUpdatePending || otaPrompted.current) return;
+    otaPrompted.current = true;
+    Alert.alert('Güncelleme hazır', 'Yeni sürüm sessizce indirildi. Şimdi uygulansın mı? "Sonra" dersen bir sonraki açılışta kendiliğinden uygulanır.', [
+      { text: 'Sonra', style: 'cancel' },
+      { text: 'Şimdi uygula', onPress: () => void applyOtaUpdate() },
+    ]);
+  }, [ready, settings.autoUpdateCheck, isUpdatePending]);
+
+  // 2) APK: sadece son release'in runtimeVersion'ı bu uygulamanınkinden farklıysa (yerel değişiklik) önerilir.
   useEffect(() => {
     if (!ready || !settings.autoUpdateCheck) return;
     const t = setTimeout(async () => {
-      if (await checkForOtaUpdate()) {
-        Alert.alert('Güncelleme hazır', 'Arayüz güncellemesi indirildi. Şimdi yeniden başlatılsın mı?', [
-          { text: 'Sonra', style: 'cancel' },
-          { text: 'Yeniden başlat', onPress: () => void applyOtaUpdate() },
-        ]);
-      }
       try {
         const r = await checkForApkUpdate();
         if (r) setRelease(r);

@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, TextInput, View } from 'react-native';
+import * as Updates from 'expo-updates';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, Platform, Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
 import { Screen } from '@/components/Screen';
@@ -17,7 +18,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { playAdhan, stopSound } from '@/services/audioService';
 import { getBrandTip, openAutoStart, openBatteryOptimization, openExactAlarmSettings } from '@/services/batteryService';
-import { requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
+import { isExactAlarmGranted, requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
 import type { Settings } from '@/services/settings';
 import { applyOtaUpdate, checkForApkUpdate, checkForOtaUpdate, currentVersion, getGithubRepo, type ApkRelease } from '@/services/updateService';
 
@@ -41,10 +42,32 @@ export default function AyarlarScreen() {
   const [missingSound, setMissingSound] = useState<AdhanSoundId | null>(null);
   const [checking, setChecking] = useState(false);
   const [release, setRelease] = useState<ApkRelease | null>(null);
+  const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
+  const { isUpdatePending } = Updates.useUpdates();
   const tip = getBrandTip();
+
+  // Uygulama adı: yazarken, odak kaybında ve ekrandan ayrılırken kalıcı kaydedilir
+  const nameRef = useRef(name);
+  nameRef.current = name;
+  const savedNameRef = useRef(settings.appName);
+  savedNameRef.current = settings.appName;
+  const commitName = useCallback(() => {
+    const v = nameRef.current.trim() || 'NÛR';
+    if (v !== savedNameRef.current) update({ appName: v });
+  }, [update]);
+  useEffect(() => () => commitName(), [commitName]);
 
   useEffect(() => setName(settings.appName), [settings.appName]);
   useEffect(() => () => stopSound(), []);
+
+  // Tam zamanlı alarm izni durumu (ayarlardan dönünce yeniden okunur)
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const read = () => void isExactAlarmGranted().then(setExactAlarm);
+    read();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && read());
+    return () => sub.remove();
+  }, []);
 
   const preview = async (id: AdhanSoundId) => {
     if (playing === id) {
@@ -90,7 +113,7 @@ export default function AyarlarScreen() {
         ]);
         return;
       }
-      const r = await checkForApkUpdate();
+      const r = await checkForApkUpdate({ force: true });
       if (r) setRelease(r);
       else Alert.alert('Güncelsiniz', `NÛR ${currentVersion()} en son sürüm.`);
     } catch {
@@ -117,7 +140,8 @@ export default function AyarlarScreen() {
         <TextInput
           value={name}
           onChangeText={setName}
-          onEndEditing={() => update({ appName: name.trim() || 'NÛR' })}
+          onEndEditing={commitName}
+          onSubmitEditing={commitName}
           maxLength={24}
           placeholder="NÛR"
           placeholderTextColor={theme.textMuted}
@@ -236,12 +260,18 @@ export default function AyarlarScreen() {
           </Txt>
           <SettingRow icon="battery-charging-outline" title="Pil optimizasyonunu kapat" onPress={() => void openBatteryOptimization()} />
           <SettingRow icon="rocket-outline" title="Otomatik başlatmaya izin ver" subtitle="Xiaomi, Huawei, Oppo, Vivo vb." onPress={() => void openAutoStart()} />
-          <SettingRow icon="alarm-outline" title="Tam zamanlı alarm izni" subtitle="Android 12+ için ezanın dakikasında okunması" onPress={() => void openExactAlarmSettings()} />
+          <SettingRow
+            icon="alarm-outline"
+            title="Tam zamanlı alarm izni"
+            subtitle={exactAlarm === false ? 'Kapalı: ezan birkaç dakika gecikebilir. Açmak için dokunun.' : exactAlarm ? 'Açık: ezan tam vaktinde okunur.' : 'Android 12+ için ezanın dakikasında okunması'}
+            onPress={() => void openExactAlarmSettings()}
+          />
         </Section>
       ) : null}
 
       <Section title="Güncellemeler">
-        <SettingRow icon="sync-outline" title="Otomatik güncelleme kontrolü" subtitle="Açılışta yeni arayüz (OTA) ve yeni APK sürümlerini kontrol eder" value={settings.autoUpdateCheck} onValueChange={(v) => update({ autoUpdateCheck: v })} />
+        <SettingRow icon="sync-outline" title="Güncelleme bildirimleri" subtitle="Yeni arayüz sessizce indirilir; yeni APK gerekirse haber verilir" value={settings.autoUpdateCheck} onValueChange={(v) => update({ autoUpdateCheck: v })} />
+        {isUpdatePending ? <SettingRow icon="refresh-circle-outline" title="Güncelleme indirildi" subtitle="Yeniden başlatarak şimdi uygula" onPress={() => void applyOtaUpdate()} /> : null}
         <View className="flex-row items-center justify-between py-2">
           <Txt variant="small">
             Sürüm {currentVersion()}

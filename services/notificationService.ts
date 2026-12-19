@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { ADHAN_PRAYERS, PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
 import { ADHAN_SOUNDS, getSound, PRE_ALERT } from '@/constants/sounds';
 import { getUpcomingEvents } from './eventsService';
-import { flattenMoments, getCurrentAndNext, type DayTimes } from './prayerTimeService';
+import { flattenMoments, getCurrentAndNext, getTodayTimes, type DayTimes } from './prayerTimeService';
 import type { Settings } from './settings';
 
 export type NotificationKind = 'adhan' | 'pre' | 'sticky' | 'kabul' | 'special';
@@ -30,6 +30,9 @@ const GENTLE_LINES: Record<PrayerKey, string> = {
 
 export async function ensureChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
+  for (const id of PRE_ALERT.legacyChannelIds) {
+    await Notifications.deleteNotificationChannelAsync(id).catch(() => {});
+  }
   for (const s of ADHAN_SOUNDS) {
     await Notifications.setNotificationChannelAsync(s.channelId, {
       name: `Ezan – ${s.label}`,
@@ -46,7 +49,7 @@ export async function ensureChannels(): Promise<void> {
     name: 'Ezana 5 Dk Kala',
     description: 'Vakit girmeden 5 dakika önce kısa uyarı',
     importance: Notifications.AndroidImportance.HIGH,
-    sound: PRE_ALERT.file,
+    sound: 'default',
     vibrationPattern: [0, 200],
   });
   await Notifications.setNotificationChannelAsync(SILENT_CHANNEL_ID, {
@@ -65,6 +68,20 @@ export async function ensureChannels(): Promise<void> {
     enableVibrate: false,
     lightColor: '#F5C26B',
   });
+}
+
+/**
+ * Android 12+ tam zamanlı alarm izni (ezanın dakikasında çalması için).
+ * app.json'da SCHEDULE_EXACT_ALARM ve USE_EXACT_ALARM tanımlı: Android 13+ ikincisiyle otomatik verilir.
+ * iOS ve eski Android'de her zaman true.
+ */
+export async function isExactAlarmGranted(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    return (await Notifications.getExactAlarmPermissionsAsync()).granted;
+  } catch {
+    return true;
+  }
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
@@ -89,8 +106,13 @@ export async function updateStickyPrayerBar(days: DayTimes[], settings: Settings
 
   await ensureChannels();
   const now = new Date();
+  const today = getTodayTimes(days, now);
+  if (!today) {
+    // önbellek eskimiş: yanlış gün göstermektense çubuğu kaldır
+    await Notifications.dismissNotificationAsync(STICKY_NOTIFICATION_ID).catch(() => {});
+    return;
+  }
   const { next } = getCurrentAndNext(days, now);
-  const today = days[0];
   const t = today.times;
   const nextLabel = next ? `${PRAYER_LABELS[next.key]}: ${t[next.key]}` : `İmsak: ${t.imsak}`;
   const diffMin = next ? Math.max(1, Math.round((next.at.getTime() - now.getTime()) / 60000)) : 0;
@@ -145,7 +167,7 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
             content: {
               title: `${label} ezanına 5 dakika var`,
               body: 'Abdest almak için güzel bir an. 💧',
-              sound: PRE_ALERT.file,
+              sound: 'default',
               color: '#F5C26B',
               data: { kind: 'pre', prayer: m.key } satisfies NurNotificationData,
             },

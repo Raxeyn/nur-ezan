@@ -12,7 +12,8 @@ public class NurAyetWidget extends AppWidgetProvider {
   @Override
   public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
     JSONObject data = WidgetData.read(context);
-    JSONObject ayet = data != null ? data.optJSONObject("ayet") : null;
+    JSONObject day = NurWidgetScheduler.today(data);
+    JSONObject ayet = day != null ? day.optJSONObject("ayet") : (data != null ? data.optJSONObject("ayet") : null);
     for (int id : ids) {
       RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.nur_widget_ayet);
       if (ayet != null) {
@@ -23,5 +24,6 @@ public class NurAyetWidget extends AppWidgetProvider {
       views.setOnClickPendingIntent(R.id.nur_root, NurPrayerWidget.launchIntent(context));
       manager.updateAppWidget(id, views);
     }
+    NurWidgetScheduler.scheduleNext(context, NurAyetWidget.class, 2);
   }
 }

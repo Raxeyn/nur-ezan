@@ -69,11 +69,14 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
   },
 ];
 
+/**
+ * "Ezana 5 Dk Kala" uyarısı: sentetik/yapay ses kullanılmaz; sistemin varsayılan bildirim sesi çalar.
+ * (Kanal sesi sonradan değiştirilemediği için kimlik, ses değiştiğinde yükseltilir; eskiler ensureChannels'ta silinir.)
+ */
 export const PRE_ALERT = {
-  file: 'uyari.wav',
-  channelId: 'on-uyari',
-  mp3Path: 'assets/audio/ezan/uyari.mp3',
-  source: null as AudioSource | null,
+  channelId: 'on-uyari-v2',
+  /** Eski sürümlerde yer tutucu .wav ile oluşturulmuş kanallar */
+  legacyChannelIds: ['on-uyari'],
 };
 
 export function getSound(id: AdhanSoundId): AdhanSound {

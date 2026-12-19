@@ -2,7 +2,7 @@ import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { scheduleAll } from './notificationService';
 import { cacheNeedsRefresh, fetchAndCache30Days, loadCache } from './prayerTimeService';
-import { DEFAULT_SETTINGS, type Settings } from './settings';
+import { normalizeSettings, type Settings } from './settings';
 import { KEYS, readJSON } from './storage';
 import { syncWidgetData } from './widgetService';
 
@@ -11,7 +11,7 @@ export const REFRESH_TASK = 'nur-daily-refresh';
 /** Günde ~1-2 kez: vakitleri tazele, bildirimleri ve widget verisini yeniden kur. */
 TaskManager.defineTask(REFRESH_TASK, async () => {
   try {
-    const settings = { ...DEFAULT_SETTINGS, ...(await readJSON<Settings>(KEYS.settings)) };
+    const settings = normalizeSettings(await readJSON<Partial<Settings>>(KEYS.settings));
     let cache = await loadCache();
     if (cache && cacheNeedsRefresh(cache)) {
       try {

@@ -6,7 +6,7 @@
   android:targetCellWidth="4"
   android:targetCellHeight="2"
   android:resizeMode="horizontal|vertical"
-  android:updatePeriodMillis="3600000"
+  android:updatePeriodMillis="0"
   android:description="@string/nur_widget_ayet_desc"
   android:previewImage="@drawable/nur_preview_ayet"
   android:widgetCategory="home_screen" />

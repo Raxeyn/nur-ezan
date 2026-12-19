@@ -8,7 +8,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B0E1A",
-    "runtimeVersion": "1",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "updates": {
       "enabled": true,
       "url": "https://u.expo.dev/87d2557a-fb02-4609-8d5b-1eea1f53eae7",
@@ -83,8 +85,7 @@
             "./assets/audio/ezan/medine.mp3",
             "./assets/audio/ezan/sabah.mp3",
             "./assets/audio/ezan/kudus.mp3",
-            "./assets/audio/ezan/misir.mp3",
-            "./assets/sounds/uyari.wav"
+            "./assets/audio/ezan/misir.mp3"
           ]
         }
       ],
@@ -97,7 +98,8 @@
       [
         "expo-audio",
         {
-          "enableBackgroundPlayback": true
+          "enableBackgroundPlayback": true,
+          "recordAudioAndroid": false
         }
       ],
       "expo-background-task",

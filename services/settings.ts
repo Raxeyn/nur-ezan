@@ -1,6 +1,6 @@
 import type { PrayerKey } from '@/constants/prayers';
-import type { AdhanSoundId } from '@/constants/sounds';
-import type { AppThemeId } from '@/constants/theme';
+import { ADHAN_SOUNDS, type AdhanSoundId } from '@/constants/sounds';
+import { THEME_OPTIONS, type AppThemeId } from '@/constants/theme';
 import type { Hoca } from '@/data/namaz';
 import type { UserLocation } from './locationService';
 
@@ -46,3 +46,24 @@ export const DEFAULT_SETTINGS: Settings = {
   autoUpdateCheck: true,
   microGoalDone: [],
 };
+
+/**
+ * Depodan okunan (eski sürümden kalma, eksik ya da bozuk olabilen) ayarları güvenli bir Settings'e çevirir.
+ * Böylece geçersiz bir değer (ör. kaldırılmış tema veya ezan sesi) uygulamayı çökertmez.
+ */
+export function normalizeSettings(saved?: Partial<Settings> | null): Settings {
+  const s = (saved && typeof saved === 'object' ? saved : {}) as Partial<Settings>;
+  const merged: Settings = {
+    ...DEFAULT_SETTINGS,
+    ...s,
+    prayerToggles: { ...DEFAULT_SETTINGS.prayerToggles, ...(s.prayerToggles ?? {}) },
+  };
+  const name = typeof merged.appName === 'string' ? merged.appName.trim().slice(0, 24) : '';
+  merged.appName = name || DEFAULT_SETTINGS.appName;
+  if (merged.hoca !== 'erkek' && merged.hoca !== 'kadin') merged.hoca = DEFAULT_SETTINGS.hoca;
+  if (!THEME_OPTIONS.some((t) => t.id === merged.appTheme)) merged.appTheme = DEFAULT_SETTINGS.appTheme;
+  if (merged.adhanSound !== 'custom' && !ADHAN_SOUNDS.some((a) => a.id === merged.adhanSound)) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
+  if (merged.adhanSound === 'custom' && !merged.customSound?.uri) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
+  if (!Array.isArray(merged.microGoalDone)) merged.microGoalDone = [];
+  return merged;
+}

@@ -6,7 +6,7 @@ export const KEYS = {
   zikir: 'nur.zikir.v1',
   events: 'nur.events.v1',
   widget: 'nur.widget',
-  lastUpdatePrompt: 'nur.update.lastPrompt',
+  lastApkCheck: 'nur.update.lastApkCheck',
 } as const;
 
 export async function readJSON<T>(key: string): Promise<T | null> {
