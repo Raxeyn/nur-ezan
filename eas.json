@@ -3,6 +3,5 @@
   "build": {
     "preview": { "android": { "buildType": "apk" }, "channel": "production" },
     "production": { "android": { "buildType": "apk" }, "channel": "production" }
-  },
-  "update": {}
+  }
 }
