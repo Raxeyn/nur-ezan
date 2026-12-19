@@ -18,7 +18,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   return {
     ...config,
     name: config.name ?? 'NÛR',
-    slug: config.slug ?? 'nur-ezan',
+    slug: config.slug ?? 'nur',
     version,
     android: { ...config.android, versionCode },
     updates: {
