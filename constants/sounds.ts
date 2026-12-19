@@ -11,11 +11,6 @@ export interface AdhanSound {
   /** res/raw bildirim kanalı dosya adı */
   file: string;
   channelId: string;
-  /**
-   * Gerçek MP3 eklendiğinde:
-   * source: require('../assets/audio/ezan/istanbul.mp3')
-   * Eklenmediğinde null kalır ve uygulama "Ses dosyası bekleniyor" uyarısı gösterir.
-   */
   source: AudioSource | null;
 }
 
@@ -23,29 +18,29 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
   {
     id: 'istanbul',
     label: 'İstanbul Makamı',
-    description: 'Saba makamı, klasik Türk ezanı (assets/audio/ezan/istanbul.mp3)',
+    description: 'Saba makamı, klasik Türk ezanı (gerçek müezzin kaydı)',
     mp3Path: 'assets/audio/ezan/istanbul.mp3',
-    file: 'ezan_istanbul.wav',
-    channelId: 'ezan-istanbul',
-    source: null,
+    file: 'istanbul.mp3',
+    channelId: 'ezan-istanbul-v2',
+    source: require('../assets/audio/ezan/istanbul.mp3') as AudioSource,
   },
   {
     id: 'mekke',
     label: 'Mekke',
-    description: 'Mescid-i Haram üslubu (assets/audio/ezan/mekke.mp3)',
+    description: 'Mescid-i Haram üslubu (gerçek müezzin kaydı)',
     mp3Path: 'assets/audio/ezan/mekke.mp3',
-    file: 'ezan_mekke.wav',
-    channelId: 'ezan-mekke',
-    source: null,
+    file: 'mekke.mp3',
+    channelId: 'ezan-mekke-v2',
+    source: require('../assets/audio/ezan/mekke.mp3') as AudioSource,
   },
   {
     id: 'medine',
     label: 'Medine',
-    description: 'Mescid-i Nebevî üslubu (assets/audio/ezan/medine.mp3)',
+    description: 'Mescid-i Nebevî üslubu (gerçek müezzin kaydı)',
     mp3Path: 'assets/audio/ezan/medine.mp3',
-    file: 'ezan_medine.wav',
-    channelId: 'ezan-medine',
-    source: null,
+    file: 'medine.mp3',
+    channelId: 'ezan-medine-v2',
+    source: require('../assets/audio/ezan/medine.mp3') as AudioSource,
   },
 ];
 

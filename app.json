@@ -75,11 +75,11 @@
         "expo-notifications",
         {
           "color": "#F5C26B",
-          "defaultChannel": "ezan-istanbul",
+          "defaultChannel": "ezan-istanbul-v2",
           "sounds": [
-            "./assets/sounds/ezan_istanbul.wav",
-            "./assets/sounds/ezan_mekke.wav",
-            "./assets/sounds/ezan_medine.wav",
+            "./assets/audio/ezan/istanbul.mp3",
+            "./assets/audio/ezan/mekke.mp3",
+            "./assets/audio/ezan/medine.mp3",
             "./assets/sounds/uyari.wav"
           ]
         }
