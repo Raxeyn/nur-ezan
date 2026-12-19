@@ -88,7 +88,11 @@ export default function BenimleKilScreen() {
       prevPosture.current = step.posture;
     }
     if (settings.voiceGuide && !paused) {
-      void playSound(step.audioSource).then((res) => {
+      void playSound(step.audioSource, {
+        title: `${plan.label} · ${step.title}`,
+        artist: settings.hoca === 'erkek' ? 'Erkek Hoca · Benimle Kıl' : 'Kadın Hoca · Benimle Kıl',
+        album: 'NÛR Namaz Rehberi',
+      }).then((res) => {
         setAudioMissing(!res.ok && res.reason === 'missing');
       });
     } else {

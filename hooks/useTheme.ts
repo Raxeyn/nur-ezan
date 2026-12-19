@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { PALETTES, type Palette, type ThemePeriod } from '@/constants/theme';
+import { CUSTOM_THEMES, PALETTES, type Palette, type ThemePeriod } from '@/constants/theme';
 import type { PrayerKey } from '@/constants/prayers';
 import { usePrayer } from '@/context/PrayerContext';
+import { useSettings } from '@/context/SettingsContext';
 import { getCurrentAndNext } from '@/services/prayerTimeService';
 import { useNow } from './useNow';
 
@@ -24,17 +25,21 @@ function fallbackPeriod(h: number): ThemePeriod {
 }
 
 /**
- * Günün vaktine göre (İmsak, Öğle, İkindi, Akşam, Yatsı) renk paletini döndürür.
- * Dakikada bir yeniden değerlendirilir.
+ * Seçili tema ('vakit' ise günün vaktine göre otomatik, değilse seçilen özel tema) paletini döndürür.
  */
 export function useTheme(): Palette {
   const { days } = usePrayer();
+  const { settings } = useSettings();
   const now = useNow(60000);
   const minuteKey = Math.floor(now.getTime() / 60000);
+
   return useMemo(() => {
+    if (settings.appTheme && settings.appTheme !== 'vakit') {
+      return CUSTOM_THEMES[settings.appTheme] ?? PALETTES.yatsi;
+    }
     const { current } = getCurrentAndNext(days, now);
     const period = current ? PERIOD_FOR[current.key] : fallbackPeriod(now.getHours());
     return PALETTES[period];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days, minuteKey]);
+  }, [days, minuteKey, settings.appTheme]);
 }

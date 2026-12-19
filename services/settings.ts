@@ -1,14 +1,18 @@
 import type { PrayerKey } from '@/constants/prayers';
 import type { AdhanSoundId } from '@/constants/sounds';
+import type { AppThemeId } from '@/constants/theme';
 import type { Hoca } from '@/data/namaz';
 import type { UserLocation } from './locationService';
 
 export interface Settings {
   appName: string;
+  appTheme: AppThemeId;
   liteMode: boolean;
   adhanEnabled: boolean;
   /** "Ezana 5 Dk Kala" ön uyarısı */
   preAlert5: boolean;
+  /** Bildirimlerde ayet ve hadis göster */
+  showHadithInNotifications: boolean;
   adhanSound: AdhanSoundId;
   customSound?: { uri: string; name: string };
   prayerToggles: Record<Exclude<PrayerKey, 'gunes'>, boolean>;
@@ -23,9 +27,11 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   appName: 'NÛR',
+  appTheme: 'vakit',
   liteMode: false,
   adhanEnabled: true,
   preAlert5: false,
+  showHadithInNotifications: true,
   adhanSound: 'istanbul',
   prayerToggles: { imsak: true, ogle: true, ikindi: true, aksam: true, yatsi: true },
   hoca: 'erkek',

@@ -8,10 +8,52 @@ export interface RadioStation {
   url: string;
 }
 
-const CACHE_KEY = 'nur.radio.stations.v2';
+const CACHE_KEY = 'nur.radio.stations.v3';
 
-/** Doğrudan MP3 / AAC akışlı güvenilir yedek radyolar (HLS .m3u8 yerine) */
+/** Türkiye'den ve İslam dünyasından doğrulanmış HTTPS MP3/AAC canlı yayınlar */
 const FALLBACK_STATIONS: RadioStation[] = [
+  {
+    id: 'mekke-fm-tr',
+    name: 'Mekke FM (Türkiye)',
+    country: 'Türkiye',
+    tags: 'islam, kuran, sohbet',
+    url: 'https://radyodinle.cansuyufm.com/17175/stream',
+  },
+  {
+    id: 'radyo-ilahi-tr',
+    name: 'Radyo İlahi (Türkiye)',
+    country: 'Türkiye',
+    tags: 'ilahi, tasavvuf, tr',
+    url: 'https://anadolu.liderhost.com.tr:10994/;',
+  },
+  {
+    id: 'mealfm-tr',
+    name: 'Meal FM (Kur’an & Meal)',
+    country: 'Türkiye',
+    tags: 'kuran, meal, tr',
+    url: 'https://eu4.fastcast4u.com/proxy/ilahifm/stream',
+  },
+  {
+    id: 'ihya-fm-tr',
+    name: 'İhya FM (Türkiye)',
+    country: 'Türkiye',
+    tags: 'sohbet, ilahi, tr',
+    url: 'https://radyo.yayin.com.tr:2727/stream',
+  },
+  {
+    id: 'bayram-fm-tr',
+    name: 'Bayram FM (Türkiye)',
+    country: 'Türkiye',
+    tags: 'islam, sohbet, tr',
+    url: 'https://sslyayin.netyayin.net/3442/stream/;stream.mp3',
+  },
+  {
+    id: 'bizim-radyo-tr',
+    name: 'Bizim Radyo (Türkiye)',
+    country: 'Türkiye',
+    tags: 'ilahi, dini, tr',
+    url: 'https://yayin.bizimradyo.com/listen/bizim_radyo/radio.mp3',
+  },
   {
     id: 'makkah-quran',
     name: 'Makkah Live Quran Radio',
@@ -26,13 +68,6 @@ const FALLBACK_STATIONS: RadioStation[] = [
     tags: 'quran, tilavet, mp3',
     url: 'https://stream.radiojar.com/4wqre23fytzuv',
   },
-  {
-    id: 'radio-islam',
-    name: 'İslami Radyo & Kur’an',
-    country: 'Uluslararası',
-    tags: 'islam, quran, mp3',
-    url: 'https://backup.qurango.net/radio/tarateel',
-  },
 ];
 
 interface RbStation {
@@ -45,39 +80,54 @@ interface RbStation {
   lastcheckok: number;
 }
 
+function filterValid(raw: RbStation[]): RadioStation[] {
+  return raw
+    .filter(
+      (s) =>
+        s.lastcheckok === 1 &&
+        s.url_resolved &&
+        s.url_resolved.startsWith('https://') &&
+        !s.url_resolved.includes('.m3u8') &&
+        (s.codec?.toUpperCase() === 'MP3' || s.codec?.toUpperCase() === 'AAC' || s.codec?.toUpperCase() === 'AAC+'),
+    )
+    .map((s) => ({
+      id: s.stationuuid,
+      name: s.name.trim(),
+      country: s.country || 'Uluslararası',
+      tags: s.tags || 'kuran, dini',
+      url: s.url_resolved,
+    }));
+}
+
 /**
- * Radio Browser API üzerinden yalnızca çalışan ve MP3/AAC formatındaki
- * (Android expo-audio ile doğrudan uyumlu) İslami / Kur'an radyolarını çeker.
+ * Radio Browser API üzerinden Türkiye'deki ve dünyadaki çalışan
+ * HTTPS MP3/AAC İslami / Kur'an radyolarını çeker.
  */
 export async function fetchIslamicRadios(): Promise<RadioStation[]> {
   try {
-    const res = await fetch(
-      'https://de1.api.radio-browser.info/json/stations/search?tag=quran&hidebroken=true&order=clickcount&reverse=true&limit=30',
-      { headers: { 'User-Agent': 'NUR-EzanApp/1.0' } },
-    );
-    if (!res.ok) throw new Error('Radio API error');
-    const raw = (await res.json()) as RbStation[];
-    const valid = raw
-      .filter(
-        (s) =>
-          s.lastcheckok === 1 &&
-          s.url_resolved &&
-          s.url_resolved.startsWith('https://') &&
-          !s.url_resolved.includes('.m3u8') &&
-          (s.codec?.toUpperCase() === 'MP3' || s.codec?.toUpperCase() === 'AAC' || s.codec?.toUpperCase() === 'AAC+'),
-      )
-      .slice(0, 20)
-      .map((s) => ({
-        id: s.stationuuid,
-        name: s.name.trim(),
-        country: s.country || 'Uluslararası',
-        tags: s.tags || 'kuran, dini',
-        url: s.url_resolved,
-      }));
+    const [trRes, globalRes] = await Promise.all([
+      fetch('https://de1.api.radio-browser.info/json/stations/search?countrycode=TR&tag=islam&hidebroken=true&limit=15', {
+        headers: { 'User-Agent': 'NUR-EzanApp/1.0' },
+      }),
+      fetch('https://de1.api.radio-browser.info/json/stations/search?tag=quran&hidebroken=true&order=clickcount&reverse=true&limit=15', {
+        headers: { 'User-Agent': 'NUR-EzanApp/1.0' },
+      }),
+    ]);
 
-    const merged = [...FALLBACK_STATIONS, ...valid.filter((v) => !FALLBACK_STATIONS.some((f) => f.name === v.name))];
-    await writeJSON(CACHE_KEY, merged);
-    return merged;
+    const trList = trRes.ok ? filterValid((await trRes.json()) as RbStation[]) : [];
+    const globalList = globalRes.ok ? filterValid((await globalRes.json()) as RbStation[]) : [];
+    const combined = [...FALLBACK_STATIONS, ...trList, ...globalList];
+
+    // Tekrarları URL'e göre temizle
+    const seen = new Set<string>();
+    const unique = combined.filter((s) => {
+      if (seen.has(s.url)) return false;
+      seen.add(s.url);
+      return true;
+    });
+
+    await writeJSON(CACHE_KEY, unique);
+    return unique;
   } catch {
     const cached = await readJSON<RadioStation[]>(CACHE_KEY);
     return cached && cached.length > 0 ? cached : FALLBACK_STATIONS;

@@ -208,7 +208,11 @@ function MushafView() {
       setPlayingAyah(null);
       return;
     }
-    const res = await playSound(url || null);
+    const res = await playSound(url || null, {
+      title: `${surah?.meta.turkishName ?? 'Kur’an'} · ${ayahNum}. Ayet`,
+      artist: 'Mişari Râşid el-Afâsî',
+      album: 'NÛR Kur’an-ı Kerim',
+    });
     if (res.ok) setPlayingAyah(ayahNum);
   };
 

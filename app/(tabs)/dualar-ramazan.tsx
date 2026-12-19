@@ -116,7 +116,11 @@ function DualarSection() {
       return;
     }
     setMissingId(null);
-    const res = await playSound(d.audioSource);
+    const res = await playSound(d.audioSource, {
+      title: d.baslik,
+      artist: d.kaynak ?? 'NÛR Dualar',
+      album: 'Dualar & Ramazan',
+    });
     if (!res.ok) {
       setPlayingId(null);
       setMissingId(d.id);

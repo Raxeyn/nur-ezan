@@ -17,12 +17,12 @@ const SCHEDULE_DAYS = 7;
 const MAX_PENDING = Platform.OS === 'ios' ? 60 : 120;
 
 const GENTLE_LINES: Record<PrayerKey, string> = {
-  imsak: 'Güne bir secdeyle başlamaya ne dersin?',
+  imsak: '“Bana dua edin, size icabet edeyim.” (Mü’min 40:60) · Güne bir secdeyle başla.',
   gunes: '',
-  ogle: 'Günün ortasında kısa bir mola: Rabbinle buluşma vakti.',
-  ikindi: 'Telaşın arasında birkaç dakika kendine ve Rabbine.',
-  aksam: 'Akşam vakti girdi. Sadece 3 rekat — sen yapabilirsin. 🤍',
-  yatsi: 'Günü huzurla kapatmanın en güzel yolu.',
+  ogle: '“Kalpler ancak Allah’ı anmakla huzur bulur.” (Ra’d 13:28) · Kısa bir mola vakti.',
+  ikindi: '“Namaz müminlere vakitli olarak farz kılınmıştır.” (Nisâ 4:103) · Rabbine yönel.',
+  aksam: '“Rabbini hamd ile tesbih et ve secde edenlerden ol.” (Hicr 15:98) · Akşam vakti girdi. 🤍',
+  yatsi: '“Kulun Rabbine en yakın olduğu an secde anıdır.” (Müslim) · Günü huzurla kapat.',
 };
 
 export async function ensureChannels(): Promise<void> {
@@ -102,7 +102,7 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
     await Notifications.scheduleNotificationAsync({
       content: {
         title: `${label} vakti 🕌`,
-        body: GENTLE_LINES[m.key],
+        body: (settings.showHadithInNotifications ?? true) ? GENTLE_LINES[m.key] : `${label} namazı vakti girdi.`,
         sound: sound.file,
         priority: Notifications.AndroidNotificationPriority.MAX,
         data: { kind: 'adhan', prayer: m.key } satisfies NurNotificationData,

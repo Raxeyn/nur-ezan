@@ -11,6 +11,7 @@ import { Txt } from '@/components/Txt';
 import { UpdateModal } from '@/components/UpdateModal';
 import { PRAYER_LABELS } from '@/constants/prayers';
 import { ADHAN_SOUNDS, type AdhanSoundId } from '@/constants/sounds';
+import { THEME_OPTIONS, type AppThemeId } from '@/constants/theme';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
@@ -126,6 +127,31 @@ export default function AyarlarScreen() {
         />
         <SettingRow icon="leaf-outline" title="Hafif Mod" subtitle="Animasyonları ve bulanıklığı kapatır; düşük donanımlı telefonlarda akıcılık ve pil tasarrufu sağlar." value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />
         <SettingRow icon="phone-portrait-outline" title="Titreşim" subtitle="Rehber, zikirmatik ve butonlarda dokunsal geri bildirim" value={settings.haptics} onValueChange={(v) => update({ haptics: v })} />
+        <Txt variant="small" className="mb-2 mt-3">
+          Uygulama Teması
+        </Txt>
+        <View className="flex-row flex-wrap gap-2 pb-1">
+          {THEME_OPTIONS.map((t) => {
+            const active = (settings.appTheme ?? 'vakit') === t.id;
+            return (
+              <Pressable
+                key={t.id}
+                onPress={() => update({ appTheme: t.id as AppThemeId })}
+                className="flex-row items-center rounded-full px-3 py-1.5"
+                style={{
+                  backgroundColor: active ? theme.accent : 'rgba(255,255,255,0.07)',
+                  borderWidth: 1,
+                  borderColor: active ? theme.accent : theme.glassBorder,
+                }}
+              >
+                <View className="mr-1.5 h-3 w-3 rounded-full" style={{ backgroundColor: t.color, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' }} />
+                <Txt className="text-xs font-semibold" style={{ color: active ? '#1A1206' : theme.text }}>
+                  {t.label}
+                </Txt>
+              </Pressable>
+            );
+          })}
+        </View>
       </Section>
 
       <Section title="Ezan ve Bildirimler">
@@ -151,6 +177,7 @@ export default function AyarlarScreen() {
               ))}
             </View>
             <SettingRow icon="alarm-outline" title="Ezana 5 Dk Kala" subtitle="Vakitten 5 dakika önce kısa bir uyarı" value={settings.preAlert5} onValueChange={(v) => update({ preAlert5: v })} />
+            <SettingRow icon="heart-outline" title="Bildirimlerde ayet ve hadis göster" subtitle="Vakit bildirimlerinde kalbe dokunan kısa ayet veya hadis" value={settings.showHadithInNotifications ?? true} onValueChange={(v) => update({ showHadithInNotifications: v })} />
             <SettingRow icon="paper-plane-outline" title="Test bildirimi gönder" subtitle="5 saniye içinde örnek ezan bildirimi" onPress={() => void sendTestNotification(settings)} />
           </>
         ) : null}

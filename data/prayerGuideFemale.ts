@@ -17,8 +17,8 @@ const FEMALE_AUDIO_SOURCES: Record<string, AudioSource | null> = {
   niyet: null,
   tekbir: null,
   subhaneke: null,
-  euzu_besmele: null,
-  besmele: null,
+  euzu_besmele: require('../assets/audio/namaz/ortak/besmele.mp3') as AudioSource,
+  besmele: require('../assets/audio/namaz/ortak/besmele.mp3') as AudioSource,
   fatiha: require('../assets/audio/namaz/ortak/fatiha.mp3') as AudioSource,
   ihlas: require('../assets/audio/namaz/ortak/ihlas.mp3') as AudioSource,
   kevser: require('../assets/audio/namaz/ortak/kevser.mp3') as AudioSource,
@@ -29,7 +29,7 @@ const FEMALE_AUDIO_SOURCES: Record<string, AudioSource | null> = {
   tahiyyat: null,
   salli: null,
   barik: null,
-  rabbena: null,
+  rabbena: require('../assets/audio/dualar/huzur-4.mp3') as AudioSource,
   selam: null,
 };
 

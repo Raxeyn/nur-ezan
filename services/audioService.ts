@@ -4,6 +4,12 @@ import type { Settings } from './settings';
 
 export type PlayResult = { ok: true } | { ok: false; reason: 'missing' | 'error' };
 
+export interface AudioMeta {
+  title: string;
+  artist?: string;
+  album?: string;
+}
+
 let player: AudioPlayer | null = null;
 let modeSet = false;
 
@@ -14,14 +20,17 @@ async function ensureMode() {
     await setAudioModeAsync({
       playsInSilentMode: true,
       shouldPlayInBackground: true,
-      interruptionMode: 'duckOthers',
+      interruptionMode: 'doNotMix',
     });
   } catch {
     // web / desteklenmeyen platform
   }
 }
 
-export async function playSound(source: AudioSource | string | null | undefined): Promise<PlayResult> {
+export async function playSound(
+  source: AudioSource | string | null | undefined,
+  meta?: AudioMeta,
+): Promise<PlayResult> {
   if (!source) {
     stopSound();
     return { ok: false, reason: 'missing' };
@@ -29,7 +38,20 @@ export async function playSound(source: AudioSource | string | null | undefined)
   try {
     await ensureMode();
     stopSound();
-    player = createAudioPlayer(source);
+    player = createAudioPlayer(source, { keepAudioSessionActive: true });
+    try {
+      player.setActiveForLockScreen(
+        true,
+        {
+          title: meta?.title ?? 'NÛR',
+          artist: meta?.artist ?? 'NÛR · Ezan & Kur’an',
+          albumTitle: meta?.album ?? 'NÛR',
+        },
+        { showSeekBackward: false, showSeekForward: false },
+      );
+    } catch {
+      // web veya kilit ekranı desteklemeyen ortam
+    }
     player.play();
     return { ok: true };
   } catch {
@@ -39,6 +61,11 @@ export async function playSound(source: AudioSource | string | null | undefined)
 
 export function stopSound(): void {
   if (player) {
+    try {
+      player.clearLockScreenControls();
+    } catch {
+      // yoksay
+    }
     try {
       player.pause();
       player.remove();
@@ -55,7 +82,7 @@ export function isPlaying(): boolean {
 
 /**
  * Ayarlardaki seçili ezan sesini çalar (özel MP3 varsa onu).
- * Gerçek MP3 dosyası henüz eklenmemişse yapay ses çalmaz, 'missing' döner.
+ * Kilit ekranında ve bildirim panelinde medya oynatıcı olarak görünür.
  */
 export function playAdhan(
   settings: Pick<Settings, 'adhanSound' | 'customSound'>,
@@ -63,8 +90,16 @@ export function playAdhan(
 ): Promise<PlayResult> {
   const id = override ?? settings.adhanSound;
   if (id === 'custom') {
-    return playSound(settings.customSound?.uri ?? null);
+    return playSound(settings.customSound?.uri ?? null, {
+      title: settings.customSound?.name ?? 'Özel Ezan',
+      artist: 'NÛR Ezan Vakti',
+      album: 'Ezan',
+    });
   }
   const sound = getSound(id);
-  return playSound(sound.source);
+  return playSound(sound.source, {
+    title: sound.label,
+    artist: 'NÛR Ezan Vakti',
+    album: 'Ezan',
+  });
 }

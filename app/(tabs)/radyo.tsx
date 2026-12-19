@@ -38,7 +38,11 @@ export default function RadyoScreen() {
       return;
     }
     setErrorId(null);
-    const res = await playSound(st.url);
+    const res = await playSound(st.url, {
+      title: st.name,
+      artist: `${st.country} · Canlı Yayın`,
+      album: 'NÛR Dini Radyo',
+    });
     if (!res.ok) {
       setActiveId(null);
       setErrorId(st.id);
