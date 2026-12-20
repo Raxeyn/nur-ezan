@@ -2,7 +2,17 @@ import { requireOptionalNativeModule } from 'expo';
 
 interface NurWidgetNative {
   refresh(): number;
-  showPrayerNotification(prayer: string, time: string, remainingMs: number, location: string, hijri: string, timesCsv: string, nextIndex: number, progress: number, accent: string): boolean;
+  showPrayerNotification(options: {
+    prayer: string;
+    time: string;
+    remainingMs: number;
+    location: string;
+    hijri: string;
+    timesCsv: string;
+    nextIndex: number;
+    progress: number;
+    accent: string;
+  }): boolean;
   hidePrayerNotification(): boolean;
 }
 
@@ -20,8 +30,10 @@ export function refreshWidgets(): number {
   }
 }
 
-export function showPrayerNotification(...args: Parameters<NurWidgetNative['showPrayerNotification']>): boolean {
-  try { return native?.showPrayerNotification(...args) ?? false; } catch { return false; }
+export function showPrayerNotification(
+  options: Parameters<NurWidgetNative['showPrayerNotification']>[0],
+): boolean {
+  try { return native?.showPrayerNotification(options) ?? false; } catch { return false; }
 }
 
 export function hidePrayerNotification(): boolean {

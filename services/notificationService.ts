@@ -209,8 +209,17 @@ export async function updateStickyPrayerBar(days: DayTimes[], settings: Settings
     const span = Math.max(1, next.at.getTime() - startAt);
     const progress = Math.round(((Date.now() - startAt) / span) * 1000);
     const nextIndex = ['imsak', 'gunes', 'ogle', 'ikindi', 'aksam', 'yatsi'].indexOf(next.key);
-    showPrayerNotification(nextName, nextTime, next.at.getTime() - Date.now(), locationLabel, showHijri ? hijriPart : '',
-      [t.imsak, t.gunes, t.ogle, t.ikindi, t.aksam, t.yatsi].join(','), nextIndex, progress, accent);
+    showPrayerNotification({
+      prayer: nextName,
+      time: nextTime,
+      remainingMs: next.at.getTime() - Date.now(),
+      location: locationLabel,
+      hijri: showHijri ? hijriPart : '',
+      timesCsv: [t.imsak, t.gunes, t.ogle, t.ikindi, t.aksam, t.yatsi].join(','),
+      nextIndex,
+      progress,
+      accent,
+    });
     return;
   }
 
