@@ -9,6 +9,19 @@ import android.os.SystemClock
 import android.widget.RemoteViews
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.records.Record
+
+data class PrayerNotificationOptions(
+  val prayer: String,
+  val time: String,
+  val remainingMs: Double,
+  val location: String,
+  val hijri: String,
+  val timesCsv: String,
+  val nextIndex: Int,
+  val progress: Int,
+  val accent: String
+) : Record
 
 /**
  * NÛR ana ekran widget'larını anında yeniler (widget ayarları değişince).
@@ -41,28 +54,28 @@ class NurWidgetModule : Module() {
       count
     }
 
-    Function("showPrayerNotification") { prayer: String, time: String, remainingMs: Double, location: String, hijri: String, timesCsv: String, nextIndex: Int, progress: Int, accent: String ->
+    Function("showPrayerNotification") { options: PrayerNotificationOptions ->
       val context = appContext.reactContext ?: return@Function false
       val manager = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as NotificationManager
       val views = RemoteViews(context.packageName, resource(context, "nur_notification", "layout"))
-      views.setTextViewText(resource(context, "nur_notif_prayer", "id"), "$prayer  $time")
-      views.setChronometer(resource(context, "nur_notif_remaining", "id"), SystemClock.elapsedRealtime() + remainingMs.toLong(), null, true)
-      views.setTextViewText(resource(context, "nur_notif_location", "id"), "NÛR · $hijri · $location")
-      views.setProgressBar(resource(context, "nur_notif_progress", "id"), 1000, progress.coerceIn(0, 1000), false)
+      views.setTextViewText(resource(context, "nur_notif_prayer", "id"), "${options.prayer}  ${options.time}")
+      views.setChronometer(resource(context, "nur_notif_remaining", "id"), SystemClock.elapsedRealtime() + options.remainingMs.toLong(), null, true)
+      views.setTextViewText(resource(context, "nur_notif_location", "id"), "NÛR · ${options.hijri} · ${options.location}")
+      views.setProgressBar(resource(context, "nur_notif_progress", "id"), 1000, options.progress.coerceIn(0, 1000), false)
       val labels = listOf("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı")
       val ids = (0..5).map { resource(context, "nur_notif_cell$it", "id") }
-      val values = timesCsv.split(",")
+      val values = options.timesCsv.split(",")
       for (i in ids.indices) {
-        val selected = i == nextIndex
+        val selected = i == options.nextIndex
         views.setTextViewText(ids[i], "${labels[i]}\n${values.getOrNull(i) ?: "--:--"}")
-        views.setTextColor(ids[i], if (selected) android.graphics.Color.parseColor(accent) else 0xFFE9E9E5.toInt())
+        views.setTextColor(ids[i], if (selected) android.graphics.Color.parseColor(options.accent) else 0xFFE9E9E5.toInt())
         views.setInt(ids[i], "setBackgroundResource", resource(context, if (selected) "nur_notification_chip_active" else "nur_notification_chip", "drawable"))
       }
       val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
       val builder = Notification.Builder(context, "nur-sabit-vakit-v1")
         .setSmallIcon(resource(context, "ic_notification", "drawable").takeIf { it != 0 } ?: resource(context, "ic_launcher", "mipmap"))
-        .setContentTitle("$prayer · $time")
-        .setContentText(remainingText(remainingMs.toLong()))
+        .setContentTitle("${options.prayer} · ${options.time}")
+        .setContentText(remainingText(options.remainingMs.toLong()))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setCategory(Notification.CATEGORY_STATUS)
