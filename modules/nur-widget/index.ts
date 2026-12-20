@@ -2,6 +2,8 @@ import { requireOptionalNativeModule } from 'expo';
 
 interface NurWidgetNative {
   refresh(): number;
+  showPrayerNotification(prayer: string, time: string, remainingMs: number, location: string, hijri: string, timesCsv: string, nextIndex: number, progress: number, accent: string): boolean;
+  hidePrayerNotification(): boolean;
 }
 
 // Yalnızca Android'de ve modülü içeren bir derlemede vardır (Expo Go / iOS / web'de null).
@@ -16,4 +18,12 @@ export function refreshWidgets(): number {
   } catch {
     return 0;
   }
+}
+
+export function showPrayerNotification(...args: Parameters<NurWidgetNative['showPrayerNotification']>): boolean {
+  try { return native?.showPrayerNotification(...args) ?? false; } catch { return false; }
+}
+
+export function hidePrayerNotification(): boolean {
+  try { return native?.hidePrayerNotification() ?? false; } catch { return false; }
 }
