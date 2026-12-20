@@ -1,5 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from 'expo-audio';
-import { getSound, type AdhanSoundId } from '@/constants/sounds';
+import { getAlertSound, getSound, type AdhanSoundId, type AlertSoundId } from '@/constants/sounds';
 import type { Settings } from './settings';
 
 export type PlayResult = { ok: true } | { ok: false; reason: 'missing' | 'error' };
@@ -141,5 +141,16 @@ export function playAdhan(
     title: sound.label,
     artist: 'NÛR Ezan Vakti',
     album: 'Ezan',
+  });
+}
+
+/** Seçili ön uyarı / alarm sesini dinletir. */
+export function playAlertSound(id: AlertSoundId): Promise<PlayResult> {
+  const sound = getAlertSound(id);
+  if (!sound) return Promise.resolve({ ok: false, reason: 'missing' });
+  return playSound(sound.source, {
+    title: sound.label,
+    artist: 'NÛR Uyarı Sesi',
+    album: 'Uyarı',
   });
 }

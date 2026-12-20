@@ -85,7 +85,20 @@
             "./assets/audio/ezan/medine.mp3",
             "./assets/audio/ezan/sabah.mp3",
             "./assets/audio/ezan/kudus.mp3",
-            "./assets/audio/ezan/misir.mp3"
+            "./assets/audio/ezan/misir.mp3",
+            "./assets/audio/uyari/melodi_1.mp3",
+            "./assets/audio/uyari/melodi_2.mp3",
+            "./assets/audio/uyari/melodi_3.mp3",
+            "./assets/audio/uyari/uyandirma_1.mp3",
+            "./assets/audio/uyari/uyandirma_3.mp3",
+            "./assets/audio/uyari/siren.mp3",
+            "./assets/audio/uyari/kisa_ezan_1.mp3",
+            "./assets/audio/uyari/kisa_ezan_2.mp3",
+            "./assets/audio/uyari/kisa_ezan_3.mp3",
+            "./assets/audio/uyari/kus_sesi.mp3",
+            "./assets/audio/uyari/ding_dong.mp3",
+            "./assets/audio/uyari/davul.mp3",
+            "./assets/audio/uyari/masa_saati.mp3"
           ]
         }
       ],

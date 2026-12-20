@@ -1,5 +1,5 @@
 import { PRAYER_ORDER, type PrayerKey } from '@/constants/prayers';
-import { ADHAN_SOUNDS, type AdhanSoundId } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, type AdhanSoundId, type AlertSoundId } from '@/constants/sounds';
 import { ACCENTS, FONT_SCALES, THEME_OPTIONS, type AccentId, type AppThemeId, type FontScaleId } from '@/constants/theme';
 import type { Hoca } from '@/data/namaz';
 import type { UserLocation } from './locationService';
@@ -63,6 +63,8 @@ export interface Settings {
   /** İlk açılış / hoş geldiniz ekranı tamamlandı mı */
   onboardingDone: boolean;
   adhanSound: AdhanSoundId;
+  /** Vakitten 5 dk önce ön uyarı sesi ('sistem' veya uyarı sesi) */
+  preAlertSound: AlertSoundId;
   customSound?: { uri: string; name: string };
   hoca: Hoca;
   voiceGuide: boolean;
@@ -122,6 +124,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stickyShowHijri: true,
   onboardingDone: false,
   adhanSound: 'istanbul',
+  preAlertSound: 'sistem',
   hoca: 'erkek',
   voiceGuide: true,
   haptics: true,
@@ -202,6 +205,7 @@ export function normalizeSettings(saved?: unknown): Settings {
   if (merged.accent !== 'otomatik' && !(merged.accent in ACCENTS)) merged.accent = DEFAULT_SETTINGS.accent;
   if (!FONT_SCALES.some((f) => f.id === merged.fontScale)) merged.fontScale = DEFAULT_SETTINGS.fontScale;
   if (merged.adhanSound !== 'custom' && !ADHAN_SOUNDS.some((a) => a.id === merged.adhanSound)) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
+  if (merged.preAlertSound !== 'sistem' && !ALERT_SOUNDS.some((a) => a.id === merged.preAlertSound)) merged.preAlertSound = DEFAULT_SETTINGS.preAlertSound;
   if (merged.adhanSound === 'custom' && !merged.customSound?.uri) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (!Array.isArray(merged.microGoalDone)) merged.microGoalDone = [];
   if (merged.stickyBarStyle !== 'detailed' && merged.stickyBarStyle !== 'compact' && merged.stickyBarStyle !== 'spiritual') {

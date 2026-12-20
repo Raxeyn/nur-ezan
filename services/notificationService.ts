@@ -1,7 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { hidePrayerNotification, showPrayerNotification } from '@/modules/nur-widget';
 import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
-import { ADHAN_SOUNDS, getSound, noVibrateChannelId, PRE_ALERT, type AdhanSound } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, getAlertSound, getSound, noVibrateChannelId, PRE_ALERT, type AdhanSound } from '@/constants/sounds';
 import { ACCENTS, CUSTOM_THEMES } from '@/constants/theme';
 import { ayetOfDay } from '@/data/ayetler';
 import { getUpcomingEvents } from './eventsService';
@@ -92,6 +93,24 @@ export async function ensureChannels(): Promise<void> {
     sound: 'default',
     enableVibrate: false,
   });
+  for (const a of ALERT_SOUNDS) {
+    await Notifications.setNotificationChannelAsync(a.channelId, {
+      name: `Uyarı – ${a.label}`,
+      description: 'Vakitten 5 dakika önce seçili uyarı sesi çalar',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: a.file,
+      vibrationPattern: [0, 200],
+      lightColor: '#F5C26B',
+    });
+    await Notifications.setNotificationChannelAsync(noVibrateChannelId(a), {
+      name: `Uyarı – ${a.label} (titreşimsiz)`,
+      description: 'Vakitten 5 dakika önce seçili uyarı sesi, titreşim yok',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: a.file,
+      enableVibrate: false,
+      lightColor: '#F5C26B',
+    });
+  }
   await Notifications.setNotificationChannelAsync(VAKIT_SILENT_VIBRATE_CHANNEL_ID, {
     name: 'Vakit Bildirimi (Sessiz, titreşimli)',
     description: 'Ses çalmadan sadece titreşimle vakit bildirimi',
@@ -154,6 +173,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
  */
 export async function updateStickyPrayerBar(days: DayTimes[], settings: Settings, locationLabel: string): Promise<void> {
   if (!settings.stickyBarEnabled || days.length === 0) {
+    if (Platform.OS === 'android') hidePrayerNotification();
     await Notifications.dismissNotificationAsync(STICKY_NOTIFICATION_ID).catch(() => {});
     return;
   }
@@ -182,6 +202,17 @@ export async function updateStickyPrayerBar(days: DayTimes[], settings: Settings
   const title = next ? `${nextName} ${nextTime} · ${rem} kaldı` : `İmsak ${t.imsak}`;
   const hijriPart = `${today.hijri.day} ${today.hijri.monthName}`;
   const subtitle = showHijri ? `${hijriPart} · ${locationLabel}` : locationLabel;
+
+  if (Platform.OS === 'android' && next) {
+    await Notifications.dismissNotificationAsync(STICKY_NOTIFICATION_ID).catch(() => {});
+    const startAt = getCurrentAndNext(days, new Date(next.at.getTime() - 1)).current?.at.getTime() ?? (next.at.getTime() - 3600000);
+    const span = Math.max(1, next.at.getTime() - startAt);
+    const progress = Math.round(((Date.now() - startAt) / span) * 1000);
+    const nextIndex = ['imsak', 'gunes', 'ogle', 'ikindi', 'aksam', 'yatsi'].indexOf(next.key);
+    showPrayerNotification(nextName, nextTime, next.at.getTime() - Date.now(), locationLabel, showHijri ? hijriPart : '',
+      [t.imsak, t.gunes, t.ogle, t.ikindi, t.aksam, t.yatsi].join(','), nextIndex, progress, accent);
+    return;
+  }
 
   let body: string;
   if (style === 'compact') {
@@ -218,15 +249,24 @@ export interface NotifPlan {
 }
 
 /** Bir vaktin ayarına göre hangi kanal/ses/kind ile bildirim gösterileceği. */
-export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound'>, stage: 'at' | 'pre'): NotifPlan {
+export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound' | 'preAlertSound'>, stage: 'at' | 'pre'): NotifPlan {
   if (cfg.mode === 'gorsel' || (cfg.mode === 'sessiz' && !cfg.vibrate)) {
     return { channelId: VAKIT_VISUAL_CHANNEL_ID, sound: false, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
   }
   if (cfg.mode === 'sessiz') {
     return { channelId: VAKIT_SILENT_VIBRATE_CHANNEL_ID, sound: false, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
   }
-  // Ezan sesi modu: 5 dk öncesi kısa sistem sesi, tam vakitte seçili ezan MP3'ü
+  // Ezan sesi modu: 5 dk öncesi seçili uyarı sesi (veya sistem), tam vakitte seçili ezan MP3'ü
   if (stage === 'pre') {
+    const alert = getAlertSound(settings.preAlertSound ?? 'sistem');
+    if (alert) {
+      return {
+        channelId: cfg.vibrate ? alert.channelId : noVibrateChannelId(alert),
+        sound: alert.file,
+        kind: 'pre',
+        custom: false,
+      };
+    }
     return { channelId: cfg.vibrate ? PRE_ALERT.channelId : PRE_ALERT.noVibrateChannelId, sound: 'default', kind: 'pre', custom: false };
   }
   const global = settings.adhanSound;

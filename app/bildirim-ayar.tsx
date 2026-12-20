@@ -10,10 +10,10 @@ import { SettingRow } from '@/components/SettingRow';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
 import { PRAYER_ICONS, PRAYER_LABELS, PRAYER_ORDER, type PrayerKey } from '@/constants/prayers';
-import { ADHAN_SOUNDS, shortSoundLabel, type AdhanSoundId } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, shortSoundLabel, type AdhanSoundId, type AlertSoundId } from '@/constants/sounds';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
-import { playAdhan, stopSound } from '@/services/audioService';
+import { playAdhan, playAlertSound, stopSound } from '@/services/audioService';
 import { requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
 import type { NotifMode, PrayerNotif, StickyBarStyle } from '@/services/settings';
 
@@ -149,6 +149,20 @@ export default function BildirimAyarScreen() {
   const theme = useTheme();
   const stickyStyle = settings.stickyBarStyle ?? 'detailed';
   const showHijri = settings.stickyShowHijri ?? true;
+  const preAlertSound = settings.preAlertSound ?? 'sistem';
+  const [playingAlert, setPlayingAlert] = useState<AlertSoundId | null>(null);
+
+  useEffect(() => () => stopSound(), []);
+
+  const previewAlert = async (id: AlertSoundId) => {
+    if (playingAlert === id) {
+      stopSound();
+      setPlayingAlert(null);
+      return;
+    }
+    const res = await playAlertSound(id);
+    setPlayingAlert(res.ok ? id : null);
+  };
 
   return (
     <SubScreen title="Bildirimleri Düzenle" subtitle="Her vakit için ayrı bildirim, ezan sesi, uyarı ve titreşim ayarı.">
@@ -221,6 +235,42 @@ export default function BildirimAyarScreen() {
 
       {settings.adhanEnabled ? (
         <>
+          <Section title="Ön Uyarı Sesi (5 Dk Kala)">
+            <Txt variant="small" className="mb-2">
+              Vakitten 5 dakika önce çalacak uyarı veya melodi sesi
+            </Txt>
+            <View className="flex-row flex-wrap gap-2">
+              <Chip
+                label="Sistem Sesi"
+                active={preAlertSound === 'sistem'}
+                onPress={() => {
+                  stopSound();
+                  setPlayingAlert(null);
+                  update({ preAlertSound: 'sistem' });
+                }}
+              />
+              {ALERT_SOUNDS.map((a) => (
+                <Chip
+                  key={a.id}
+                  label={a.label}
+                  active={preAlertSound === a.id}
+                  onPress={() => {
+                    update({ preAlertSound: a.id });
+                    void previewAlert(a.id);
+                  }}
+                />
+              ))}
+            </View>
+            {preAlertSound !== 'sistem' ? (
+              <Pressable onPress={() => void previewAlert(preAlertSound)} className="mt-3 flex-row items-center self-start" hitSlop={8} accessibilityRole="button">
+                <Ionicons name={playingAlert === preAlertSound ? 'stop-circle' : 'play-circle'} size={30} color={theme.accent} />
+                <Txt variant="accent" className="ml-2">
+                  {playingAlert === preAlertSound ? 'Durdur' : 'Seçili uyarı sesini dinle'}
+                </Txt>
+              </Pressable>
+            ) : null}
+          </Section>
+
           {PRAYER_ORDER.map((k) => (
             <PrayerCard key={k} prayer={k} />
           ))}

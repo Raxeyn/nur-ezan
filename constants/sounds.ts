@@ -81,6 +81,52 @@ export const PRE_ALERT = {
   legacyChannelIds: ['on-uyari'],
 };
 
+export type AlertSoundId =
+  | 'sistem'
+  | 'melodi_1'
+  | 'melodi_2'
+  | 'melodi_3'
+  | 'uyandirma_1'
+  | 'uyandirma_3'
+  | 'siren'
+  | 'kisa_ezan_1'
+  | 'kisa_ezan_2'
+  | 'kisa_ezan_3'
+  | 'kus_sesi'
+  | 'ding_dong'
+  | 'davul'
+  | 'masa_saati';
+
+export interface AlertSound {
+  id: Exclude<AlertSoundId, 'sistem'>;
+  label: string;
+  mp3Path: string;
+  file: string;
+  channelId: string;
+  source: AudioSource;
+}
+
+export const ALERT_SOUNDS: AlertSound[] = [
+  { id: 'melodi_1', label: 'Melodi 1', mp3Path: 'assets/audio/uyari/melodi_1.mp3', file: 'melodi_1.mp3', channelId: 'uyari-melodi_1-v1', source: require('../assets/audio/uyari/melodi_1.mp3') as AudioSource },
+  { id: 'melodi_2', label: 'Melodi 2', mp3Path: 'assets/audio/uyari/melodi_2.mp3', file: 'melodi_2.mp3', channelId: 'uyari-melodi_2-v1', source: require('../assets/audio/uyari/melodi_2.mp3') as AudioSource },
+  { id: 'melodi_3', label: 'Melodi 3', mp3Path: 'assets/audio/uyari/melodi_3.mp3', file: 'melodi_3.mp3', channelId: 'uyari-melodi_3-v1', source: require('../assets/audio/uyari/melodi_3.mp3') as AudioSource },
+  { id: 'uyandirma_1', label: 'Uyandırma Sesi 1', mp3Path: 'assets/audio/uyari/uyandirma_1.mp3', file: 'uyandirma_1.mp3', channelId: 'uyari-uyandirma_1-v1', source: require('../assets/audio/uyari/uyandirma_1.mp3') as AudioSource },
+  { id: 'uyandirma_3', label: 'Uyandırma Sesi 3', mp3Path: 'assets/audio/uyari/uyandirma_3.mp3', file: 'uyandirma_3.mp3', channelId: 'uyari-uyandirma_3-v1', source: require('../assets/audio/uyari/uyandirma_3.mp3') as AudioSource },
+  { id: 'siren', label: 'Yüksek Siren', mp3Path: 'assets/audio/uyari/siren.mp3', file: 'siren.mp3', channelId: 'uyari-siren-v1', source: require('../assets/audio/uyari/siren.mp3') as AudioSource },
+  { id: 'kisa_ezan_1', label: 'Kısa Ezan 1', mp3Path: 'assets/audio/uyari/kisa_ezan_1.mp3', file: 'kisa_ezan_1.mp3', channelId: 'uyari-kisa_ezan_1-v1', source: require('../assets/audio/uyari/kisa_ezan_1.mp3') as AudioSource },
+  { id: 'kisa_ezan_2', label: 'Kısa Ezan 2', mp3Path: 'assets/audio/uyari/kisa_ezan_2.mp3', file: 'kisa_ezan_2.mp3', channelId: 'uyari-kisa_ezan_2-v1', source: require('../assets/audio/uyari/kisa_ezan_2.mp3') as AudioSource },
+  { id: 'kisa_ezan_3', label: 'Kısa Ezan 3', mp3Path: 'assets/audio/uyari/kisa_ezan_3.mp3', file: 'kisa_ezan_3.mp3', channelId: 'uyari-kisa_ezan_3-v1', source: require('../assets/audio/uyari/kisa_ezan_3.mp3') as AudioSource },
+  { id: 'kus_sesi', label: 'Kuş Sesi', mp3Path: 'assets/audio/uyari/kus_sesi.mp3', file: 'kus_sesi.mp3', channelId: 'uyari-kus_sesi-v1', source: require('../assets/audio/uyari/kus_sesi.mp3') as AudioSource },
+  { id: 'ding_dong', label: 'Ding Dong', mp3Path: 'assets/audio/uyari/ding_dong.mp3', file: 'ding_dong.mp3', channelId: 'uyari-ding_dong-v1', source: require('../assets/audio/uyari/ding_dong.mp3') as AudioSource },
+  { id: 'davul', label: 'Ramazan Davulu', mp3Path: 'assets/audio/uyari/davul.mp3', file: 'davul.mp3', channelId: 'uyari-davul-v1', source: require('../assets/audio/uyari/davul.mp3') as AudioSource },
+  { id: 'masa_saati', label: 'Masa Saati', mp3Path: 'assets/audio/uyari/masa_saati.mp3', file: 'masa_saati.mp3', channelId: 'uyari-masa_saati-v1', source: require('../assets/audio/uyari/masa_saati.mp3') as AudioSource },
+];
+
+export function getAlertSound(id: AlertSoundId): AlertSound | null {
+  if (id === 'sistem') return null;
+  return ALERT_SOUNDS.find((s) => s.id === id) ?? null;
+}
+
 export function getSound(id: AdhanSoundId): AdhanSound {
   return ADHAN_SOUNDS.find((s) => s.id === id) ?? ADHAN_SOUNDS[0];
 }
