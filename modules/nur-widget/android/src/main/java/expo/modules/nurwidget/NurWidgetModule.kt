@@ -41,12 +41,22 @@ class NurWidgetModule : Module() {
       count
     }
 
-    Function("showPrayerNotification") { prayer: String, time: String, remainingMs: Double, location: String, hijri: String, timesCsv: String, nextIndex: Int, progress: Int, accent: String ->
+    Function<Boolean, String>("showPrayerNotification") { payload ->
       val context = appContext.reactContext ?: return@Function false
+      val data = org.json.JSONObject(payload)
+      val prayer = data.optString("prayer", "Vakit")
+      val time = data.optString("time", "--:--")
+      val remainingMs = data.optLong("remainingMs", 0)
+      val location = data.optString("location", "")
+      val hijri = data.optString("hijri", "")
+      val timesCsv = data.optString("times", "")
+      val nextIndex = data.optInt("nextIndex", -1)
+      val progress = data.optInt("progress", 0)
+      val accent = data.optString("accent", "#F5C26B")
       val manager = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as NotificationManager
       val views = RemoteViews(context.packageName, resource(context, "nur_notification", "layout"))
       views.setTextViewText(resource(context, "nur_notif_prayer", "id"), "$prayer  $time")
-      views.setChronometer(resource(context, "nur_notif_remaining", "id"), SystemClock.elapsedRealtime() + remainingMs.toLong(), null, true)
+      views.setChronometer(resource(context, "nur_notif_remaining", "id"), SystemClock.elapsedRealtime() + remainingMs, null, true)
       views.setTextViewText(resource(context, "nur_notif_location", "id"), "NÛR · $hijri · $location")
       views.setProgressBar(resource(context, "nur_notif_progress", "id"), 1000, progress.coerceIn(0, 1000), false)
       val labels = listOf("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı")
@@ -62,7 +72,7 @@ class NurWidgetModule : Module() {
       val builder = Notification.Builder(context, "nur-sabit-vakit-v1")
         .setSmallIcon(resource(context, "ic_notification", "drawable").takeIf { it != 0 } ?: resource(context, "ic_launcher", "mipmap"))
         .setContentTitle("$prayer · $time")
-        .setContentText(remainingText(remainingMs.toLong()))
+        .setContentText(remainingText(remainingMs))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setCategory(Notification.CATEGORY_STATUS)
