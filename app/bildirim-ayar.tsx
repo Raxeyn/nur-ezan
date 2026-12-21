@@ -235,9 +235,9 @@ export default function BildirimAyarScreen() {
 
       {settings.adhanEnabled ? (
         <>
-          <Section title="Ön Uyarı Sesi (5 Dk Kala)">
+          <Section title="Varsayılan Bildirim Sesi">
             <Txt variant="small" className="mb-2">
-              Vakitten 5 dakika önce çalacak uyarı veya melodi sesi
+              Bildirim sesi modunu kullanan vakitlerde, hem vakit geldiğinde hem de 5 dakika önce çalacak genel ses. Her vakit için aşağıdan ayrı ses seçebilirsiniz.
             </Txt>
             <View className="flex-row flex-wrap gap-2">
               <Chip
