@@ -136,7 +136,18 @@ export function playAdhan(
       album: 'Ezan',
     });
   }
-  const sound = getSound(id);
+  if (id === 'sistem') {
+    return Promise.resolve({ ok: false, reason: 'missing' });
+  }
+  const alert = getAlertSound(id as AlertSoundId);
+  if (alert) {
+    return playSound(alert.source, {
+      title: alert.label,
+      artist: 'NÛR · Ortak Ses',
+      album: 'NÛR',
+    });
+  }
+  const sound = getSound(id as AdhanSoundId);
   return playSound(sound.source, {
     title: sound.label,
     artist: 'NÛR Ezan Vakti',
