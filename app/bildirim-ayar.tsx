@@ -37,6 +37,7 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
   const cfg = settings.prayerNotifs[prayer];
   const sunrise = prayer === 'gunes';
   const [playing, setPlaying] = useState<AdhanSoundId | null>(null);
+  const [playingAlert, setPlayingAlert] = useState<AlertSoundId | null>(null);
   const [tested, setTested] = useState(false);
 
   useEffect(() => () => stopSound(), []);
@@ -44,6 +45,16 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
   const set = (patch: Partial<PrayerNotif>) => update({ prayerNotifs: { ...settings.prayerNotifs, [prayer]: { ...cfg, ...patch } } });
 
   const effectiveSound: AdhanSoundId = cfg.sound === 'varsayilan' ? settings.adhanSound : cfg.sound;
+
+  const previewAlertForPrayer = async (id: AlertSoundId) => {
+    if (playingAlert === id) {
+      stopSound();
+      setPlayingAlert(null);
+      return;
+    }
+    const res = await playAlertSound(id);
+    setPlayingAlert(res.ok ? id : null);
+  };
 
   const preview = async (id: AdhanSoundId) => {
     if (playing === id) {
@@ -108,7 +119,7 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
                 <Chip label="Sistem sesi" active={cfg.notificationSound === 'sistem'} onPress={() => set({ notificationSound: 'sistem' })} />
                 {ALERT_SOUNDS.map((a) => <Chip key={a.id} label={a.label} active={cfg.notificationSound === a.id} onPress={() => set({ notificationSound: a.id })} />)}
               </View>
-              <Pressable onPress={() => void previewAlert(cfg.notificationSound === 'varsayilan' ? preAlertSound : cfg.notificationSound)} className="mt-3 flex-row items-center self-start" hitSlop={8} accessibilityRole="button">
+              <Pressable onPress={() => void previewAlertForPrayer(cfg.notificationSound === 'varsayilan' ? settings.preAlertSound : cfg.notificationSound)} className="mt-3 flex-row items-center self-start" hitSlop={8} accessibilityRole="button">
                 <Ionicons name="play-circle" size={30} color={theme.accent} />
                 <Txt variant="accent" className="ml-2">Seçili bildirim sesini dinle</Txt>
               </Pressable>
