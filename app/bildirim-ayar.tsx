@@ -19,6 +19,7 @@ import type { NotifMode, PrayerNotif, StickyBarStyle } from '@/services/settings
 
 const MODES: { id: NotifMode; label: string }[] = [
   { id: 'ezan', label: 'Ezan sesi' },
+  { id: 'bildirim', label: 'Bildirim sesi' },
   { id: 'sessiz', label: 'Sessiz' },
   { id: 'gorsel', label: 'Sadece görsel' },
 ];
@@ -74,7 +75,7 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
         <View className="flex-1 pr-2">
           <Txt className="text-base font-medium">{PRAYER_LABELS[prayer]} bildirimi</Txt>
           <Txt variant="small" className="mt-0.5">
-            {!cfg.enabled ? 'Kapalı' : sunrise ? 'Güneş doğuş hatırlatması' : cfg.mode === 'ezan' ? `Ezan · ${effectiveSound === 'custom' ? 'Özel MP3' : shortSoundLabel(ADHAN_SOUNDS.find((s) => s.id === effectiveSound) ?? ADHAN_SOUNDS[0])}` : cfg.mode === 'sessiz' ? 'Sessiz bildirim' : 'Sadece görsel'}
+            {!cfg.enabled ? 'Kapalı' : sunrise ? 'Güneş doğuş hatırlatması' : cfg.mode === 'ezan' ? `Ezan · ${effectiveSound === 'custom' ? 'Özel MP3' : shortSoundLabel(ADHAN_SOUNDS.find((s) => s.id === effectiveSound) ?? ADHAN_SOUNDS[0])}` : cfg.mode === 'bildirim' ? 'Bildirim sesi' : cfg.mode === 'sessiz' ? 'Sessiz bildirim' : 'Sadece görsel'}
           </Txt>
         </View>
         <Switch
@@ -98,6 +99,21 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
           <Txt variant="small" className="mt-2">
             {MODE_NOTE[cfg.mode]}
           </Txt>
+
+          {cfg.mode === 'bildirim' ? (
+            <>
+              <Txt variant="small" className="mb-2 mt-4">Bildirim sesi · Bu vakte özel</Txt>
+              <View className="flex-row flex-wrap gap-2">
+                <Chip label="Genel ses" active={cfg.notificationSound === 'varsayilan'} onPress={() => set({ notificationSound: 'varsayilan' })} />
+                <Chip label="Sistem sesi" active={cfg.notificationSound === 'sistem'} onPress={() => set({ notificationSound: 'sistem' })} />
+                {ALERT_SOUNDS.map((a) => <Chip key={a.id} label={a.label} active={cfg.notificationSound === a.id} onPress={() => set({ notificationSound: a.id })} />)}
+              </View>
+              <Pressable onPress={() => void previewAlert(cfg.notificationSound === 'varsayilan' ? preAlertSound : cfg.notificationSound)} className="mt-3 flex-row items-center self-start" hitSlop={8} accessibilityRole="button">
+                <Ionicons name="play-circle" size={30} color={theme.accent} />
+                <Txt variant="accent" className="ml-2">Seçili bildirim sesini dinle</Txt>
+              </Pressable>
+            </>
+          ) : null}
 
           {cfg.mode === 'ezan' ? (
             <>
