@@ -81,6 +81,8 @@ export const PRE_ALERT = {
   legacyChannelIds: ['on-uyari'],
 };
 
+export type UnifiedSoundId = AdhanSoundId | AlertSoundId;
+
 export type AlertSoundId =
   | 'sistem'
   | 'melodi_1'
