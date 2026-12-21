@@ -10,23 +10,21 @@ import { SettingRow } from '@/components/SettingRow';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
 import { PRAYER_ICONS, PRAYER_LABELS, PRAYER_ORDER, type PrayerKey } from '@/constants/prayers';
-import { ADHAN_SOUNDS, ALERT_SOUNDS, shortSoundLabel, type AdhanSoundId, type AlertSoundId } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, type UnifiedSoundId } from '@/constants/sounds';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
-import { playAdhan, playAlertSound, stopSound } from '@/services/audioService';
+import { playUnifiedSound, stopSound } from '@/services/audioService';
 import { requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
 import type { NotifMode, PrayerNotif, StickyBarStyle } from '@/services/settings';
 
 const MODES: { id: NotifMode; label: string }[] = [
-  { id: 'ezan', label: 'Ezan sesi' },
-  { id: 'bildirim', label: 'Bildirim sesi' },
+  { id: 'ezan', label: 'Ortak ses' },
   { id: 'sessiz', label: 'Sessiz' },
   { id: 'gorsel', label: 'Sadece görsel' },
 ];
 
 const MODE_NOTE: Record<NotifMode, string> = {
-  bildirim: 'Vakit geldiğinde seçtiğiniz bildirim sesi çalar; isterseniz 5 dakika önce de uyarır.',
-  ezan: 'Vakit girince seçili ezan MP3’ü, dosyanın kendi uzunluğunda çalar.',
+  ezan: 'Seçtiğiniz ortak ses hem vakit geldiğinde hem de 5 dakika önce çalar.',
   sessiz: 'Ses çalmaz; bildirim görünür, titreşim ayarına uyar.',
   gorsel: 'Ses ve titreşim yok; yalnızca bildirim kartı görünür.',
 };
@@ -36,33 +34,22 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
   const theme = useTheme();
   const cfg = settings.prayerNotifs[prayer];
   const sunrise = prayer === 'gunes';
-  const [playing, setPlaying] = useState<AdhanSoundId | null>(null);
-  const [playingAlert, setPlayingAlert] = useState<AlertSoundId | null>(null);
+  const [playing, setPlaying] = useState<UnifiedSoundId | null>(null);
   const [tested, setTested] = useState(false);
 
   useEffect(() => () => stopSound(), []);
 
   const set = (patch: Partial<PrayerNotif>) => update({ prayerNotifs: { ...settings.prayerNotifs, [prayer]: { ...cfg, ...patch } } });
 
-  const effectiveSound: AdhanSoundId = cfg.sound === 'varsayilan' ? settings.adhanSound : cfg.sound;
+  const effectiveSound: UnifiedSoundId = cfg.sound === 'varsayilan' ? settings.adhanSound : cfg.sound;
 
-  const previewAlertForPrayer = async (id: AlertSoundId) => {
-    if (playingAlert === id) {
-      stopSound();
-      setPlayingAlert(null);
-      return;
-    }
-    const res = await playAlertSound(id);
-    setPlayingAlert(res.ok ? id : null);
-  };
-
-  const preview = async (id: AdhanSoundId) => {
+  const preview = async (id: UnifiedSoundId) => {
     if (playing === id) {
       stopSound();
       setPlaying(null);
       return;
     }
-    const res = await playAdhan(settings, id);
+    const res = await playUnifiedSound(settings, id);
     setPlaying(res.ok ? id : null);
   };
 
@@ -86,7 +73,7 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
         <View className="flex-1 pr-2">
           <Txt className="text-base font-medium">{PRAYER_LABELS[prayer]} bildirimi</Txt>
           <Txt variant="small" className="mt-0.5">
-            {!cfg.enabled ? 'Kapalı' : sunrise ? 'Güneş doğuş hatırlatması' : cfg.mode === 'ezan' ? `Ezan · ${effectiveSound === 'custom' ? 'Özel MP3' : shortSoundLabel(ADHAN_SOUNDS.find((s) => s.id === effectiveSound) ?? ADHAN_SOUNDS[0])}` : cfg.mode === 'bildirim' ? 'Bildirim sesi' : cfg.mode === 'sessiz' ? 'Sessiz bildirim' : 'Sadece görsel'}
+            {!cfg.enabled ? 'Kapalı' : sunrise ? 'Güneş doğuş hatırlatması' : cfg.mode === 'ezan' ? `Ortak ses · ${ADHAN_SOUNDS.find((s) => s.id === effectiveSound)?.label ?? ALERT_SOUNDS.find((s) => s.id === effectiveSound)?.label ?? (effectiveSound === 'custom' ? 'Özel MP3' : 'Sistem sesi')}` : cfg.mode === 'sessiz' ? 'Sessiz bildirim' : 'Sadece görsel'}
           </Txt>
         </View>
         <Switch
@@ -111,44 +98,29 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
             {MODE_NOTE[cfg.mode]}
           </Txt>
 
-          {cfg.mode === 'bildirim' ? (
-            <>
-              <Txt variant="small" className="mb-2 mt-4">Bildirim sesi · Bu vakte özel</Txt>
-              <View className="flex-row flex-wrap gap-2">
-                <Chip label="Genel ses" active={cfg.notificationSound === 'varsayilan'} onPress={() => set({ notificationSound: 'varsayilan' })} />
-                <Chip label="Sistem sesi" active={cfg.notificationSound === 'sistem'} onPress={() => set({ notificationSound: 'sistem' })} />
-                {ALERT_SOUNDS.map((a) => <Chip key={a.id} label={a.label} active={cfg.notificationSound === a.id} onPress={() => set({ notificationSound: a.id })} />)}
-              </View>
-              <Pressable onPress={() => void previewAlertForPrayer(cfg.notificationSound === 'varsayilan' ? settings.preAlertSound : cfg.notificationSound)} className="mt-3 flex-row items-center self-start" hitSlop={8} accessibilityRole="button">
-                <Ionicons name="play-circle" size={30} color={theme.accent} />
-                <Txt variant="accent" className="ml-2">Seçili bildirim sesini dinle</Txt>
-              </Pressable>
-            </>
-          ) : null}
-
           {cfg.mode === 'ezan' ? (
             <>
-              <Txt variant="small" className="mb-2 mt-4">
-                Ezan sesi
-              </Txt>
+              <Txt variant="small" className="mb-2 mt-4">Ortak ses · Ezan ve bildirim</Txt>
               <View className="flex-row flex-wrap gap-2">
-                <Chip label={`Genel (${shortSoundLabel(ADHAN_SOUNDS.find((s) => s.id === settings.adhanSound) ?? { label: settings.adhanSound === 'custom' ? 'Özel MP3' : 'İstanbul Makamı' })})`} active={cfg.sound === 'varsayilan'} onPress={() => set({ sound: 'varsayilan' })} />
+                <Chip label="Genel ses" active={cfg.sound === 'varsayilan'} onPress={() => set({ sound: 'varsayilan' })} />
                 {ADHAN_SOUNDS.map((s) => (
-                  <Chip key={s.id} label={shortSoundLabel(s)} active={cfg.sound === s.id} onPress={() => set({ sound: s.id as PrayerNotif['sound'] })} />
+                  <Chip key={s.id} label={s.label} active={cfg.sound === s.id} onPress={() => set({ sound: s.id })} />
                 ))}
+                {ALERT_SOUNDS.map((s) => (
+                  <Chip key={s.id} label={s.label} active={cfg.sound === s.id} onPress={() => set({ sound: s.id })} />
+                ))}
+                <Chip label="Sistem sesi" active={cfg.sound === 'sistem'} onPress={() => set({ sound: 'sistem' })} />
               </View>
               <Pressable onPress={() => void preview(effectiveSound)} className="mt-3 flex-row items-center self-start" hitSlop={8} accessibilityRole="button">
                 <Ionicons name={playing === effectiveSound ? 'stop-circle' : 'play-circle'} size={30} color={theme.accent} />
-                <Txt variant="accent" className="ml-2">
-                  {playing === effectiveSound ? 'Durdur' : 'Seçili sesi dinle'}
-                </Txt>
+                <Txt variant="accent" className="ml-2">{playing === effectiveSound ? 'Durdur' : 'Seçili ortak sesi dinle'}</Txt>
               </Pressable>
             </>
           ) : null}
 
           <View className="mt-3">
             <SettingRow icon="time-outline" title="Tam vaktinde" subtitle={sunrise ? 'Güneş doğduğu anda bildir' : cfg.mode === 'ezan' ? 'Vakit girdiği anda ezan okunur' : 'Vakit girdiği anda bildir'} value={cfg.atTime} onValueChange={(v) => set({ atTime: v })} />
-            <SettingRow icon="alarm-outline" title="5 dakika önce uyar" subtitle={cfg.mode === 'ezan' ? 'Kısa sistem sesiyle ön uyarı' : 'Vakitten 5 dk önce ön uyarı'} value={cfg.preAlert} onValueChange={(v) => set({ preAlert: v })} />
+            <SettingRow icon="alarm-outline" title="5 dakika önce uyar" subtitle={cfg.mode === 'ezan' ? 'Seçili ortak sesle 5 dakika önce uyarı' : 'Vakitten 5 dk önce ön uyarı'} value={cfg.preAlert} onValueChange={(v) => set({ preAlert: v })} />
             {cfg.mode !== 'gorsel' ? <SettingRow icon="phone-portrait-outline" title="Titreşim" subtitle="Bildirim geldiğinde titret" value={cfg.vibrate} onValueChange={(v) => set({ vibrate: v })} /> : null}
           </View>
 
@@ -177,23 +149,10 @@ export default function BildirimAyarScreen() {
   const theme = useTheme();
   const stickyStyle = settings.stickyBarStyle ?? 'detailed';
   const showHijri = settings.stickyShowHijri ?? true;
-  const preAlertSound = settings.preAlertSound ?? 'sistem';
-  const [playingAlert, setPlayingAlert] = useState<AlertSoundId | null>(null);
-
   useEffect(() => () => stopSound(), []);
 
-  const previewAlert = async (id: AlertSoundId) => {
-    if (playingAlert === id) {
-      stopSound();
-      setPlayingAlert(null);
-      return;
-    }
-    const res = await playAlertSound(id);
-    setPlayingAlert(res.ok ? id : null);
-  };
-
   return (
-    <SubScreen title="Bildirimleri Düzenle" subtitle="Her vakit için ayrı bildirim, ezan sesi, uyarı ve titreşim ayarı.">
+    <SubScreen title="Bildirimleri Düzenle" subtitle="Her vakit için ortak ses, zamanlama ve titreşim ayarı.">
       <GlassCard className="mt-5">
         <SettingRow
           icon="notifications-outline"
@@ -263,42 +222,6 @@ export default function BildirimAyarScreen() {
 
       {settings.adhanEnabled ? (
         <>
-          <Section title="Varsayılan Bildirim Sesi">
-            <Txt variant="small" className="mb-2">
-              Bildirim sesi modunu kullanan vakitlerde, hem vakit geldiğinde hem de 5 dakika önce çalacak genel ses. Her vakit için aşağıdan ayrı ses seçebilirsiniz.
-            </Txt>
-            <View className="flex-row flex-wrap gap-2">
-              <Chip
-                label="Sistem Sesi"
-                active={preAlertSound === 'sistem'}
-                onPress={() => {
-                  stopSound();
-                  setPlayingAlert(null);
-                  update({ preAlertSound: 'sistem' });
-                }}
-              />
-              {ALERT_SOUNDS.map((a) => (
-                <Chip
-                  key={a.id}
-                  label={a.label}
-                  active={preAlertSound === a.id}
-                  onPress={() => {
-                    update({ preAlertSound: a.id });
-                    void previewAlert(a.id);
-                  }}
-                />
-              ))}
-            </View>
-            {preAlertSound !== 'sistem' ? (
-              <Pressable onPress={() => void previewAlert(preAlertSound)} className="mt-3 flex-row items-center self-start" hitSlop={8} accessibilityRole="button">
-                <Ionicons name={playingAlert === preAlertSound ? 'stop-circle' : 'play-circle'} size={30} color={theme.accent} />
-                <Txt variant="accent" className="ml-2">
-                  {playingAlert === preAlertSound ? 'Durdur' : 'Seçili uyarı sesini dinle'}
-                </Txt>
-              </Pressable>
-            ) : null}
-          </Section>
-
           {PRAYER_ORDER.map((k) => (
             <PrayerCard key={k} prayer={k} />
           ))}
