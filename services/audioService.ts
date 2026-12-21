@@ -1,5 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from 'expo-audio';
-import { getAlertSound, getSound, type UnifiedSoundId } from '@/constants/sounds';
+import { getAlertSound, getSound, type AdhanSoundId, type AlertSoundId, type UnifiedSoundId } from '@/constants/sounds';
 import type { Settings } from './settings';
 
 export type PlayResult = { ok: true } | { ok: false; reason: 'missing' | 'error' };
