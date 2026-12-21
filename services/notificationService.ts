@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { hidePrayerNotification, showPrayerNotification } from '@/modules/nur-widget';
 import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
-import { ADHAN_SOUNDS, ALERT_SOUNDS, getAlertSound, getSound, noVibrateChannelId, PRE_ALERT, type AdhanSound } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, getAlertSound, getSound, noVibrateChannelId, PRE_ALERT } from '@/constants/sounds';
 import { ACCENTS, CUSTOM_THEMES } from '@/constants/theme';
 import { ayetOfDay } from '@/data/ayetler';
 import { getUpcomingEvents } from './eventsService';
@@ -258,40 +258,38 @@ export interface NotifPlan {
 }
 
 /** Bir vaktin ayarına göre hangi kanal/ses/kind ile bildirim gösterileceği. */
-export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound' | 'preAlertSound'>, stage: 'at' | 'pre'): NotifPlan {
+export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound' | 'customSound'>, stage: 'at' | 'pre'): NotifPlan {
   if (cfg.mode === 'gorsel' || (cfg.mode === 'sessiz' && !cfg.vibrate)) {
     return { channelId: VAKIT_VISUAL_CHANNEL_ID, sound: false, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
   }
   if (cfg.mode === 'sessiz') {
     return { channelId: VAKIT_SILENT_VIBRATE_CHANNEL_ID, sound: false, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
   }
-  // Bildirim sesi modu: seçilen ses hem 5 dk önce hem de tam vakitte kullanılır.
-  if (cfg.mode === 'bildirim') {
-    const alertId = cfg.notificationSound && cfg.notificationSound !== 'varsayilan' ? cfg.notificationSound : (settings.preAlertSound ?? 'sistem');
-    const alert = getAlertSound(alertId);
-    if (alert) return { channelId: cfg.vibrate ? alert.channelId : noVibrateChannelId(alert), sound: alert.file, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
+
+  // Ezan ve bildirim aynı ortak ses seçimini kullanır; 5 dakika önce uyarı da aynı sesle çalar.
+  const selected = cfg.sound !== 'varsayilan' ? cfg.sound : settings.adhanSound;
+  if (selected === 'sistem') {
     return { channelId: NOTIFICATION_DEFAULT_CHANNEL_ID, sound: 'default', kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
   }
-  // Ezan sesi modu: 5 dk öncesi seçili uyarı sesi (veya sistem), tam vakitte seçili ezan MP3'ü
-  if (stage === 'pre') {
-    const alert = getAlertSound(settings.preAlertSound ?? 'sistem');
-    if (alert) {
-      return {
-        channelId: cfg.vibrate ? alert.channelId : noVibrateChannelId(alert),
-        sound: alert.file,
-        kind: 'pre',
-        custom: false,
-      };
-    }
-    return { channelId: cfg.vibrate ? PRE_ALERT.channelId : PRE_ALERT.noVibrateChannelId, sound: 'default', kind: 'pre', custom: false };
+  const alert = getAlertSound(selected as Parameters<typeof getAlertSound>[0]);
+  if (alert) {
+    return {
+      channelId: cfg.vibrate ? alert.channelId : noVibrateChannelId(alert),
+      sound: alert.file,
+      kind: stage === 'pre' ? 'pre' : 'vakit',
+      custom: false,
+    };
   }
-  const global = settings.adhanSound;
-  const sound: AdhanSound = cfg.sound !== 'varsayilan' ? getSound(cfg.sound) : getSound(global === 'custom' ? 'istanbul' : global);
+  if (selected === 'custom') {
+    // Kullanıcının özel MP3'ü uygulama içi oynatıcıda çalınır; Android bildirim kanalı için varsayılan ses kullanılır.
+    return { channelId: cfg.vibrate ? PRE_ALERT.channelId : PRE_ALERT.noVibrateChannelId, sound: 'default', kind: stage === 'pre' ? 'pre' : 'adhan', custom: true };
+  }
+  const sound = getSound(selected);
   return {
     channelId: cfg.vibrate ? sound.channelId : noVibrateChannelId(sound),
     sound: sound.file,
-    kind: 'adhan',
-    custom: cfg.sound === 'varsayilan' && global === 'custom',
+    kind: stage === 'pre' ? 'pre' : 'adhan',
+    custom: false,
   };
 }
 
