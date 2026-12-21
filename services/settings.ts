@@ -5,7 +5,7 @@ import type { Hoca } from '@/data/namaz';
 import type { UserLocation } from './locationService';
 
 /** ezan = seçili ezan MP3'ü · sessiz = ses yok (titreşim ayarına uyar) · gorsel = ses ve titreşim yok, sadece bildirim */
-export type NotifMode = 'ezan' | 'sessiz' | 'gorsel';
+export type NotifMode = 'ezan' | 'bildirim' | 'sessiz' | 'gorsel';
 export type BundledSoundId = Exclude<AdhanSoundId, 'custom'>;
 
 /** Tek bir vaktin bildirim ayarı */
@@ -14,6 +14,8 @@ export interface PrayerNotif {
   mode: NotifMode;
   /** 'varsayilan' = "Ezan Sesi" bölümündeki genel seçim */
   sound: BundledSoundId | 'varsayilan';
+  /** Bildirim modu için vakte özel ses; varsayılan genel sesi kullanır. */
+  notificationSound: AlertSoundId | 'varsayilan';
   /** Tam vaktinde bildirim / ezan */
   atTime: boolean;
   /** Vakitten 5 dk önce uyarı */
@@ -85,6 +87,7 @@ export const DEFAULT_PRAYER_NOTIF: PrayerNotif = {
   enabled: true,
   mode: 'ezan',
   sound: 'varsayilan',
+  notificationSound: 'varsayilan',
   atTime: true,
   preAlert: false,
   vibrate: true,
