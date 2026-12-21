@@ -70,7 +70,7 @@ class NurWidgetModule : Module() {
       }
       val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
       val builder = Notification.Builder(context, "nur-sabit-vakit-v1")
-        .setSmallIcon(resource(context, "ic_notification", "drawable").takeIf { it != 0 } ?: resource(context, "ic_launcher", "mipmap"))
+        .setSmallIcon(resource(context, "nur_notification_logo", "drawable").takeIf { it != 0 } ?: resource(context, "ic_notification", "drawable").takeIf { it != 0 } ?: resource(context, "ic_launcher", "mipmap"))
         .setContentTitle("$prayer · $time")
         .setContentText(remainingText(remainingMs))
         .setOngoing(true)
