@@ -256,6 +256,13 @@ export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound' 
   if (cfg.mode === 'sessiz') {
     return { channelId: VAKIT_SILENT_VIBRATE_CHANNEL_ID, sound: false, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
   }
+  // Bildirim sesi modu: seçilen ses hem 5 dk önce hem de tam vakitte kullanılır.
+  if (cfg.mode === 'bildirim') {
+    const alertId = cfg.notificationSound && cfg.notificationSound !== 'varsayilan' ? cfg.notificationSound : (settings.preAlertSound ?? 'sistem');
+    const alert = getAlertSound(alertId);
+    if (alert) return { channelId: cfg.vibrate ? alert.channelId : noVibrateChannelId(alert), sound: alert.file, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
+    return { channelId: NOTIFICATION_DEFAULT_CHANNEL_ID, sound: 'default', kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
+  }
   // Ezan sesi modu: 5 dk öncesi seçili uyarı sesi (veya sistem), tam vakitte seçili ezan MP3'ü
   if (stage === 'pre') {
     const alert = getAlertSound(settings.preAlertSound ?? 'sistem');
