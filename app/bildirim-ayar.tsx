@@ -24,6 +24,7 @@ const MODES: { id: NotifMode; label: string }[] = [
 ];
 
 const MODE_NOTE: Record<NotifMode, string> = {
+  bildirim: 'Vakit geldiğinde seçtiğiniz bildirim sesi çalar; isterseniz 5 dakika önce de uyarır.',
   ezan: 'Vakit girince seçili ezan MP3’ü, dosyanın kendi uzunluğunda çalar.',
   sessiz: 'Ses çalmaz; bildirim görünür, titreşim ayarına uyar.',
   gorsel: 'Ses ve titreşim yok; yalnızca bildirim kartı görünür.',
