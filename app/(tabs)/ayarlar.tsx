@@ -12,12 +12,12 @@ import { Section } from '@/components/Section';
 import { SettingRow } from '@/components/SettingRow';
 import { Txt } from '@/components/Txt';
 import { UpdateModal } from '@/components/UpdateModal';
-import { ADHAN_SOUNDS, type AdhanSoundId } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, type AdhanSoundId, type AlertSoundId } from '@/constants/sounds';
 import { THEME_OPTIONS } from '@/constants/theme';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
-import { playAdhan, stopSound } from '@/services/audioService';
+import { playAdhan, playAlertSound, stopSound } from '@/services/audioService';
 import { getBrandTip, openAutoStart, openBatteryOptimization, openExactAlarmSettings } from '@/services/batteryService';
 import { isExactAlarmGranted, requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
 import { applyOtaUpdate, checkForApkUpdate, checkForOtaUpdate, currentVersion, getGithubRepo, type ApkRelease } from '@/services/updateService';
@@ -30,6 +30,7 @@ export default function AyarlarScreen() {
   const theme = useTheme();
   const [name, setName] = useState(settings.appName);
   const [playing, setPlaying] = useState<AdhanSoundId | null>(null);
+  const [playingAlert, setPlayingAlert] = useState<AlertSoundId | null>(null);
   const [missingSound, setMissingSound] = useState<AdhanSoundId | null>(null);
   const [checking, setChecking] = useState(false);
   const [release, setRelease] = useState<ApkRelease | null>(null);
@@ -74,6 +75,22 @@ export default function AyarlarScreen() {
       return;
     }
     setPlaying(id);
+  };
+
+  const previewAlert = async (id: AlertSoundId) => {
+    if (playingAlert === id) {
+      stopSound();
+      setPlayingAlert(null);
+      return;
+    }
+    stopSound();
+    setPlaying(null);
+    if (id === 'sistem') {
+      setPlayingAlert('sistem');
+      return;
+    }
+    const res = await playAlertSound(id);
+    setPlayingAlert(res.ok ? id : null);
   };
 
   const pickCustomSound = async () => {
@@ -245,6 +262,34 @@ export default function AyarlarScreen() {
           />
         ) : null}
         <Button className="mt-2" variant="ghost" icon="add" label="Özel MP3 Ezan Ekle" onPress={() => void pickCustomSound()} />
+      </Section>
+
+      <Section title="Varsayılan Bildirim Sesi" hint="Bildirim sesi seçeneğini kullanan vakitlerde bu ses çalar. Her vakit için Bildirimleri Düzenle bölümünden farklı ses seçebilirsiniz.">
+        <SettingRow
+          icon={settings.preAlertSound === 'sistem' ? 'radio-button-on' : 'radio-button-off'}
+          title="Sistem Sesi"
+          subtitle="Telefonun varsayılan bildirim sesi"
+          onPress={() => {
+            stopSound();
+            setPlayingAlert(null);
+            update({ preAlertSound: 'sistem' });
+          }}
+        />
+        {ALERT_SOUNDS.map((s) => (
+          <SettingRow
+            key={s.id}
+            icon={settings.preAlertSound === s.id ? 'radio-button-on' : 'radio-button-off'}
+            title={s.label}
+            subtitle={settings.preAlertSound === s.id ? 'Varsayılan bildirim sesi seçili' : 'Bildirim sesi'}
+            onPress={() => update({ preAlertSound: s.id })}
+            right={
+              <Pressable onPress={() => void previewAlert(s.id)} hitSlop={10}>
+                <Ionicons name={playingAlert === s.id ? 'stop-circle' : 'play-circle'} size={30} color={theme.accent} />
+              </Pressable>
+            }
+          />
+        ))}
+        <Txt variant="small" className="mt-2">Bu seçim ezan seslerini değiştirmez. Bildirimleri Düzenle bölümünde her vakte özel ses atayabilirsiniz.</Txt>
       </Section>
 
       <Section title="Konum">
