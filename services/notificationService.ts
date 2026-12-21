@@ -284,7 +284,7 @@ export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound' 
     // Kullanıcının özel MP3'ü uygulama içi oynatıcıda çalınır; Android bildirim kanalı için varsayılan ses kullanılır.
     return { channelId: cfg.vibrate ? PRE_ALERT.channelId : PRE_ALERT.noVibrateChannelId, sound: 'default', kind: stage === 'pre' ? 'pre' : 'adhan', custom: true };
   }
-  const sound = getSound(selected);
+  const sound = getSound(selected as Parameters<typeof getSound>[0]);
   return {
     channelId: cfg.vibrate ? sound.channelId : noVibrateChannelId(sound),
     sound: sound.file,
@@ -325,7 +325,7 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
               body: isSunrise ? 'Sabah namazını henüz kılmadıysan vakit daralıyor.' : 'Abdest almak için güzel bir an. 💧',
               sound: plan.sound,
               color: '#F5C26B',
-              data: { kind: plan.kind, prayer: m.key } satisfies NurNotificationData,
+              data: { kind: plan.kind, prayer: m.key, custom: plan.custom } satisfies NurNotificationData,
             },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: pre, channelId: plan.channelId },
           });
