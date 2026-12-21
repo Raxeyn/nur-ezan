@@ -141,7 +141,8 @@ function normalizePrayerNotif(raw: Partial<PrayerNotif> | undefined, base: Praye
   const r = raw && typeof raw === 'object' ? raw : {};
   const out: PrayerNotif = {
     enabled: typeof r.enabled === 'boolean' ? r.enabled : base.enabled,
-    mode: r.mode === 'ezan' || r.mode === 'sessiz' || r.mode === 'gorsel' ? r.mode : base.mode,
+    mode: r.mode === 'ezan' || r.mode === 'bildirim' || r.mode === 'sessiz' || r.mode === 'gorsel' ? r.mode : base.mode,
+    notificationSound: r.notificationSound === 'varsayilan' || r.notificationSound === 'sistem' || ALERT_SOUNDS.some((a) => a.id === r.notificationSound) ? (r.notificationSound as PrayerNotif['notificationSound']) : base.notificationSound,
     sound: r.sound === 'varsayilan' || ADHAN_SOUNDS.some((s) => s.id === r.sound) ? (r.sound as PrayerNotif['sound']) : base.sound,
     atTime: typeof r.atTime === 'boolean' ? r.atTime : base.atTime,
     preAlert: typeof r.preAlert === 'boolean' ? r.preAlert : base.preAlert,
