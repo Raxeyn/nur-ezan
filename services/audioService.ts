@@ -1,5 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from 'expo-audio';
-import { getAlertSound, getSound, type AdhanSoundId, type AlertSoundId } from '@/constants/sounds';
+import { getAlertSound, getSound, type UnifiedSoundId } from '@/constants/sounds';
 import type { Settings } from './settings';
 
 export type PlayResult = { ok: true } | { ok: false; reason: 'missing' | 'error' };
@@ -153,4 +153,14 @@ export function playAlertSound(id: AlertSoundId): Promise<PlayResult> {
     artist: 'NÛR Uyarı Sesi',
     album: 'Uyarı',
   });
+}
+
+/** Tek ses seçimini ezan veya bildirim kaynağına göre çalar. */
+export function playUnifiedSound(settings: Pick<Settings, 'adhanSound' | 'customSound'>, id: UnifiedSoundId): Promise<PlayResult> {
+  if (id === 'custom' || id === 'istanbul' || id === 'mekke' || id === 'medine' || id === 'sabah' || id === 'kudus' || id === 'misir') {
+    return playAdhan({ ...settings, adhanSound: id }, id);
+  }
+  if (id === 'sistem') return Promise.resolve({ ok: false, reason: 'missing' });
+  const alert = getAlertSound(id);
+  return alert ? playSound(alert.source, { title: alert.label, artist: 'NÛR · Ortak Ses', album: 'NÛR' }) : Promise.resolve({ ok: false, reason: 'missing' });
 }
