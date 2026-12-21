@@ -75,6 +75,7 @@ class NurWidgetModule : Module() {
         .setContentText(remainingText(remainingMs))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
+        .setColor(android.graphics.Color.parseColor("#B9A6FF"))
         .setCategory(Notification.CATEGORY_STATUS)
         .setVisibility(Notification.VISIBILITY_PUBLIC)
         .setCustomContentView(views)
