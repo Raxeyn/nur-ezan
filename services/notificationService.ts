@@ -25,6 +25,7 @@ const SILENT_CHANNEL_ID = 'nur-sessiz-v1';
 const VAKIT_SILENT_VIBRATE_CHANNEL_ID = 'vakit-sessiz-v1';
 const VAKIT_VISUAL_CHANNEL_ID = 'vakit-gorsel-v1';
 const STICKY_CHANNEL_ID = 'nur-sabit-vakit-v1';
+const NOTIFICATION_DEFAULT_CHANNEL_ID = 'nur-bildirim-varsayilan-v1';
 const STICKY_NOTIFICATION_ID = 'nur-sticky-prayer-bar';
 
 const GENTLE_LINES: Record<PrayerKey, string> = {
@@ -134,6 +135,14 @@ export async function ensureChannels(): Promise<void> {
     sound: null,
     enableVibrate: false,
     lightColor: '#F5C26B',
+  });
+  await Notifications.setNotificationChannelAsync(NOTIFICATION_DEFAULT_CHANNEL_ID, {
+    name: 'Vakit Bildirimi (Varsayılan Ses)',
+    description: 'Seçilen genel sistem bildirim sesi',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: 'default',
+    vibrationPattern: [0, 300, 200, 300],
+    lightColor: '#B9A6FF',
   });
   await Notifications.setNotificationChannelAsync(STICKY_CHANNEL_ID, {
     name: 'Sabit Vakit Çubuğu',
