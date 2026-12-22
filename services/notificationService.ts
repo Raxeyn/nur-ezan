@@ -1,13 +1,14 @@
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { hidePrayerNotification, showPrayerNotification } from '@/modules/nur-widget';
 import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
-import { ADHAN_SOUNDS, ALERT_SOUNDS, getAlertSound, getSound, noVibrateChannelId, PRE_ALERT, type AdhanSound } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, getAlertSound, getSound, LEGACY_ADHAN_CHANNEL_IDS, noVibrateChannelId, PRE_ALERT, type AdhanSound } from '@/constants/sounds';
 import { ACCENTS, CUSTOM_THEMES } from '@/constants/theme';
 import { ayetOfDay } from '@/data/ayetler';
 import { getUpcomingEvents } from './eventsService';
-import { flattenMoments, getCurrentAndNext, getTodayTimes, type DayTimes } from './prayerTimeService';
+import { flattenMoments, getCurrentAndNext, getTodayTimes, toDate, type DayTimes } from './prayerTimeService';
 import type { PrayerNotif, Settings } from './settings';
+import { KEYS, readJSON, writeJSON } from './storage';
 
 export type NotificationKind = 'adhan' | 'vakit' | 'pre' | 'sticky' | 'kabul' | 'special';
 
@@ -51,9 +52,31 @@ function formatStickyGrid(t: DayTimes['times'], nextKey?: PrayerKey): string {
   return `${cell('imsak', 'İmsak')}  ·  ${cell('gunes', 'Güneş')}  ·  ${cell('ogle', 'Öğle')}\n${cell('ikindi', 'İkindi')}  ·  ${cell('aksam', 'Akşam')}  ·  ${cell('yatsi', 'Yatsı')}`;
 }
 
-export async function ensureChannels(): Promise<void> {
-  if (Platform.OS !== 'android') return;
-  for (const id of PRE_ALERT.legacyChannelIds) {
+/**
+ * Ezan sesi alarm ses akışında çalar: telefon titreşim/sessiz modundayken ya da bildirim sesi kısıkken de
+ * ezan duyulur (bazı telefonlarda ezanın hiç okunmamasının ana nedeni buydu). Rahatsız Etmeyin moduna uyulur.
+ */
+const ADHAN_AUDIO: Notifications.NotificationChannelInput['audioAttributes'] = {
+  usage: Notifications.AndroidAudioUsage.ALARM,
+  contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+};
+
+let channelsPromise: Promise<void> | null = null;
+
+/** Kanalları oturum başına bir kez kurar (aynı anda gelen çağrılar aynı işi bekler; hata olursa tekrar denenir). */
+export function ensureChannels(): Promise<void> {
+  if (Platform.OS !== 'android') return Promise.resolve();
+  if (!channelsPromise) {
+    channelsPromise = createChannels().catch((e) => {
+      channelsPromise = null;
+      throw e;
+    });
+  }
+  return channelsPromise;
+}
+
+async function createChannels(): Promise<void> {
+  for (const id of [...PRE_ALERT.legacyChannelIds, ...LEGACY_ADHAN_CHANNEL_IDS]) {
     await Notifications.deleteNotificationChannelAsync(id).catch(() => {});
   }
   for (const s of ADHAN_SOUNDS) {
@@ -62,6 +85,7 @@ export async function ensureChannels(): Promise<void> {
       description: 'Vakit girdiğinde ezan okur',
       importance: Notifications.AndroidImportance.MAX,
       sound: s.file,
+      audioAttributes: ADHAN_AUDIO,
       vibrationPattern: [0, 400, 250, 400],
       lightColor: '#F5C26B',
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
@@ -73,6 +97,7 @@ export async function ensureChannels(): Promise<void> {
       description: 'Vakit girdiğinde ezan okur, titreşim yok',
       importance: Notifications.AndroidImportance.MAX,
       sound: s.file,
+      audioAttributes: ADHAN_AUDIO,
       enableVibrate: false,
       lightColor: '#F5C26B',
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
@@ -157,6 +182,26 @@ export async function isExactAlarmGranted(): Promise<boolean> {
   } catch {
     return true;
   }
+}
+
+/**
+ * Tam zamanlı alarm izni kapalıysa (Android 14+'da yeni kurulumlarda varsayılan olarak kapalı olabilir) kullanıcıya
+ * nedenini açıklayıp ayar ekranını açar. Rahatsız etmemek için en fazla 3 günde bir sorar.
+ * İzin verilip uygulamaya dönülünce bildirimler PrayerContext'te yeniden kurulur.
+ */
+export async function promptExactAlarmIfNeeded(): Promise<void> {
+  if (Platform.OS !== 'android' || (await isExactAlarmGranted())) return;
+  const last = (await readJSON<number>(KEYS.lastExactAlarmPrompt)) ?? 0;
+  if (Date.now() - last < 3 * 86400000) return;
+  await writeJSON(KEYS.lastExactAlarmPrompt, Date.now());
+  Alert.alert(
+    'Ezan tam vaktinde okunsun',
+    'Telefonunuz tam zamanlı alarm iznini kapalı tutuyor; bu yüzden ezan birkaç dakika gecikebilir ya da hiç okunmayabilir. Açılan ekranda NÛR için izni açın.',
+    [
+      { text: 'Sonra', style: 'cancel' },
+      { text: 'İzni aç', onPress: () => void Notifications.requestExactAlarmPermissionsAsync().catch(() => {}) },
+    ],
+  );
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
@@ -279,65 +324,119 @@ export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound' 
   };
 }
 
+type ScheduleInput = Parameters<typeof Notifications.scheduleNotificationAsync>[0];
+
+/** Tek bir bildirimi kurar; biri hata verse de (geçersiz tarih, kanal vb.) diğerleri kurulmaya devam eder. */
+async function safeSchedule(req: ScheduleInput): Promise<boolean> {
+  try {
+    await Notifications.scheduleNotificationAsync(req);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ezan ve 5 dk uyarısı için Android'de `setAlarmClock()` kullanılır: sistem ve üretici pil tasarrufu
+ * (Xiaomi, Samsung, Huawei, Oppo…) bu alarmları ertelemez, ezan dakikası dakikasına okunur.
+ * Tam zamanlı alarm izni yoksa kütüphane kendiliğinden normal zamanlamaya düşer.
+ */
+const CRITICAL_DELIVERY: Notifications.NotificationDelivery = 'alarmClock';
+
+/** Son kurulum anı ve o andaki tam zamanlı alarm izni (ön plana dönüşte yeniden kurulum kararı için). */
+let lastSchedule: { at: number; exact: boolean; tz: number } | null = null;
+
+/** Önceki kurulum bitmeden yenisi başlamasın (iki kurulumun iç içe geçmesi bildirimleri çoğaltıyor / siliyordu). */
+let scheduleQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Ön plana dönüşte bildirimler yeniden kurulmalı mı? Son kurulumdan beri tam zamanlı alarm izni değiştiyse
+ * (izin sonradan verildiyse eski alarmlar gecikmeli kalır), saat dilimi değiştiyse veya kurulum 6 saatten eskiyse true.
+ */
+export async function needsReschedule(): Promise<boolean> {
+  if (!lastSchedule) return false;
+  if (Date.now() - lastSchedule.at > 6 * 3600000) return true;
+  if (new Date().getTimezoneOffset() !== lastSchedule.tz) return true;
+  return (await isExactAlarmGranted()) !== lastSchedule.exact;
+}
+
 /**
  * Önümüzdeki 7 günün vakit bildirimlerini (her vakit için ayrı ayar: ezan/sessiz/görsel, tam vakit, 5 dk önce, titreşim),
  * namaz sonrası "Allah kabul etsin" ve Ramazan/Kandil/Cuma sessiz bildirimlerini kurar.
+ * Önce ezan ve 5 dk uyarıları (kronolojik) kurulur; sessiz tebrikler kalan kotaya sığdığı kadar eklenir.
  */
-export async function scheduleAll(days: DayTimes[], settings: Settings): Promise<number> {
+export function scheduleAll(days: DayTimes[], settings: Settings): Promise<number> {
+  const run = scheduleQueue.then(
+    () => scheduleAllNow(days, settings),
+    () => scheduleAllNow(days, settings),
+  );
+  scheduleQueue = run.catch(() => {});
+  return run;
+}
+
+async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<number> {
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (days.length === 0) return 0;
-  await ensureChannels();
+  await ensureChannels().catch(() => {});
+  const exact = await isExactAlarmGranted();
 
   const now = Date.now();
+  // Kurulum birkaç saniye sürebilir: bu süre içinde geçmiş olacak anları atla
+  const minAt = now + 5000;
   const horizon = now + SCHEDULE_DAYS * 86400000;
   let count = 0;
+  const later: ScheduleInput[] = [];
 
   if (settings.adhanEnabled) {
-    const moments = flattenMoments(days).filter((m) => settings.prayerNotifs[m.key].enabled && m.at.getTime() > now && m.at.getTime() < horizon);
+    const moments = flattenMoments(days)
+      .filter((m) => settings.prayerNotifs[m.key].enabled && m.at.getTime() > minAt && m.at.getTime() < horizon)
+      .sort((a, b) => a.at.getTime() - b.at.getTime());
 
     for (const m of moments) {
-      if (count >= MAX_PENDING - 12) break;
+      if (count >= MAX_PENDING - 2) break;
       const label = PRAYER_LABELS[m.key];
       const cfg = settings.prayerNotifs[m.key];
       const isSunrise = m.key === 'gunes';
 
       if (cfg.preAlert) {
         const pre = m.at.getTime() - 5 * 60000;
-        if (pre > now) {
+        if (pre > minAt) {
           const plan = planFor(cfg, settings, 'pre');
-          await Notifications.scheduleNotificationAsync({
+          const ok = await safeSchedule({
             content: {
               title: isSunrise ? 'Güneş doğmasına 5 dakika var' : `${label} ezanına 5 dakika var`,
               body: isSunrise ? 'Sabah namazını henüz kılmadıysan vakit daralıyor.' : 'Abdest almak için güzel bir an. 💧',
               sound: plan.sound,
               color: '#F5C26B',
+              priority: Notifications.AndroidNotificationPriority.HIGH,
               data: { kind: plan.kind, prayer: m.key } satisfies NurNotificationData,
             },
-            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: pre, channelId: plan.channelId },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: pre, channelId: plan.channelId, delivery: CRITICAL_DELIVERY },
           });
-          count++;
+          if (ok) count++;
         }
       }
 
       if (!cfg.atTime) continue;
       const plan = planFor(cfg, settings, 'at');
-      await Notifications.scheduleNotificationAsync({
+      const ok = await safeSchedule({
         content: {
           title: isSunrise ? 'Güneş doğdu 🌅' : `${label} vakti 🕌`,
           body: (settings.showHadithInNotifications ?? true) ? GENTLE_LINES[m.key] || `${label} vakti girdi.` : `${label} ${isSunrise ? 'vakti girdi.' : 'namazı vakti girdi.'}`,
           sound: plan.sound,
           color: '#F5C26B',
           priority: Notifications.AndroidNotificationPriority.MAX,
+          interruptionLevel: 'timeSensitive',
           data: { kind: plan.kind, prayer: m.key, custom: plan.custom } satisfies NurNotificationData,
         },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: m.at, channelId: plan.channelId },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: m.at, channelId: plan.channelId, delivery: CRITICAL_DELIVERY },
       });
-      count++;
+      if (ok) count++;
 
-      // Namaz bitimi tahmini (~18 dk sonra) sessiz "Allah kabul etsin" mesajı
+      // Namaz bitimi tahmini (~18 dk sonra) sessiz "Allah kabul etsin" mesajı — ezanlardan sonra, kalan kotayla
       const postAt = m.at.getTime() + 18 * 60000;
-      if (!isSunrise && postAt < horizon && count < MAX_PENDING - 6) {
-        await Notifications.scheduleNotificationAsync({
+      if (!isSunrise && postAt < horizon) {
+        later.push({
           content: {
             title: `${label} namazı · Allah kabul etsin 🤍`,
             body: 'Namazını eda ettiysen Allah kabul etsin, gönlün huzurla dolsun.',
@@ -346,20 +445,19 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
           },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: postAt, channelId: SILENT_CHANNEL_ID },
         });
-        count++;
       }
     }
   }
 
   // Ramazan sessiz tebrikleri (Hayırlı İmsaklar / Hayırlı İftarlar) & Cuma mesajı
+  const special: ScheduleInput[] = [];
   for (const d of days.slice(0, SCHEDULE_DAYS)) {
-    if (count >= MAX_PENDING - 4) break;
     const isRamazan = d.hijri.month === 9;
     if (isRamazan) {
-      const imsakAt = new Date(`${d.date}T${d.times.imsak}:00`).getTime();
-      const iftarAt = new Date(`${d.date}T${d.times.aksam}:00`).getTime();
-      if (imsakAt > now) {
-        await Notifications.scheduleNotificationAsync({
+      const imsakAt = toDate(d.date, d.times.imsak).getTime();
+      const iftarAt = toDate(d.date, d.times.aksam).getTime();
+      if (imsakAt > minAt) {
+        special.push({
           content: {
             title: 'Hayırlı Ramazanlar · Hayırlı İmsaklar 🌙',
             body: `Ramazan’ın ${d.hijri.day}. günü bereketle başlasın. Niyetiniz kabul olsun.`,
@@ -368,10 +466,9 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
           },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: imsakAt, channelId: SILENT_CHANNEL_ID },
         });
-        count++;
       }
-      if (iftarAt > now) {
-        await Notifications.scheduleNotificationAsync({
+      if (iftarAt > minAt) {
+        special.push({
           content: {
             title: 'Hayırlı İftarlar 🤲',
             body: 'Allah tuttuğunuz oruçları ve ettiğiniz duaları kabul etsin.',
@@ -380,12 +477,11 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
           },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: iftarAt, channelId: SILENT_CHANNEL_ID },
         });
-        count++;
       }
     }
-    const dayDate = new Date(`${d.date}T09:00:00`);
-    if (dayDate.getDay() === 5 && dayDate.getTime() > now) {
-      await Notifications.scheduleNotificationAsync({
+    const dayDate = toDate(d.date, '09:00');
+    if (dayDate.getDay() === 5 && dayDate.getTime() > minAt) {
+      special.push({
         content: {
           title: 'Hayırlı Cumalar 🕌',
           body: 'Cumanız mübarek olsun. Salavat ve dualarla bereketli bir gün dileriz.',
@@ -394,7 +490,6 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
         },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dayDate.getTime(), channelId: SILENT_CHANNEL_ID },
       });
-      count++;
     }
   }
 
@@ -402,16 +497,15 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
   try {
     const events = await getUpcomingEvents(days[0]?.hijri.year);
     for (const ev of events) {
-      if (count >= MAX_PENDING) break;
-      const evAt = new Date(`${ev.date}T09:30:00`).getTime();
-      if (evAt > now && evAt < horizon) {
+      const evAt = toDate(ev.date, '09:30').getTime();
+      if (evAt > minAt && evAt < horizon) {
         const msg =
           ev.kind === 'kandil'
             ? `Hayırlı Kandiller · ${ev.name} 🕌 Bu mübarek gecede dualarınız kabul olsun.`
             : ev.kind === 'bayram'
               ? `Hayırlı Bayramlar · ${ev.name} 🌙 Sevdiklerinizle huzurlu bir bayram dileriz.`
               : `${ev.name} Mübarek Olsun 🤍 Hayırlara vesile olsun.`;
-        await Notifications.scheduleNotificationAsync({
+        special.push({
           content: {
             title: ev.name,
             body: msg,
@@ -420,13 +514,19 @@ export async function scheduleAll(days: DayTimes[], settings: Settings): Promise
           },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: evAt, channelId: SILENT_CHANNEL_ID },
         });
-        count++;
       }
     }
   } catch {
     // çevrimdışı
   }
 
+  // Özel günler "kabul" mesajlarından önce; kotaya sığmayanlar sonraki yenilemede kurulur
+  for (const req of [...special, ...later]) {
+    if (count >= MAX_PENDING) break;
+    if (await safeSchedule(req)) count++;
+  }
+
+  lastSchedule = { at: Date.now(), exact, tz: new Date().getTimezoneOffset() };
   return count;
 }
 

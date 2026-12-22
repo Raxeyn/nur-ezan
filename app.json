@@ -78,7 +78,7 @@
         {
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#F5C26B",
-          "defaultChannel": "ezan-istanbul-v2",
+          "defaultChannel": "ezan-istanbul-v3",
           "sounds": [
             "./assets/audio/ezan/istanbul.mp3",
             "./assets/audio/ezan/mekke.mp3",

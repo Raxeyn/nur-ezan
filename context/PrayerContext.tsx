@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import { useSettings } from './SettingsContext';
 import { DEFAULT_LOCATION, getCurrentLocation, type UserLocation } from '@/services/locationService';
-import { scheduleAll, updateStickyPrayerBar } from '@/services/notificationService';
+import { needsReschedule, scheduleAll, updateStickyPrayerBar } from '@/services/notificationService';
 import { cacheNeedsRefresh, fetchAndCache30Days, getTodayTimes, loadCache, type DayTimes, type PrayerCache } from '@/services/prayerTimeService';
 import { syncWidgetData } from '@/services/widgetService';
 
@@ -25,6 +25,8 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [dayKey, setDayKey] = useState(() => new Date().toDateString());
+  /** Ön plana dönüşte bildirimlerin yeniden kurulmasını tetikler (izin / saat dilimi değişimi, eski kurulum). */
+  const [scheduleTick, setScheduleTick] = useState(0);
   const busy = useRef(false);
 
   const refresh = useCallback(
@@ -67,6 +69,9 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       if (s === 'active') {
         const k = new Date().toDateString();
         setDayKey((prev) => (prev === k ? prev : k));
+        void needsReschedule()
+          .then((yes) => yes && setScheduleTick((n) => n + 1))
+          .catch(() => {});
       }
     });
     return () => sub.remove();
@@ -93,7 +98,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       void updateStickyPrayerBar(cache.days, settings, cache.location.label).catch(() => {});
     }, 800);
     return () => clearTimeout(t);
-  }, [ready, cache, dayKey, settings.adhanEnabled, settings.adhanSound, settings.preAlertSound, settings.prayerNotifs, settings.appName, settings.stickyBarEnabled, settings.stickyBarStyle, settings.stickyShowHijri, settings.showHadithInNotifications, settings.accent, settings.appTheme]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, cache, dayKey, scheduleTick, settings.adhanEnabled, settings.adhanSound, settings.preAlertSound, settings.prayerNotifs, settings.appName, settings.stickyBarEnabled, settings.stickyBarStyle, settings.stickyShowHijri, settings.showHadithInNotifications, settings.accent, settings.appTheme]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Widget verisi: görünüm ayarları (Widget Düzenleme) değişince ana ekrandaki widget anında yenilenir.
   const widgetSig = `${settings.appName}|${settings.accent}|${JSON.stringify(settings.widget)}`;

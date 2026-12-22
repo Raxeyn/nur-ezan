@@ -19,7 +19,7 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
     description: 'Saba makamı, klasik Türk ezanı (gerçek müezzin kaydı)',
     mp3Path: 'assets/audio/ezan/istanbul.mp3',
     file: 'istanbul.mp3',
-    channelId: 'ezan-istanbul-v2',
+    channelId: 'ezan-istanbul-v3',
     source: require('../assets/audio/ezan/istanbul.mp3') as AudioSource,
   },
   {
@@ -28,7 +28,7 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
     description: 'Mescid-i Haram üslubu (gerçek müezzin kaydı)',
     mp3Path: 'assets/audio/ezan/mekke.mp3',
     file: 'mekke.mp3',
-    channelId: 'ezan-mekke-v2',
+    channelId: 'ezan-mekke-v3',
     source: require('../assets/audio/ezan/mekke.mp3') as AudioSource,
   },
   {
@@ -37,7 +37,7 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
     description: 'Mescid-i Nebevî üslubu (gerçek müezzin kaydı)',
     mp3Path: 'assets/audio/ezan/medine.mp3',
     file: 'medine.mp3',
-    channelId: 'ezan-medine-v2',
+    channelId: 'ezan-medine-v3',
     source: require('../assets/audio/ezan/medine.mp3') as AudioSource,
   },
   {
@@ -46,7 +46,7 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
     description: 'Fecr / Sabah namazına özel “Essalâtü hayrun mine’n-nevm”',
     mp3Path: 'assets/audio/ezan/sabah.mp3',
     file: 'sabah.mp3',
-    channelId: 'ezan-sabah-v2',
+    channelId: 'ezan-sabah-v3',
     source: require('../assets/audio/ezan/sabah.mp3') as AudioSource,
   },
   {
@@ -55,7 +55,7 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
     description: 'Mescid-i Aksâ üslubu (gerçek müezzin kaydı)',
     mp3Path: 'assets/audio/ezan/kudus.mp3',
     file: 'kudus.mp3',
-    channelId: 'ezan-kudus-v2',
+    channelId: 'ezan-kudus-v3',
     source: require('../assets/audio/ezan/kudus.mp3') as AudioSource,
   },
   {
@@ -64,10 +64,19 @@ export const ADHAN_SOUNDS: AdhanSound[] = [
     description: 'Klasik Mısır makamı (gerçek müezzin kaydı)',
     mp3Path: 'assets/audio/ezan/misir.mp3',
     file: 'misir.mp3',
-    channelId: 'ezan-misir-v2',
+    channelId: 'ezan-misir-v3',
     source: require('../assets/audio/ezan/misir.mp3') as AudioSource,
   },
 ];
+
+/**
+ * Eski ezan kanalları (v2: bildirim ses akışında çalıyordu; telefon titreşimdeyken / bildirim sesi kısıkken
+ * ezan duyulmuyordu). v3 kanalları alarm ses akışını kullanır. Eskiler ensureChannels'ta silinir.
+ */
+export const LEGACY_ADHAN_CHANNEL_IDS: string[] = ADHAN_SOUNDS.flatMap((s) => {
+  const old = s.channelId.replace(/-v3$/, '-v2');
+  return [old, `${old}-nv`];
+});
 
 /**
  * "Ezana 5 Dk Kala" uyarısı: sentetik/yapay ses kullanılmaz; sistemin varsayılan bildirim sesi çalar.

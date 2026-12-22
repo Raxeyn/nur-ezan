@@ -15,7 +15,7 @@ import { SettingsProvider, useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { playAdhan } from '@/services/audioService';
 import { registerBackgroundRefresh } from '@/services/backgroundTask';
-import { ensureChannels, requestNotificationPermission, type NurNotificationData } from '@/services/notificationService';
+import { ensureChannels, promptExactAlarmIfNeeded, requestNotificationPermission, type NurNotificationData } from '@/services/notificationService';
 import { applyOtaUpdate, checkForApkUpdate, type ApkRelease } from '@/services/updateService';
 
 // Ön planda gelen bildirim: özel (kullanıcı MP3'ü) ezan seçiliyse sistem sesi yerine uygulama içinden çalınır.
@@ -35,8 +35,10 @@ function Bootstrap() {
   settingsRef.current = settings;
 
   useEffect(() => {
-    void ensureChannels();
-    void requestNotificationPermission();
+    void ensureChannels().catch(() => {});
+    void requestNotificationPermission()
+      .then((granted) => (granted ? promptExactAlarmIfNeeded() : undefined))
+      .catch(() => {});
     void registerBackgroundRefresh();
     const sub = Notifications.addNotificationReceivedListener((n) => {
       const data = n.request.content.data as Partial<NurNotificationData>;

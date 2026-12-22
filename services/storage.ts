@@ -7,6 +7,7 @@ export const KEYS = {
   events: 'nur.events.v1',
   widget: 'nur.widget',
   lastApkCheck: 'nur.update.lastApkCheck',
+  lastExactAlarmPrompt: 'nur.notif.lastExactAlarmPrompt',
 } as const;
 
 export async function readJSON<T>(key: string): Promise<T | null> {
