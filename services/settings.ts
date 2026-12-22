@@ -1,19 +1,22 @@
 import { PRAYER_ORDER, type PrayerKey } from '@/constants/prayers';
-import { ADHAN_SOUNDS, ALERT_SOUNDS, type AdhanSoundId, type AlertSoundId } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, type AdhanSoundId, type AlertSoundId, type UnifiedSoundId } from '@/constants/sounds';
 import { ACCENTS, FONT_SCALES, THEME_OPTIONS, type AccentId, type AppThemeId, type FontScaleId } from '@/constants/theme';
 import type { Hoca } from '@/data/namaz';
 import type { UserLocation } from './locationService';
 
 /** ezan = seçili ezan MP3'ü · sessiz = ses yok (titreşim ayarına uyar) · gorsel = ses ve titreşim yok, sadece bildirim */
-export type NotifMode = 'ezan' | 'sessiz' | 'gorsel';
+export type NotifMode = 'ezan' | 'bildirim' | 'sessiz' | 'gorsel';
 export type BundledSoundId = Exclude<AdhanSoundId, 'custom'>;
+export type PrayerSoundId = UnifiedSoundId;
 
 /** Tek bir vaktin bildirim ayarı */
 export interface PrayerNotif {
   enabled: boolean;
   mode: NotifMode;
   /** 'varsayilan' = "Ezan Sesi" bölümündeki genel seçim */
-  sound: BundledSoundId | 'varsayilan';
+  sound: PrayerSoundId | 'varsayilan';
+  /** @deprecated Eski sürüm ayarlarını taşımak için tutulur; ortak ses alanı kullanılır. */
+  notificationSound?: AlertSoundId | 'varsayilan';
   /** Tam vaktinde bildirim / ezan */
   atTime: boolean;
   /** Vakitten 5 dk önce uyarı */
@@ -62,7 +65,7 @@ export interface Settings {
   stickyShowHijri: boolean;
   /** İlk açılış / hoş geldiniz ekranı tamamlandı mı */
   onboardingDone: boolean;
-  adhanSound: AdhanSoundId;
+  adhanSound: UnifiedSoundId;
   /** Vakitten 5 dk önce ön uyarı sesi ('sistem' veya uyarı sesi) */
   preAlertSound: AlertSoundId;
   customSound?: { uri: string; name: string };
@@ -85,6 +88,7 @@ export const DEFAULT_PRAYER_NOTIF: PrayerNotif = {
   enabled: true,
   mode: 'ezan',
   sound: 'varsayilan',
+  notificationSound: 'varsayilan',
   atTime: true,
   preAlert: false,
   vibrate: true,
@@ -141,8 +145,8 @@ function normalizePrayerNotif(raw: Partial<PrayerNotif> | undefined, base: Praye
   const r = raw && typeof raw === 'object' ? raw : {};
   const out: PrayerNotif = {
     enabled: typeof r.enabled === 'boolean' ? r.enabled : base.enabled,
-    mode: r.mode === 'ezan' || r.mode === 'sessiz' || r.mode === 'gorsel' ? r.mode : base.mode,
-    sound: r.sound === 'varsayilan' || ADHAN_SOUNDS.some((s) => s.id === r.sound) ? (r.sound as PrayerNotif['sound']) : base.sound,
+    mode: r.mode === 'sessiz' || r.mode === 'gorsel' ? r.mode : 'ezan',
+    sound: r.sound === 'varsayilan' || r.sound === 'custom' || ADHAN_SOUNDS.some((s) => s.id === r.sound) || r.sound === 'sistem' || ALERT_SOUNDS.some((a) => a.id === r.sound) ? (r.sound as PrayerNotif['sound']) : (r.mode === 'bildirim' && r.notificationSound && r.notificationSound !== 'varsayilan' ? r.notificationSound : base.sound),
     atTime: typeof r.atTime === 'boolean' ? r.atTime : base.atTime,
     preAlert: typeof r.preAlert === 'boolean' ? r.preAlert : base.preAlert,
     vibrate: typeof r.vibrate === 'boolean' ? r.vibrate : base.vibrate,
@@ -204,7 +208,7 @@ export function normalizeSettings(saved?: unknown): Settings {
   if (!THEME_OPTIONS.some((t) => t.id === merged.appTheme)) merged.appTheme = DEFAULT_SETTINGS.appTheme;
   if (merged.accent !== 'otomatik' && !(merged.accent in ACCENTS)) merged.accent = DEFAULT_SETTINGS.accent;
   if (!FONT_SCALES.some((f) => f.id === merged.fontScale)) merged.fontScale = DEFAULT_SETTINGS.fontScale;
-  if (merged.adhanSound !== 'custom' && !ADHAN_SOUNDS.some((a) => a.id === merged.adhanSound)) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
+  if (merged.adhanSound !== 'custom' && merged.adhanSound !== 'sistem' && !ADHAN_SOUNDS.some((a) => a.id === merged.adhanSound) && !ALERT_SOUNDS.some((a) => a.id === merged.adhanSound)) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (merged.preAlertSound !== 'sistem' && !ALERT_SOUNDS.some((a) => a.id === merged.preAlertSound)) merged.preAlertSound = DEFAULT_SETTINGS.preAlertSound;
   if (merged.adhanSound === 'custom' && !merged.customSound?.uri) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (!Array.isArray(merged.microGoalDone)) merged.microGoalDone = [];
