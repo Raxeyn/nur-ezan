@@ -3,6 +3,7 @@ import { Platform, useWindowDimensions, View, type ColorValue } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { MiniPlayer } from '@/components/MiniPlayer';
+import { opaque } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 const TAB_HEIGHT = 64;
@@ -44,7 +45,7 @@ export default function TabsLayout() {
             borderTopWidth: 0,
             borderWidth: 1,
             borderColor: theme.glassBorder,
-            backgroundColor: theme.surface,
+            backgroundColor: opaque(theme.surface),
             elevation: 0,
           },
         }}

@@ -201,3 +201,9 @@ export function applyAccent(palette: Palette, accent: AccentId | undefined): Pal
   const tone = ACCENTS[accent][palette.mode];
   return { ...palette, accent: tone.accent, accentSoft: tone.soft };
 }
+
+/** Yarı saydam rengin opak hâli: yüzen çubuğun altından yazı sızmasın. */
+export function opaque(color: string): string {
+  const m = color.match(/^rgba\((\d+),\s*(\d+),\s*(\d+)/);
+  return m ? `rgb(${m[1]},${m[2]},${m[3]})` : color.slice(0, 7);
+}

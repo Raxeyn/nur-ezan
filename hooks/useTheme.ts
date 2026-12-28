@@ -6,7 +6,8 @@ import { useSettings } from '@/context/SettingsContext';
 import { getCurrentAndNext } from '@/services/prayerTimeService';
 import { useNow } from './useNow';
 
-const PERIOD_FOR: Record<PrayerKey, ThemePeriod> = {
+/** Vakit → günün ışığı */
+export const PERIOD_FOR: Record<PrayerKey, ThemePeriod> = {
   imsak: 'imsak',
   gunes: 'ogle',
   ogle: 'ogle',

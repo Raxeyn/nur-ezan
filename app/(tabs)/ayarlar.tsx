@@ -12,6 +12,7 @@ import { SettingRow } from '@/components/SettingRow';
 import { Txt } from '@/components/Txt';
 import { UpdateModal } from '@/components/UpdateModal';
 import { ADHAN_SOUNDS, ALERT_SOUNDS } from '@/constants/sounds';
+import { HOME_VIEWS } from '@/constants/homeViews';
 import { THEME_OPTIONS } from '@/constants/theme';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
@@ -101,6 +102,12 @@ export default function AyarlarScreen() {
         />
         <SettingRow icon="leaf-outline" title="Hafif Mod" subtitle="Animasyonları kapatır; eski telefonlarda akıcılık ve pil kazandırır." value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />
         <SettingRow icon="phone-portrait-outline" title="Titreşim" subtitle="Rehber, zikirmatik ve butonlarda dokunsal geri bildirim" value={settings.haptics} onValueChange={(v) => update({ haptics: v })} />
+        <SettingRow
+          icon="grid-outline"
+          title="Ana ekran görünümü"
+          subtitle={`${HOME_VIEWS.find((v) => v.id === settings.homeView)?.label} · ${HOME_VIEWS.length} görünüm`}
+          onPress={() => router.push('/ana-ekran-gorunumu')}
+        />
         <SettingRow
           icon="color-palette-outline"
           title="Tema ve Renkler"

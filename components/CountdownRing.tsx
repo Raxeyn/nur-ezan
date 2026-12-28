@@ -1,16 +1,21 @@
 import { memo, useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Stop } from 'react-native-svg';
 import { PRAYER_LABELS } from '@/constants/prayers';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import type { PrayerMoment } from '@/services/prayerTimeService';
 import { Txt } from './Txt';
 
-const SIZE = 208;
-const STROKE = 9;
-const R = (SIZE - STROKE) / 2 - 3;
+const SIZE = 250;
+const STROKE = 12;
+const R = SIZE / 2 - 24;
+const TICKS = Array.from({ length: 60 }, (_, i) => {
+  const a = (i * Math.PI) / 30;
+  const [r1, r2] = [SIZE / 2 - 2, SIZE / 2 - (i % 5 === 0 ? 11 : 7)];
+  return { x1: SIZE / 2 + r1 * Math.cos(a), y1: SIZE / 2 + r1 * Math.sin(a), x2: SIZE / 2 + r2 * Math.cos(a), y2: SIZE / 2 + r2 * Math.sin(a), at: i / 60 };
+});
 const C = 2 * Math.PI * R;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -25,9 +30,9 @@ function fmt(ms: number) {
  * Bir önceki vakitten sonrakine ilerleyen dairesel geri sayım.
  * Sadece bu bileşen saniyede bir yeniden çizilir; Hafif Modda 15 sn'de bir ve animasyonsuz.
  */
-export const CountdownRing = memo(function CountdownRing({ current, next, lite, onTick }: { current?: PrayerMoment; next?: PrayerMoment; lite: boolean; onTick?: () => void }) {
+export const CountdownRing = memo(function CountdownRing({ current, next, lite, preview, onTick }: { current?: PrayerMoment; next?: PrayerMoment; lite: boolean; preview?: boolean; onTick?: () => void }) {
   const theme = useTheme();
-  const now = useNow(lite ? 15000 : 1000);
+  const now = useNow(preview ? 60000 : lite ? 15000 : 1000);
   const remaining = next ? next.at.getTime() - now.getTime() : 0;
   const expired = !!next && remaining <= 0;
   useEffect(() => {
@@ -61,8 +66,18 @@ export const CountdownRing = memo(function CountdownRing({ current, next, lite, 
       accessibilityLabel={`${name} vaktine ${Math.floor(remaining / 3600000)} saat ${Math.floor((remaining % 3600000) / 60000)} dakika kaldı, saat ${hhmm}`}
     >
       <Svg width={SIZE} height={SIZE} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Defs>
+          <LinearGradient id="halka" x1="1" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={theme.accentSoft} />
+            <Stop offset="1" stopColor={theme.accent} />
+          </LinearGradient>
+        </Defs>
+        {/* Altmış çizgi: geçen kısım vurgulu */}
+        {TICKS.map(({ at, ...line }) => (
+          <Line key={at} {...line} stroke={at <= progress ? theme.accent : theme.textMuted} strokeOpacity={at <= progress ? 0.9 : 0.28} strokeWidth={1.6} strokeLinecap="round" />
+        ))}
         <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={theme.accent} strokeOpacity={0.13} strokeWidth={STROKE} fill="none" />
-        <AnimatedCircle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={theme.accent} strokeWidth={STROKE} strokeLinecap="round" fill="none" strokeDasharray={`${C} ${C}`} animatedProps={ring} />
+        <AnimatedCircle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke="url(#halka)" strokeWidth={STROKE} strokeLinecap="round" fill="none" strokeDasharray={`${C} ${C}`} animatedProps={ring} />
       </Svg>
       <Txt variant="muted">Sıradaki vakit</Txt>
       <Txt style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', color: theme.accent }}>

@@ -1,3 +1,4 @@
+import { DEFAULT_HOME_VIEW, HOME_VIEWS, type HomeViewId } from '@/constants/homeViews';
 import { PRAYER_ORDER, type PrayerKey } from '@/constants/prayers';
 import { ADHAN_SOUNDS, ALERT_SOUNDS, type AdhanSoundId, type AlertSoundId, type UnifiedSoundId } from '@/constants/sounds';
 import { ACCENTS, FONT_SCALES, THEME_OPTIONS, type AccentId, type AppThemeId, type FontScaleId } from '@/constants/theme';
@@ -65,6 +66,8 @@ export const LOCK_POSITION = { min: 10, max: 85, step: 5 };
 export interface Settings {
   appName: string;
   appTheme: AppThemeId;
+  /** Ana ekranın üst bölümünün görünümü */
+  homeView: HomeViewId;
   /** Vurgu rengi ('otomatik' = tema/vakit rengi) */
   accent: AccentId;
   /** Uygulama genelinde yazı boyutu ölçeği */
@@ -147,6 +150,7 @@ export const DEFAULT_WIDGET: WidgetSettings = {
 export const DEFAULT_SETTINGS: Settings = {
   appName: 'NÛR',
   appTheme: 'nur',
+  homeView: DEFAULT_HOME_VIEW,
   accent: 'otomatik',
   fontScale: 'normal',
   liteMode: false,
@@ -248,6 +252,7 @@ export function normalizeSettings(saved?: unknown): Settings {
   merged.appName = name || DEFAULT_SETTINGS.appName;
   merged.userName = typeof merged.userName === 'string' ? merged.userName.trim().slice(0, 24) : '';
   if (merged.hoca !== 'erkek' && merged.hoca !== 'kadin') merged.hoca = DEFAULT_SETTINGS.hoca;
+  if (!HOME_VIEWS.some((v) => v.id === merged.homeView)) merged.homeView = DEFAULT_HOME_VIEW;
   if (!THEME_OPTIONS.some((t) => t.id === merged.appTheme)) merged.appTheme = DEFAULT_SETTINGS.appTheme;
   if (merged.accent !== 'otomatik' && !(merged.accent in ACCENTS)) merged.accent = DEFAULT_SETTINGS.accent;
   if (!FONT_SCALES.some((f) => f.id === merged.fontScale)) merged.fontScale = DEFAULT_SETTINGS.fontScale;

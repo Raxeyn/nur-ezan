@@ -1,12 +1,11 @@
 import { Icon } from '@/components/Icon';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
-import { CountdownRing } from '@/components/CountdownRing';
 import { GlassCard } from '@/components/GlassCard';
-import { PrayerTimesCard } from '@/components/home/PrayerTimesCard';
+import { HomeHero } from '@/components/home/HomeHero';
 import { ProgressGrid } from '@/components/home/ProgressGrid';
 import { QuickActions } from '@/components/home/QuickActions';
 import { SpiritualCard } from '@/components/home/SpiritualCard';
@@ -33,6 +32,7 @@ export default function HomeScreen() {
   const theme = useTheme();
   const h = useHaptics();
   const lite = settings.liteMode;
+  const { width } = useWindowDimensions();
   const minute = useNow(30000);
   const [tick, setTick] = useState(0);
   const onTick = useCallback(() => setTick((t) => t + 1), []);
@@ -61,10 +61,10 @@ export default function HomeScreen() {
   const Enter = (i: number) => (lite ? undefined : FadeInDown.delay(80 * i).duration(450));
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh({ force: true, relocate: true })} tintColor={theme.accent} />}>
+    <Screen tabFade refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh({ force: true, relocate: true })} tintColor={theme.accent} />}>
       {/* Karşılama ve marka */}
       <View className="mb-5">
-        <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center">
           <Txt numberOfLines={1} style={{ flexShrink: 1, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: 2, color: theme.accent }}>
             {settings.appName}
           </Txt>
@@ -77,6 +77,16 @@ export default function HomeScreen() {
               </Txt>
             </View>
           ) : null}
+          <Pressable
+            onPress={() => router.push('/ana-ekran-gorunumu')}
+            hitSlop={8}
+            className="ml-auto items-center justify-center active:opacity-70"
+            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
+            accessibilityRole="button"
+            accessibilityLabel="Ana ekran görünümünü değiştir"
+          >
+            <Icon name="grid-outline" size={18} color={theme.accent} />
+          </Pressable>
         </View>
         {settings.greetingEnabled ? (
           <>
@@ -95,8 +105,8 @@ export default function HomeScreen() {
               {location.label}
             </Txt>
           </Pressable>
-          <Txt variant="small">{DATE_FMT.format(minute)}</Txt>
-          {today ? (
+          {settings.homeView === 'takvim' ? null : <Txt variant="small">{DATE_FMT.format(minute)}</Txt>}
+          {today && settings.homeView !== 'takvim' ? (
             <Txt variant="small" style={{ color: theme.accent }}>
               {today.hijri.day} {today.hijri.monthName} {today.hijri.year}
             </Txt>
@@ -136,17 +146,12 @@ export default function HomeScreen() {
         </GlassCard>
       ) : null}
 
-      {/* Geri sayım */}
-      <Animated.View entering={Enter(0)} style={{ marginVertical: 8, alignItems: 'center' }}>
-        <CountdownRing current={current} next={next} lite={lite} onTick={onTick} />
+      {/* Seçili görünüm: geri sayım ve günün vakitleri */}
+      <Animated.View entering={Enter(0)} style={{ marginTop: 4 }}>
+        <HomeHero view={settings.homeView} width={width - 36} today={today} current={current} next={next} lite={lite} onTick={onTick} />
       </Animated.View>
 
-      {/* Günlük vakitler */}
-      <Animated.View entering={Enter(1)} style={{ marginTop: 16 }}>
-        <PrayerTimesCard today={today} current={current} next={next} />
-      </Animated.View>
-
-      <Animated.View entering={Enter(2)} style={{ marginTop: 12 }}>
+      <Animated.View entering={Enter(2)} style={{ marginTop: 16 }}>
         <QuickActions hijri={today?.hijri} />
       </Animated.View>
 
