@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Pressable, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Section } from '@/components/Section';
@@ -142,10 +142,19 @@ export default function WidgetAyarScreen() {
       ) : null}
 
       {Platform.OS === 'android' ? (
-        <Section title="Kilit ekranına ekle" hint="Diğer telefonlarda kilit ekranı widget'ı, telefonun sürümü destekliyorsa kilit ekranı ayarlarında görünür.">
-          <Txt variant="muted">
-            Samsung: Good Lock uygulamasında LockStar'ı aç → kilit ekranını düzenle → boş bir yere dokun → Widget ekle → NÛR → Kilit Ekranı Vakti.
+        <Section title="Kilit ekranına ekle">
+          <Txt className="font-semibold">Samsung: LockStar</Txt>
+          <Txt variant="muted" className="mt-1">
+            Good Lock → LockStar → kilit ekranını düzenle → boş yere dokun → Widget ekle → NÛR → Kilit Ekranı Vakti.
           </Txt>
+          <Txt variant="small" className="mt-2">
+            Düzenleyicide görünüp kilit ekranında kayboluyorsa bu, Samsung’un bildiği bir LockStar hatasıdır. Düzenleyip yeniden kaydetmek geçici olarak geri getirir.
+          </Txt>
+          <Txt className="mt-5 font-semibold">Diğer yol: Widgets Anywhere</Txt>
+          <Txt variant="muted" className="mt-1">
+            NÛR widget’ını kilit ekranının üstünde gösteren ayrı, açık kaynak bir uygulama. Erişilebilirlik izni ister; bu geniş bir izindir, yalnızca kendi GitHub sayfasından indir.
+          </Txt>
+          <Button className="mt-3" variant="ghost" icon="download-outline" label="GitHub sayfasını aç" onPress={() => void Linking.openURL('https://github.com/zacharee/LockscreenWidgets/releases').catch(() => {})} />
         </Section>
       ) : null}
 

@@ -12,6 +12,7 @@ import org.json.JSONObject;
 /**
  * Kilit ekranı widget'ı: duvar kâğıdının üstünde okunan saydam görünüm. Samsung'da Good Lock → LockStar ile,
  * Android'in kilit ekranı widget'larını destekleyen cihazlarda doğrudan eklenir; ana ekranda da kullanılabilir.
+ * LockStar bazı sürümlerde widget'ı kaybettiği için vakit geçişlerine ek olarak 30 dakikada bir yeniden gönderilir.
  */
 public class NurLockWidget extends AppWidgetProvider {
   private static final int WHITE = 0xFFFFFFFF;
