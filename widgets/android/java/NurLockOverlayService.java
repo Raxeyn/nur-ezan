@@ -21,8 +21,6 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.FrameLayout;
 import org.json.JSONObject;
-import java.util.Locale;
-import java.util.regex.Pattern;
 
 /**
  * Sıradaki vakti telefonun gerçek kilit ekranında gösterir (marka ayrımı yok, Android 7+).
@@ -39,16 +37,27 @@ public class NurLockOverlayService extends AccessibilityService {
   static final String ACTION_PREVIEW = "__PACKAGE__.NUR_LOCK_PREVIEW";
   private static final String TAG = "NurKilit";
   private static final long PREVIEW_MS = 5000;
-  /** Kilit ekranının üstünde açılan tam ekran uygulamalar: arama, kamera, alarm */
-  private static final Pattern COVERING = Pattern.compile("incall|dialer|telecom|camera|deskclock|alarm|whatsapp|\\.phone$");
+  /** Kilit açılınca sistemin haberi animasyondan sonra gelir; çubuk görünürken bu aralıkla bakılır */
+  private static final long WATCH_MS = 100;
+  private static final long RECHECK_MS = 900;
 
   private final Handler handler = new Handler(Looper.getMainLooper());
   private View overlay;
   private long previewUntil;
+  private long shownFor;
+  private long screenOnAt;
   private boolean covered;
   private boolean registered;
 
   private final Runnable refresh = this::refresh;
+  private final Runnable watch = new Runnable() {
+    @Override
+    public void run() {
+      if (overlay == null || System.currentTimeMillis() < previewUntil) return;
+      if (onLockScreen()) handler.postDelayed(this, WATCH_MS);
+      else hide();
+    }
+  };
 
   private final BroadcastReceiver receiver = new BroadcastReceiver() {
     @Override
@@ -56,6 +65,7 @@ public class NurLockOverlayService extends AccessibilityService {
       String action = intent.getAction();
       if (Intent.ACTION_SCREEN_ON.equals(action)) {
         covered = false;
+        screenOnAt = System.currentTimeMillis();
         refresh();
         // Bazı telefonlar kilidi ekran açıldıktan biraz sonra bildirir
         handler.postDelayed(refresh, 400);
@@ -91,12 +101,29 @@ public class NurLockOverlayService extends AccessibilityService {
 
   @Override
   public void onAccessibilityEvent(AccessibilityEvent event) {
-    // Yalnızca "hangi uygulamanın penceresi açıldı" bilgisi: arama / kamera / alarm gelince katman çekilir
-    if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || event.getPackageName() == null) return;
-    boolean now = COVERING.matcher(event.getPackageName().toString().toLowerCase(Locale.ROOT)).find();
-    if (now == covered && (overlay != null) != now) return;
-    covered = now;
-    refresh();
+    // Yalnızca "hangi uygulamanın penceresi açıldı" bilgisi: kilit ekranı önde değilse çubuk çekilir
+    if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+    KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+    if (km == null || !km.isKeyguardLocked()) {
+      covered = false;
+      if (System.currentTimeMillis() >= previewUntil) hide();
+      return;
+    }
+    switch (NurLockRules.decide(getPackageName(), event.getPackageName(), event.getClassName(), System.currentTimeMillis() - screenOnAt)) {
+      case NurLockRules.SHOW:
+        covered = false;
+        refresh();
+        break;
+      case NurLockRules.HIDE:
+        covered = true;
+        hide();
+        break;
+      case NurLockRules.HIDE_AND_RECHECK:
+        hide();
+        handler.postDelayed(refresh, RECHECK_MS);
+        break;
+      default:
+    }
   }
 
   @Override
@@ -145,7 +172,10 @@ public class NurLockOverlayService extends AccessibilityService {
       hide();
       return;
     }
-    show(data, cfg);
+    if (overlay == null || shownFor != next.at) show(data, cfg);
+    shownFor = next.at;
+    handler.removeCallbacks(watch);
+    handler.post(watch);
     // Ekran açık kaldıysa vakit girince sıradakine geç; önizleme süresi dolunca kaldır
     long wait = next.at - now + 500;
     handler.postDelayed(refresh, preview ? Math.min(wait, previewUntil - now + 50) : wait);
@@ -185,6 +215,7 @@ public class NurLockOverlayService extends AccessibilityService {
 
   private void hide() {
     handler.removeCallbacks(refresh);
+    handler.removeCallbacks(watch);
     View old = overlay;
     overlay = null;
     if (old == null) return;

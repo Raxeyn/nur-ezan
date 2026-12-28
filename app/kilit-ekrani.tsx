@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { Alert, AppState, Platform, Text, View } from 'react-native';
+import { Alert, AppState, Dimensions, Platform, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
 import { Icon } from '@/components/Icon';
@@ -17,7 +17,12 @@ import { isLockServiceEnabled, refreshLockOverlay } from '@/modules/nur-widget';
 import { getBrandTip, openAccessibilitySettings, openAppDetails, openBatteryOptimization } from '@/services/batteryService';
 import { LOCK_POSITION, type LockScreenSettings } from '@/services/settings';
 
-const PREVIEW_HEIGHT = 430;
+const PREVIEW_HEIGHT = 460;
+/** Çoğu telefonda saat, tarih ve hava bu yüzdenin üstünde kalır */
+const CLOCK_BOTTOM = 42;
+const BELOW_CLOCK = 45;
+
+const pad = (n: number) => String(n).padStart(2, '0');
 
 function Step({ n, title, text }: { n: number; title: string; text: string }) {
   const theme = useTheme();
@@ -44,6 +49,9 @@ export default function KilitEkraniScreen() {
   const set = (patch: Partial<LockScreenSettings>) => update({ lockScreen: { ...lock, ...patch } });
   const [granted, setGranted] = useState(isLockServiceEnabled);
   const tip = getBrandTip();
+  // Kilit ekranı katmanı tüm ekrana göre yerleşir (pencere değil)
+  const screen = Dimensions.get('screen');
+  const scale = PREVIEW_HEIGHT / screen.height;
 
   // Telefon ayarından dönünce izin durumunu yeniden oku
   useEffect(() => {
@@ -96,14 +104,28 @@ export default function KilitEkraniScreen() {
       ) : null}
 
       <Section title="Görünüm">
-        <LinearGradient colors={['#1B2A3A', '#5D6470', '#B9B2B8']} style={{ alignSelf: 'center', width: '78%', height: PREVIEW_HEIGHT, borderRadius: 30, overflow: 'hidden', borderWidth: 1, borderColor: theme.glassBorder }}>
-          <Text style={{ marginTop: 34, marginLeft: 22, fontSize: 48, fontWeight: '300', color: '#FFFFFF' }}>
-            {String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}
-          </Text>
-          <View style={{ position: 'absolute', left: 8, right: 8, top: (PREVIEW_HEIGHT * lock.position) / 100, transform: [{ scale: 0.86 }], transformOrigin: 'top' }}>
-            <LockBar settings={settings} now={now} times={lock.times} />
+        {/* Telefonun gerçek ölçüsünde çizilip küçültülür: çubuk kilit ekranında da aynı yere gelir */}
+        <View style={{ alignSelf: 'center', width: screen.width * scale, height: PREVIEW_HEIGHT, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: theme.glassBorder }}>
+          <LinearGradient colors={['#1B2A3A', '#5D6470', '#B9B2B8']} style={{ width: screen.width, height: screen.height, transform: [{ scale }], transformOrigin: 'top left' }}>
+            <View style={{ position: 'absolute', top: '10%', left: 24 }}>
+              <Text style={{ fontSize: 17, color: '#FFFFFF' }}>Tarih</Text>
+              {[`${pad(now.getHours())}:${pad(now.getMinutes())}`, `${pad(now.getDate())}/${pad(now.getMonth() + 1)}`, '8°'].map((line, i) => (
+                <Text key={i} style={{ fontSize: screen.height * 0.075, lineHeight: screen.height * 0.088, fontWeight: '300', color: '#FFFFFF' }}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+            <View style={{ position: 'absolute', alignSelf: 'center', width: Math.min(screen.width - 24, 420), padding: 4, top: (screen.height * lock.position) / 100 }}>
+              <LockBar settings={settings} now={now} times={lock.times} />
+            </View>
+          </LinearGradient>
+        </View>
+        {lock.position < CLOCK_BOTTOM ? (
+          <View className="mt-4">
+            <Txt variant="muted">Çubuk bu yükseklikte telefonun saatine binebilir.</Txt>
+            <Button className="mt-2" icon="chevron-down" label="Saatin altına al" onPress={() => set({ position: BELOW_CLOCK })} />
           </View>
-        </LinearGradient>
+        ) : null}
         <Txt variant="muted" className="mb-2 mt-5">
           Yukarıdan uzaklık
         </Txt>
