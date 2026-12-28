@@ -1,26 +1,24 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components/Icon';
 import { router } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
-import { Directory, File, Paths } from 'expo-file-system';
 import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
 import { Section } from '@/components/Section';
 import { SettingRow } from '@/components/SettingRow';
 import { Txt } from '@/components/Txt';
 import { UpdateModal } from '@/components/UpdateModal';
-import { ADHAN_SOUNDS, ALERT_SOUNDS, type UnifiedSoundId } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS } from '@/constants/sounds';
 import { THEME_OPTIONS } from '@/constants/theme';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
-import { playUnifiedSound, stopSound } from '@/services/audioService';
 import { getBrandTip, openAutoStart, openBatteryOptimization, openExactAlarmSettings } from '@/services/batteryService';
 import { isExactAlarmGranted, requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
-import { applyOtaUpdate, checkForApkUpdate, checkForOtaUpdate, currentVersion, getGithubRepo, type ApkRelease } from '@/services/updateService';
+import { applyOtaUpdate, checkForApkUpdate, checkForOtaUpdate, currentVersion, type ApkRelease } from '@/services/updateService';
 
 const NAME_SUGGESTIONS = ['Kardeşim', 'Efendim', 'Hocam', 'Canım'];
 
@@ -29,8 +27,6 @@ export default function AyarlarScreen() {
   const { location, refresh, loading } = usePrayer();
   const theme = useTheme();
   const [name, setName] = useState(settings.appName);
-  const [playing, setPlaying] = useState<UnifiedSoundId | null>(null);
-  const [missingSound, setMissingSound] = useState<UnifiedSoundId | null>(null);
   const [checking, setChecking] = useState(false);
   const [release, setRelease] = useState<ApkRelease | null>(null);
   const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
@@ -49,7 +45,6 @@ export default function AyarlarScreen() {
   useEffect(() => () => commitName(), [commitName]);
 
   useEffect(() => setName(settings.appName), [settings.appName]);
-  useEffect(() => () => stopSound(), []);
 
   // Tam zamanlı alarm izni durumu (ayarlardan dönünce yeniden okunur)
   useEffect(() => {
@@ -59,41 +54,6 @@ export default function AyarlarScreen() {
     const sub = AppState.addEventListener('change', (st) => st === 'active' && read());
     return () => sub.remove();
   }, []);
-
-  const preview = async (id: UnifiedSoundId) => {
-    if (playing === id) {
-      stopSound();
-      setPlaying(null);
-      return;
-    }
-    setMissingSound(null);
-    const res = playUnifiedSound(settings, id);
-    const result = await res;
-    if (!result.ok) {
-      setPlaying(null);
-      setMissingSound(id);
-      return;
-    }
-    setPlaying(id);
-  };
-
-  const pickCustomSound = async () => {
-    const res = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true, multiple: false });
-    if (res.canceled || !res.assets?.[0]) return;
-    const asset = res.assets[0];
-    try {
-      const dir = new Directory(Paths.document, 'sounds');
-      if (!dir.exists) dir.create({ intermediates: true });
-      const safeName = asset.name.replace(/[^\w.\-]/g, '_');
-      const dest = new File(dir, safeName);
-      if (dest.exists) dest.delete();
-      new File(asset.uri).copy(dest);
-      update({ customSound: { uri: dest.uri, name: asset.name }, adhanSound: 'custom' });
-    } catch {
-      // kopyalanamazsa önbellekteki dosyayla devam
-      update({ customSound: { uri: asset.uri, name: asset.name }, adhanSound: 'custom' });
-    }
-  };
 
   const checkUpdates = async () => {
     setChecking(true);
@@ -115,14 +75,13 @@ export default function AyarlarScreen() {
     }
   };
 
+  const soundLabel =
+    [...ADHAN_SOUNDS, ...ALERT_SOUNDS].find((x) => x.id === settings.adhanSound)?.label ?? (settings.adhanSound === 'custom' ? (settings.customSound?.name ?? 'Özel MP3') : 'Telefonun bildirim sesi');
   const enabledPrayers = Object.values(settings.prayerNotifs).filter((p) => p.enabled).length;
 
   return (
     <Screen>
-      <Txt variant="title">Ayarlar</Txt>
-      <Txt variant="muted" className="mt-1">
-        NÛR tamamen ücretsizdir. Reklam yok, abonelik yok. 🤍
-      </Txt>
+      <PageHeader title="Ayarlar" subtitle="NÛR ücretsizdir; reklam ve abonelik yok." />
 
       <Section title="Görünüm">
         <Txt variant="small" className="mb-1">
@@ -140,7 +99,7 @@ export default function AyarlarScreen() {
           style={{ color: theme.text, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
           returnKeyType="done"
         />
-        <SettingRow icon="leaf-outline" title="Hafif Mod" subtitle="Animasyonları ve bulanıklığı kapatır; düşük donanımlı telefonlarda akıcılık ve pil tasarrufu sağlar." value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />
+        <SettingRow icon="leaf-outline" title="Hafif Mod" subtitle="Animasyonları kapatır; eski telefonlarda akıcılık ve pil kazandırır." value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />
         <SettingRow icon="phone-portrait-outline" title="Titreşim" subtitle="Rehber, zikirmatik ve butonlarda dokunsal geri bildirim" value={settings.haptics} onValueChange={(v) => update({ haptics: v })} />
         <SettingRow
           icon="color-palette-outline"
@@ -178,7 +137,7 @@ export default function AyarlarScreen() {
         <SettingRow icon="sparkles-outline" title="Özel gün mesajları" subtitle="Cuma, Kandiller, Ramazan, Arefe ve Bayramlarda özel karşılama" value={settings.specialDayMessages} onValueChange={(v) => update({ specialDayMessages: v })} />
       </Section>
 
-      <Section title="Ezan ve Bildirimler">
+      <Section title="Ezan ve bildirimler" dense>
         <SettingRow
           icon="notifications-outline"
           title="Vakit bildirimleri"
@@ -189,6 +148,7 @@ export default function AyarlarScreen() {
             update({ adhanEnabled: v });
           }}
         />
+        <SettingRow icon="music" title="Ezan ve bildirim sesi" subtitle={soundLabel} onPress={() => router.push('/ses-ayar')} />
         {settings.adhanEnabled ? (
           <>
             <SettingRow
@@ -199,7 +159,7 @@ export default function AyarlarScreen() {
             />
             <SettingRow
               icon="pin-outline"
-              title="Bildirim Çubuğu Vakit Kartı"
+              title="Bildirim panelinde vakit kartı"
               subtitle="İzin verildiğinde günün tüm vakitlerini bildirim çubuğunda sabit gösterir"
               value={settings.stickyBarEnabled ?? true}
               onValueChange={async (v) => {
@@ -213,68 +173,17 @@ export default function AyarlarScreen() {
         ) : null}
       </Section>
 
-      <Section title="Widget'lar">
+      <Section title="Widget'lar" dense>
         <SettingRow icon="grid-outline" title="Widget'ı düzenle" subtitle="Camili veya sade görünüm, renk, saydamlık, sayaç · kilit ekranı" onPress={() => router.push('/widget-ayar')} />
       </Section>
 
-      <Section title="Ortak Ses Ayarları" hint="Tek bir ses seçin; seçilen ses hem ezan hem de vakit bildirimlerinde kullanılır.">
-        {ADHAN_SOUNDS.map((s) => (
-          <SettingRow
-            key={s.id}
-            icon={settings.adhanSound === s.id ? 'radio-button-on' : 'radio-button-off'}
-            title={s.label}
-            subtitle={missingSound === s.id ? 'Ses dosyası bekleniyor' : s.description}
-            onPress={() => update({ adhanSound: s.id, preAlertSound: 'sistem' })}
-            right={
-              <Pressable onPress={() => void preview(s.id)} hitSlop={10}>
-                <Ionicons name={playing === s.id ? 'stop-circle' : 'play-circle'} size={30} color={s.source ? theme.accent : theme.textMuted} />
-              </Pressable>
-            }
-          />
-        ))}
-        {ALERT_SOUNDS.map((s) => (
-          <SettingRow
-            key={s.id}
-            icon={settings.adhanSound === s.id ? 'radio-button-on' : 'radio-button-off'}
-            title={s.label}
-            subtitle={missingSound === s.id ? 'Ses dosyası bekleniyor' : 'Hem ezan hem bildirim için ortak ses'}
-            onPress={() => update({ adhanSound: s.id, preAlertSound: s.id })}
-            right={
-              <Pressable onPress={() => void preview(s.id)} hitSlop={10}>
-                <Ionicons name={playing === s.id ? 'stop-circle' : 'play-circle'} size={30} color={theme.accent} />
-              </Pressable>
-            }
-          />
-        ))}
-        <SettingRow
-          icon={settings.adhanSound === 'sistem' ? 'radio-button-on' : 'radio-button-off'}
-          title="Telefonun sistem sesi"
-          subtitle="Cihazın varsayılan bildirim sesi"
-          onPress={() => update({ adhanSound: 'sistem', preAlertSound: 'sistem' })}
-        />
-        {settings.customSound ? (
-          <SettingRow
-            icon={settings.adhanSound === 'custom' ? 'radio-button-on' : 'radio-button-off'}
-            title={settings.customSound.name}
-            subtitle="Özel MP3 · ortak ses olarak kullan"
-            onPress={() => update({ adhanSound: 'custom' })}
-            right={
-              <Pressable onPress={() => void preview('custom')} hitSlop={10}>
-                <Ionicons name={playing === 'custom' ? 'stop-circle' : 'play-circle'} size={30} color={theme.accent} />
-              </Pressable>
-            }
-          />
-        ) : null}
-        <Button className="mt-2" variant="ghost" icon="add" label="Özel MP3 Ekle" onPress={() => void pickCustomSound()} />
-      </Section>
-
       <Section title="Konum">
-        <SettingRow icon="location-outline" title={location.label} subtitle="Vakitler Diyanet metoduyla (AlAdhan, method=13) hesaplanır ve 30 gün çevrimdışı saklanır." />
+        <SettingRow icon="location-outline" title={location.label} subtitle="Vakitler Diyanet yöntemiyle hesaplanır, 30 gün çevrimdışı saklanır." />
         <Button variant="ghost" icon="locate-outline" label={loading ? 'Yenileniyor…' : 'Konumu ve vakitleri yenile'} onPress={() => void refresh({ force: true, relocate: true })} disabled={loading} />
       </Section>
 
       {Platform.OS === 'android' ? (
-        <Section title="Pil ve Arka Plan">
+        <Section title="Pil ve arka plan">
           <Txt variant="small">
             Ezanın vaktinde okunması için {tip.brand} cihazınızda pil kısıtlamasını kapatın: {tip.steps}
           </Txt>
@@ -295,7 +204,6 @@ export default function AyarlarScreen() {
         <View className="flex-row items-center justify-between py-2">
           <Txt variant="small">
             Sürüm {currentVersion()}
-            {getGithubRepo() ? ` · ${getGithubRepo()}` : ''}
           </Txt>
           {checking ? <ActivityIndicator color={theme.accent} /> : null}
         </View>

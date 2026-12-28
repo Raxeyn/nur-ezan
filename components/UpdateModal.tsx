@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './Icon';
 import { useState } from 'react';
 import { Modal, View } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
@@ -31,7 +31,7 @@ export function UpdateModal({ release, onClose }: { release: ApkRelease | null; 
       <View className="flex-1 items-center justify-center px-6" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
         <View className="w-full rounded-3xl p-6" style={{ backgroundColor: theme.gradient[1], borderWidth: 1, borderColor: theme.accent + '66' }}>
           <View className="mb-3 h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: theme.accent + '22' }}>
-            <Ionicons name="cloud-download-outline" size={24} color={theme.accent} />
+            <Icon name="cloud-download-outline" size={24} color={theme.accent} />
           </View>
           <Txt variant="h2">Yeni Sürüm Var – Güncelle</Txt>
           <Txt variant="muted" className="mt-1">

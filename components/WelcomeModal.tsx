@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './Icon';
 import { Image, Modal, ScrollView, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
@@ -51,7 +51,7 @@ export function WelcomeModal({ visible, onDone }: { visible: boolean; onDone: ()
 
           <GlassCard className="mt-6" highlight>
             <View className="flex-row items-center">
-              <Ionicons name="notifications-outline" size={22} color={theme.accent} />
+              <Icon name="notifications-outline" size={22} color={theme.accent} />
               <View className="ml-3 flex-1">
                 <Txt className="font-semibold">Sabit Vakit Çubuğu & Ezan</Txt>
                 <Txt variant="small">
@@ -61,7 +61,7 @@ export function WelcomeModal({ visible, onDone }: { visible: boolean; onDone: ()
             </View>
 
             <View className="mt-4 flex-row items-center">
-              <Ionicons name="book-outline" size={22} color={theme.accent} />
+              <Icon name="book-outline" size={22} color={theme.accent} />
               <View className="ml-3 flex-1">
                 <Txt className="font-semibold">Kur’an, Elif-Bâ & Benimle Kıl</Txt>
                 <Txt variant="small">
@@ -71,7 +71,7 @@ export function WelcomeModal({ visible, onDone }: { visible: boolean; onDone: ()
             </View>
 
             <View className="mt-4 flex-row items-center">
-              <Ionicons name="heart-outline" size={22} color={theme.accent} />
+              <Icon name="heart-outline" size={22} color={theme.accent} />
               <View className="ml-3 flex-1">
                 <Txt className="font-semibold">Ramazan, Kandil & Manevî Mesajlar</Txt>
                 <Txt variant="small">

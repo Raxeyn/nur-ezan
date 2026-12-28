@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Line, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Rect } from 'react-native-svg';
 import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { addZikir } from '@/services/dailyProgress';
 import { KEYS, readJSON, writeJSON } from '@/services/storage';
+import { Chip } from './Chip';
 import { GlassCard } from './GlassCard';
+import { Icon } from './Icon';
 import { Segmented } from './Segmented';
 import { Txt } from './Txt';
 
@@ -39,8 +41,9 @@ interface ZikirState {
   tas?: TasTheme;
 }
 
-const SIZE = 200;
-const R = 82;
+const SIZE = 252;
+const M = SIZE / 2;
+const R = 112;
 const C = 2 * Math.PI * R;
 const BEADS = 33;
 
@@ -69,7 +72,9 @@ export function Zikirmatik() {
   const targetN = s.target === 'sinirsiz' ? 0 : s.target === 'ozel' ? Math.max(1, s.customTarget ?? 100) : Number(s.target);
   const z = ZIKIRLER[s.zikir] ?? ZIKIRLER[0];
   const progress = targetN ? (s.count % targetN || (s.count > 0 ? targetN : 0)) / targetN : 0;
-  const activeBead = s.count % BEADS;
+  // Son çekilen tane (henüz başlanmadıysa -1)
+  const activeBead = s.count === 0 ? -1 : (s.count - 1) % BEADS;
+  const ring = mode === 'yuzuk' ? tas.main : theme.accent;
 
   const press = () => {
     const count = s.count + 1;
@@ -87,221 +92,110 @@ export function Zikirmatik() {
 
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
+  const counter = (
+    <>
+      <Txt variant="arabic" className="text-xl" style={{ textAlign: 'center' }}>
+        {z.arabic}
+      </Txt>
+      <Txt allowFontScaling={false} style={{ fontSize: 56 / theme.fontScale, lineHeight: 64 / theme.fontScale, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+        {s.count}
+      </Txt>
+      <Txt variant="small">{targetN ? `${Math.floor(s.count / targetN)}. tur · hedef ${targetN}` : 'Hedefsiz'}</Txt>
+    </>
+  );
+
   return (
-    <GlassCard>
-      <View className="flex-row items-center justify-between">
-        <Txt variant="accent">ZİKİRMATİK & TESPİH</Txt>
-        <View className="flex-row gap-1.5">
-          {(Object.keys(TAS_COLORS) as TasTheme[]).map((k) => (
-            <Pressable
-              key={k}
-              onPress={() => {
-                h.select();
-                setS({ ...s, tas: k });
-              }}
-              className="h-5 w-5 rounded-full"
-              style={{
-                backgroundColor: TAS_COLORS[k].main,
-                borderWidth: (s.tas ?? 'kehribar') === k ? 2 : 0,
-                borderColor: '#FFFFFF',
-              }}
-              accessibilityLabel={TAS_COLORS[k].label}
-            />
-          ))}
-        </View>
-      </View>
-
-      <View className="mt-3">
-        <Segmented<ZikirMode>
-          options={[
-            { id: 'zikirmatik', label: 'Zikirmatik' },
-            { id: 'tespih', label: 'Tespih' },
-            { id: 'yuzuk', label: 'Yüzük / Taş' },
-          ]}
-          value={mode}
-          onChange={(m) => {
-            h.select();
-            setS({ ...s, mode: m });
-          }}
-        />
-      </View>
-
-      <View className="mt-3 flex-row flex-wrap gap-2">
+    <View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
         {ZIKIRLER.map((item, i) => (
-          <Pressable
-            key={item.id}
-            onPress={() => {
-              h.select();
-              setS({ ...s, zikir: i, count: 0 });
-            }}
-            className="rounded-full px-3 py-1.5"
-            style={{ backgroundColor: i === s.zikir ? theme.accent : theme.fill }}
-          >
-            <Txt className="text-xs font-semibold" style={{ color: i === s.zikir ? theme.onAccent : theme.text }}>
-              {item.label}
-            </Txt>
-          </Pressable>
+          <Chip key={item.id} label={item.label} active={i === s.zikir} onPress={() => setS({ ...s, zikir: i, count: 0 })} />
         ))}
-      </View>
+      </ScrollView>
 
-      <View className="mt-5 items-center">
-        {mode === 'zikirmatik' ? (
-          /* Gerçekçi Dijital El Zikirmatiği Gövdesi */
-          <View
-            className="items-center rounded-[38px] px-6 py-5"
-            style={{
-              width: 210,
-              backgroundColor: 'rgba(15, 23, 42, 0.9)',
-              borderWidth: 2,
-              borderColor: tas.main + '88',
-            }}
-          >
-            {/* LCD Ekran */}
-            <View
-              className="w-full items-center rounded-2xl px-3 py-2.5"
-              style={{ backgroundColor: '#1E2923', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.15)' }}
-            >
-              <Txt className="text-base" style={{ color: '#A7F3D0' }}>
-                {z.arabic}
-              </Txt>
-              <Txt className="mt-0.5 text-4xl font-bold" style={{ color: '#ECFDF5', fontVariant: ['tabular-nums'] }}>
-                {String(s.count).padStart(4, '0')}
-              </Txt>
-              <Txt variant="small" style={{ color: '#6EE7B7', fontSize: 10 }}>
-                {targetN ? `TUR ${Math.floor(s.count / targetN)} · HEDEF ${targetN}` : 'SERBEST MOD'}
-              </Txt>
-            </View>
-
-            {/* Küçük Sıfırlama + Büyük Sayma Tuşu */}
-            <View className="mt-4 w-full flex-row items-center justify-end pr-2">
-              <Pressable
-                onPress={resetCount}
-                className="h-7 w-7 items-center justify-center rounded-full"
-                style={{ backgroundColor: 'rgba(255,255,255,0.12)' }}
-                accessibilityLabel="Sıfırla"
-              >
-                <Txt style={{ fontSize: 9, color: theme.textMuted }}>0</Txt>
-              </Pressable>
-            </View>
-
-            <Animated.View style={style}>
-              <Pressable
-                onPress={press}
-                accessibilityLabel="Zikir say"
-                className="mt-1 h-24 w-24 items-center justify-center rounded-full"
-                style={{
-                  backgroundColor: tas.main,
-                  borderWidth: 4,
-                  borderColor: tas.glow,
-                }}
-              >
-                <Txt className="text-xs font-bold" style={{ color: theme.onAccent }}>
-                  BAS
-                </Txt>
-              </Pressable>
-            </Animated.View>
-          </View>
-        ) : mode === 'tespih' ? (
-          /* 33 Tanecikli İnteraktif Tespih */
-          <Animated.View style={style}>
-            <Pressable onPress={press} accessibilityLabel="Tespih çek" style={{ width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' }}>
-              <Svg width={SIZE} height={SIZE} style={{ position: 'absolute' }}>
-                <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke="rgba(255,255,255,0.16)" strokeWidth={1.5} fill="none" />
+      <Animated.View style={[{ alignSelf: 'center', marginTop: 28, marginBottom: 20 }, style]}>
+        <Pressable onPress={press} style={{ width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={`${z.label}, say`} accessibilityValue={{ text: String(s.count) }}>
+          <Svg width={SIZE} height={SIZE} style={{ position: 'absolute' }}>
+            {mode === 'tespih' ? (
+              <>
+                <Circle cx={M} cy={M} r={R} stroke={tas.main} strokeOpacity={0.35} strokeWidth={1.5} fill="none" />
                 {Array.from({ length: BEADS }, (_, i) => {
-                  const angle = ((i / BEADS) * 2 * Math.PI) - Math.PI / 2;
-                  const bx = SIZE / 2 + R * Math.cos(angle);
-                  const by = SIZE / 2 + R * Math.sin(angle);
-                  const passed = i < activeBead;
-                  const current = i === activeBead;
-                  return (
-                    <Circle
-                      key={i}
-                      cx={bx}
-                      cy={by}
-                      r={current ? 7 : 5}
-                      fill={current ? tas.glow : passed ? tas.main : 'rgba(255,255,255,0.22)'}
-                      stroke={current ? tas.main : 'none'}
-                      strokeWidth={2}
-                    />
-                  );
+                  const a = (i / BEADS) * 2 * Math.PI - Math.PI / 2;
+                  return <Circle key={i} cx={M + R * Math.cos(a)} cy={M + R * Math.sin(a)} r={i === activeBead ? 10 : 7.5} fill={i <= activeBead ? tas.main : theme.fillStrong} stroke={i === activeBead ? tas.glow : 'none'} strokeWidth={2.5} />;
                 })}
-                {/* İmame */}
-                <Rect x={SIZE / 2 - 4} y={4} width={8} height={14} rx={3} fill={tas.main} />
-                <Line x1={SIZE / 2} y1={0} x2={SIZE / 2} y2={5} stroke={tas.glow} strokeWidth={2} />
-              </Svg>
-              <Txt className="text-lg">{z.arabic}</Txt>
-              <Txt className="text-4xl font-bold" style={{ fontVariant: ['tabular-nums'] }}>
-                {s.count}
-              </Txt>
-              <Txt variant="small">{targetN ? `${Math.floor(s.count / targetN)} tur · hedef ${targetN}` : 'tıkla ve çek'}</Txt>
-            </Pressable>
-          </Animated.View>
-        ) : (
-          /* Yüzük / Doğal Taş Halkası */
-          <Animated.View style={style}>
-            <Pressable onPress={press} accessibilityLabel="Zikir say" style={{ width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' }}>
-              <Svg width={SIZE} height={SIZE} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-                <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke="rgba(255,255,255,0.08)" strokeWidth={12} fill={tas.main + '18'} />
-                {targetN ? (
-                  <Circle
-                    cx={SIZE / 2}
-                    cy={SIZE / 2}
-                    r={R}
-                    stroke={tas.main}
-                    strokeWidth={12}
-                    strokeLinecap="round"
-                    fill="none"
-                    strokeDasharray={`${C} ${C}`}
-                    strokeDashoffset={C * (1 - progress)}
-                  />
-                ) : null}
-              </Svg>
-              <Txt className="text-xl">{z.arabic}</Txt>
-              <Txt className="text-5xl font-bold" style={{ fontVariant: ['tabular-nums'] }}>
-                {s.count}
-              </Txt>
-              <Txt variant="small">{targetN ? `${Math.floor(s.count / targetN)} tur · hedef ${targetN}` : 'dokun ve say'}</Txt>
-            </Pressable>
-          </Animated.View>
-        )}
+                <Rect x={M - 4} y={0} width={8} height={18} rx={4} fill={tas.glow} />
+              </>
+            ) : (
+              <G rotation={-90} origin={`${M}, ${M}`}>
+                <Circle cx={M} cy={M} r={R} stroke={ring} strokeOpacity={0.16} strokeWidth={mode === 'yuzuk' ? 18 : 10} fill={theme.glass} />
+                {progress > 0 ? <Circle cx={M} cy={M} r={R} stroke={ring} strokeWidth={mode === 'yuzuk' ? 18 : 10} strokeLinecap="round" fill="none" strokeDasharray={`${C} ${C}`} strokeDashoffset={C * (1 - progress)} /> : null}
+              </G>
+            )}
+          </Svg>
+          {counter}
+        </Pressable>
+      </Animated.View>
+      <Txt variant="small" className="text-center">
+        Saymak için dairenin içine dokun
+      </Txt>
+
+      <View className="mt-5 flex-row items-center justify-between">
+        <Txt variant="muted">Toplam {s.total.toLocaleString('tr-TR')}</Txt>
+        <Pressable onPress={resetCount} disabled={s.count === 0} className="h-11 flex-row items-center px-2" style={{ opacity: s.count === 0 ? 0.4 : 1 }} accessibilityRole="button" accessibilityLabel="Sayacı sıfırla">
+          <Icon name="reset" size={18} color={theme.accent} />
+          <Txt variant="accent" className="ml-2">
+            Sıfırla
+          </Txt>
+        </Pressable>
       </View>
 
-      <View className="mt-4">
+      <GlassCard className="mt-3">
+        <Txt variant="muted" className="mb-2">
+          Hedef
+        </Txt>
         <Segmented<Target>
           options={[
             { id: '33', label: '33' },
             { id: '99', label: '99' },
             { id: 'ozel', label: 'Özel' },
-            { id: 'sinirsiz', label: '∞' },
+            { id: 'sinirsiz', label: 'Yok' },
           ]}
           value={s.target}
           onChange={(target) => setS({ ...s, target, count: 0 })}
         />
         {s.target === 'ozel' ? (
-          <View className="mt-2.5 flex-row items-center justify-between rounded-2xl px-3 py-2" style={{ backgroundColor: theme.fill }}>
-            <Txt variant="small">Hedef sayı gir:</Txt>
-            <TextInput
-              value={String(s.customTarget ?? 100)}
-              onChangeText={(txt) => {
-                const n = parseInt(txt.replace(/\D/g, ''), 10);
-                setS({ ...s, customTarget: Number.isNaN(n) ? 1 : Math.min(99999, Math.max(1, n)) });
-              }}
-              keyboardType="number-pad"
-              maxLength={5}
-              className="w-24 rounded-xl px-3 py-1 text-right font-bold"
-              style={{ color: theme.accent, backgroundColor: 'rgba(0,0,0,0.25)' }}
-            />
+          <TextInput
+            value={String(s.customTarget ?? 100)}
+            onChangeText={(txt) => {
+              const n = parseInt(txt.replace(/\D/g, ''), 10);
+              setS({ ...s, customTarget: Number.isNaN(n) ? 1 : Math.min(99999, Math.max(1, n)) });
+            }}
+            keyboardType="number-pad"
+            maxLength={5}
+            className="mt-3 rounded-2xl px-4 py-3 text-center"
+            style={{ color: theme.text, fontSize: 18, fontWeight: '700', backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
+            accessibilityLabel="Hedef sayı"
+          />
+        ) : null}
+        <Txt variant="muted" className="mb-2 mt-4">
+          Görünüm
+        </Txt>
+        <Segmented<ZikirMode>
+          options={[
+            { id: 'zikirmatik', label: 'Sade' },
+            { id: 'tespih', label: 'Tespih' },
+            { id: 'yuzuk', label: 'Halka' },
+          ]}
+          value={mode}
+          onChange={(m) => setS({ ...s, mode: m })}
+        />
+        {mode !== 'zikirmatik' ? (
+          <View className="mt-3 flex-row flex-wrap gap-2">
+            {(Object.keys(TAS_COLORS) as TasTheme[]).map((k) => (
+              <Chip key={k} label={TAS_COLORS[k].label} color={TAS_COLORS[k].main} active={(s.tas ?? 'kehribar') === k} onPress={() => setS({ ...s, tas: k })} />
+            ))}
           </View>
         ) : null}
-      </View>
-      <View className="mt-3 flex-row items-center justify-between">
-        <Txt variant="small">Toplam: {s.total}</Txt>
-        <Pressable onPress={resetCount}>
-          <Txt variant="small" style={{ color: theme.accent }}>
-            Sıfırla
-          </Txt>
-        </Pressable>
-      </View>
-    </GlassCard>
+      </GlassCard>
+    </View>
   );
 }

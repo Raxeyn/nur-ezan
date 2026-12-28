@@ -1,11 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from './Icon';
 import type { ReactNode } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { Txt } from './Txt';
 
 interface Props {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   subtitle?: string;
   value?: boolean;
@@ -19,18 +19,24 @@ export function SettingRow({ icon, title, subtitle, value, onValueChange, onPres
   const content = (
     <View className="flex-row items-center py-3">
       <View className="mr-3 h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: theme.accent + '22' }}>
-        <Ionicons name={icon} size={18} color={theme.accent} />
+        <Icon name={icon} size={18} color={theme.accent} />
       </View>
       <View className="flex-1 pr-2">
         <Txt className="text-base font-medium">{title}</Txt>
         {subtitle ? <Txt variant="small" className="mt-0.5">{subtitle}</Txt> : null}
       </View>
       {onValueChange ? (
-        <Switch value={value} onValueChange={onValueChange} trackColor={{ true: theme.accent, false: theme.fillStrong }} thumbColor="#fff" />
+        <Switch value={value} onValueChange={onValueChange} accessibilityLabel={title} trackColor={{ true: theme.accent, false: theme.fillStrong }} thumbColor="#fff" />
       ) : (
-        right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={theme.textMuted} /> : null)
+        right ?? (onPress ? <Icon name="chevron-forward" size={18} color={theme.textMuted} /> : null)
       )}
     </View>
   );
-  return onPress ? <Pressable onPress={onPress}>{content}</Pressable> : content;
+  return onPress ? (
+    <Pressable onPress={onPress} className="active:opacity-70" accessibilityRole="button">
+      {content}
+    </Pressable>
+  ) : (
+    content
+  );
 }

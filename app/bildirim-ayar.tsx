@@ -1,10 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '@/components/Icon';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, Switch, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { GlassCard } from '@/components/GlassCard';
+import { PlayButton } from '@/components/PlayButton';
 import { Section } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
 import { SettingRow } from '@/components/SettingRow';
@@ -18,7 +19,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { ayetOfDay } from '@/data/ayetler';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
-import { playUnifiedSound, stopSound } from '@/services/audioService';
+import { stopSound, toggleUnifiedSound } from '@/services/audioService';
 import { requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
 import { getCurrentAndNext } from '@/services/prayerTimeService';
 import { PRE_ALERT_MINUTES, type NotifMode, type PreAlertMin, type PrayerNotif, type StickyBarStyle } from '@/services/settings';
@@ -65,7 +66,7 @@ function SmartSection() {
   const sameMin = list.every((p) => p.preAlertMin === list[0].preAlertMin) ? list[0].preAlertMin : null;
 
   return (
-    <Section title="Akıllı Bildirimler" hint="Bu anahtarlar beş vakti birlikte değiştirir. Vakitlere özel ayar için aşağıdaki kartları kullan.">
+    <Section dense title="Akıllı bildirimler" hint="Bu anahtarlar beş vakti birlikte değiştirir. Vakitlere özel ayar için aşağıdaki kartları kullan.">
       <SettingRow icon="alarm-outline" title="Namazdan önce" subtitle={label(pre, sameMin ? `${sameMin} dakika önce` : 'Vakitlere göre değişir')} value={pre > 0} onValueChange={(v) => setAll(v ? { preAlert: true, enabled: true } : { preAlert: false })} />
       {pre > 0 ? <MinuteChips value={sameMin} onChange={(m) => setAll({ preAlertMin: m })} /> : null}
       <SettingRow icon="time-outline" title="Vakit girdiğinde" subtitle={label(at, 'Beş vakitte açık')} value={at > 0} onValueChange={(v) => setAll(v ? { atTime: true, enabled: true } : { atTime: false })} />
@@ -96,7 +97,7 @@ function StickyPreview({ style, showHijri }: { style: StickyBarStyle; showHijri:
   return (
     <View testID="sticky-preview" className="mt-3" style={{ borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#17151F', borderWidth: 1, borderColor: 'rgba(191,168,255,0.15)' }} accessibilityLabel="Bildirim önizlemesi">
       <View className="flex-row items-center">
-        <Ionicons name="moon" size={16} color={accent} />
+        <Icon name="moon" size={16} color={accent} />
         <Text style={{ marginLeft: 7, fontSize: 13, fontWeight: '700', letterSpacing: 1, color: '#FFFFFF' }}>{settings.appName}</Text>
         <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, textAlign: 'right', fontSize: 12, color: '#B4B2BD' }}>
           {meta}
@@ -142,24 +143,11 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
   const theme = useTheme();
   const cfg = settings.prayerNotifs[prayer];
   const sunrise = prayer === 'gunes';
-  const [playing, setPlaying] = useState<UnifiedSoundId | null>(null);
   const [tested, setTested] = useState(false);
-
-  useEffect(() => () => stopSound(), []);
 
   const set = (patch: Partial<PrayerNotif>) => update({ prayerNotifs: { ...settings.prayerNotifs, [prayer]: { ...cfg, ...patch } } });
 
   const effectiveSound: UnifiedSoundId = cfg.sound === 'varsayilan' ? settings.adhanSound : cfg.sound;
-
-  const preview = async (id: UnifiedSoundId) => {
-    if (playing === id) {
-      stopSound();
-      setPlaying(null);
-      return;
-    }
-    const res = await playUnifiedSound(settings, id);
-    setPlaying(res.ok ? id : null);
-  };
 
   const applyToAll = () => {
     const next = { ...settings.prayerNotifs };
@@ -176,7 +164,7 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
     <Section title={PRAYER_LABELS[prayer]}>
       <View className="flex-row items-center">
         <View className="mr-3 h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: theme.accent + '22' }}>
-          <Ionicons name={PRAYER_ICONS[prayer] as keyof typeof Ionicons.glyphMap} size={18} color={theme.accent} />
+          <Icon name={PRAYER_ICONS[prayer] as IconName} size={18} color={theme.accent} />
         </View>
         <View className="flex-1 pr-2">
           <Txt className="text-base font-medium">{PRAYER_LABELS[prayer]} bildirimi</Txt>
@@ -219,10 +207,14 @@ function PrayerCard({ prayer }: { prayer: PrayerKey }) {
                 ))}
                 <Chip label="Sistem sesi" active={cfg.sound === 'sistem'} onPress={() => set({ sound: 'sistem' })} />
               </View>
-              <Pressable onPress={() => void preview(effectiveSound)} className="mt-3 flex-row items-center self-start" hitSlop={8} accessibilityRole="button">
-                <Ionicons name={playing === effectiveSound ? 'stop-circle' : 'play-circle'} size={30} color={theme.accent} />
-                <Txt variant="accent" className="ml-2">{playing === effectiveSound ? 'Durdur' : 'Seçili ortak sesi dinle'}</Txt>
-              </Pressable>
+              {effectiveSound !== 'sistem' ? (
+                <View className="mt-3 flex-row items-center">
+                  <PlayButton audioKey={`ses:${effectiveSound}`} label="Seçili ses" onPress={() => void toggleUnifiedSound(settings, effectiveSound)} />
+                  <Txt variant="muted" className="ml-3">
+                    Seçili sesi dinle
+                  </Txt>
+                </View>
+              ) : null}
             </>
           ) : null}
 
@@ -259,7 +251,7 @@ export default function BildirimAyarScreen() {
   const stickyStyle = settings.stickyBarStyle ?? 'detailed';
   const showHijri = settings.stickyShowHijri ?? true;
   const [permitted, setPermitted] = useState(true);
-  useEffect(() => () => stopSound(), []);
+  useEffect(() => () => stopSound('ses:'), []);
   useEffect(() => {
     const read = () => void Notifications.getPermissionsAsync().then((p) => setPermitted(p.granted)).catch(() => {});
     read();
@@ -268,8 +260,8 @@ export default function BildirimAyarScreen() {
   }, []);
 
   return (
-    <SubScreen title="Bildirimleri Düzenle" subtitle="Her vakit için ortak ses, zamanlama ve titreşim ayarı.">
-      <GlassCard className="mt-5">
+    <SubScreen title="Bildirimler" subtitle="Her vakit için ortak ses, zamanlama ve titreşim ayarı.">
+      <GlassCard className="mt-5" dense>
         <SettingRow
           icon="notifications-outline"
           title="Vakit bildirimleri"
@@ -303,7 +295,7 @@ export default function BildirimAyarScreen() {
         </GlassCard>
       ) : null}
 
-      <Section title="Bildirim Panelindeki Vakit Kartı">
+      <Section title="Bildirim panelindeki vakit kartı">
         <SettingRow
           icon="pin-outline"
           title="Vakit kartını göster"

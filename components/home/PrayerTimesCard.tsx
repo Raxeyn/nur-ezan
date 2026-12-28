@@ -1,19 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components/Icon';
 import { View } from 'react-native';
 import { GlassCard } from '@/components/GlassCard';
 import { Txt } from '@/components/Txt';
-import { PRAYER_LABELS, PRAYER_ORDER, type PrayerKey } from '@/constants/prayers';
+import { PRAYER_ICONS, PRAYER_LABELS, PRAYER_ORDER } from '@/constants/prayers';
 import { useTheme } from '@/hooks/useTheme';
 import type { DayTimes, PrayerMoment } from '@/services/prayerTimeService';
-
-const ICONS: Record<PrayerKey, keyof typeof Ionicons.glyphMap> = {
-  imsak: 'cloudy-night-outline',
-  gunes: 'partly-sunny-outline',
-  ogle: 'sunny-outline',
-  ikindi: 'sunny',
-  aksam: 'moon-outline',
-  yatsi: 'moon',
-};
 
 /** Günün altı vakti: sıradaki vurgulu, içinde bulunulan "şimdi", geçenler soluk. */
 export function PrayerTimesCard({ today, current, next }: { today?: DayTimes; current?: PrayerMoment; next?: PrayerMoment }) {
@@ -35,7 +26,7 @@ export function PrayerTimesCard({ today, current, next }: { today?: DayTimes; cu
             accessible
             accessibilityLabel={`${PRAYER_LABELS[key]} ${today?.times[key] ?? 'bilinmiyor'}${isNext ? ', sıradaki' : isNow ? ', şu anki vakit' : ''}`}
           >
-            <Ionicons name={ICONS[key]} size={19} color={isNext ? theme.accent : theme.textMuted} />
+            <Icon name={PRAYER_ICONS[key]} size={19} color={isNext ? theme.accent : theme.textMuted} />
             <Txt className="ml-3 flex-1 text-base" numberOfLines={1} style={{ color, fontWeight: isNext || isNow ? '700' : '500' }}>
               {PRAYER_LABELS[key]}
             </Txt>

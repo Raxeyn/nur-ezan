@@ -1,9 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
+import {  } from './Icon';
 import * as Location from 'expo-location';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
-import { GlassCard } from '@/components/GlassCard';
 import { Txt } from '@/components/Txt';
 import { usePrayer } from '@/context/PrayerContext';
 import { useHaptics } from '@/hooks/useHaptics';
@@ -37,17 +36,16 @@ function smoothAngle(prev: number, next: number, factor = 0.25): number {
 }
 
 const TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
-const CARDINALS: { deg: number; label: string; major?: boolean }[] = [
-  { deg: 0, label: 'K', major: true },
-  { deg: 45, label: 'KD' },
-  { deg: 90, label: 'D', major: true },
-  { deg: 135, label: 'GD' },
-  { deg: 180, label: 'G', major: true },
-  { deg: 225, label: 'GB' },
-  { deg: 270, label: 'B', major: true },
-  { deg: 315, label: 'KB' },
+const CARDINALS = [
+  { deg: 0, label: 'K' },
+  { deg: 90, label: 'D' },
+  { deg: 180, label: 'G' },
+  { deg: 270, label: 'B' },
 ];
+/** Çizim merkezi */
+const C0 = 132;
 
+/** Yalnızca ekranda olduğu sürece kurulmalı: pusula sensörü açık kaldıkça pil harcar. */
 export function QiblaCompass() {
   const { location } = usePrayer();
   const theme = useTheme();
@@ -100,7 +98,7 @@ export function QiblaCompass() {
 
   const diff = heading !== null ? ((qiblaAngle - heading + 540) % 360) - 180 : 0;
   const isAligned = heading !== null && Math.abs(diff) <= 5;
-  const alignedColor = '#4ADE80';
+  const tone = isAligned ? theme.success : theme.accent;
   const dialRotate = heading !== null ? -heading : 0;
 
   useEffect(() => {
@@ -112,114 +110,54 @@ export function QiblaCompass() {
     }
   }, [isAligned, alignedNotified, h]);
 
+  const status_ =
+    status === 'unavailable'
+      ? { title: `Kuzeyden ${Math.round(qiblaAngle)}° sağa`, note: 'Bu telefonda pusula sensörü kullanılamıyor. Yönü başka bir pusulayla bulabilirsin.' }
+      : heading === null
+        ? { title: 'Pusula başlatılıyor', note: 'Telefonu yere paralel tut.' }
+        : isAligned
+          ? { title: 'Kıbleye dönüksün', note: 'Allah kabul etsin.' }
+          : { title: `${Math.abs(Math.round(diff))}° ${diff > 0 ? 'sağa' : 'sola'} dön`, note: 'Telefonu yere paralel tut.' };
+
   return (
-    <GlassCard highlight={isAligned}>
-      <View className="flex-row items-center justify-between">
-        <View>
-          <Txt variant="accent">GERÇEK KIBLE PUSULASI</Txt>
-          <Txt variant="small" className="mt-0.5">
-            {location.label} · Kâbe {Math.round(qiblaAngle)}°
-            {heading !== null ? ` · Yön ${Math.round(heading)}°` : ''}
-          </Txt>
-        </View>
-        <Ionicons
-          name={isAligned ? 'checkmark-circle' : 'compass'}
-          size={24}
-          color={isAligned ? alignedColor : theme.accent}
-        />
-      </View>
-
-      <View className="my-4 items-center justify-center">
-        <Svg width={210} height={210} viewBox="0 0 210 210">
-          {/* Telefonun baktığı yön (sabit üst işaretçi) */}
-          <Polygon points="105,4 98,17 112,17" fill={isAligned ? alignedColor : '#F7F1E3'} />
-
-          <G rotation={dialRotate} origin="105, 105">
-            <Circle
-              cx={105}
-              cy={105}
-              r={84}
-              stroke={isAligned ? alignedColor : theme.glassBorder}
-              strokeWidth={2.5}
-              fill="rgba(0,0,0,0.28)"
-            />
-            <Circle cx={105} cy={105} r={62} stroke={theme.fill} strokeWidth={1} fill="none" />
-
-            {/* 360° Pusula Derece Çizgileri */}
-            {TICKS.map((deg) => {
-              const major = deg % 45 === 0;
-              return (
-                <G key={deg} rotation={deg} origin="105, 105">
-                  <Line
-                    x1={105}
-                    y1={22}
-                    x2={105}
-                    y2={major ? 31 : 27}
-                    stroke={deg === 0 ? '#EF4444' : major ? theme.textMuted : theme.fillStrong}
-                    strokeWidth={major ? 2 : 1}
-                  />
-                </G>
-              );
-            })}
-
-            {/* Ana ve Ara Yönler */}
+    <View className="items-center">
+      <Txt variant="muted">
+        {location.label} · Kâbe yönü {Math.round(qiblaAngle)}°
+      </Txt>
+      <View className="my-5" accessible accessibilityLabel={`Kıble pusulası. ${status_.title}`}>
+        <Svg width={264} height={264} viewBox="0 0 264 264">
+          <Polygon points="132,2 124,17 140,17" fill={tone} />
+          <Circle cx={C0} cy={C0} r={110} stroke={isAligned ? theme.success : theme.accent} strokeOpacity={isAligned ? 1 : 0.35} strokeWidth={2} fill={theme.glass} />
+          <G rotation={dialRotate} origin="132, 132">
+            {TICKS.map((deg) => (
+              <G key={deg} rotation={deg} origin="132, 132">
+                <Line x1={C0} y1={28} x2={C0} y2={deg % 90 === 0 ? 40 : 34} stroke={deg % 90 === 0 ? theme.text : theme.textMuted} strokeOpacity={deg % 90 === 0 ? 0.9 : 0.4} strokeWidth={deg % 90 === 0 ? 2 : 1} />
+              </G>
+            ))}
             {CARDINALS.map((c) => {
-              const r = 68;
               const rad = toRad(c.deg - 90);
-              const x = 105 + r * Math.cos(rad);
-              const y = 105 + r * Math.sin(rad) + 4;
               return (
-                <SvgText
-                  key={c.label}
-                  x={x}
-                  y={y}
-                  textAnchor="middle"
-                  fill={c.deg === 0 ? '#EF4444' : c.major ? theme.text : theme.textMuted}
-                  fontSize={c.major ? 12 : 9}
-                  fontWeight={c.major ? 'bold' : 'normal'}
-                >
+                <SvgText key={c.label} x={C0 + 78 * Math.cos(rad)} y={C0 + 78 * Math.sin(rad) + 5} textAnchor="middle" fill={c.deg === 0 ? theme.accent : theme.textMuted} fontSize={15} fontWeight="bold">
                   {c.label}
                 </SvgText>
               );
             })}
-
-            {/* Kâbe (Kıble) İbresi */}
-            <G rotation={qiblaAngle} origin="105, 105">
-              <Line
-                x1={105}
-                y1={105}
-                x2={105}
-                y2={36}
-                stroke={isAligned ? alignedColor : theme.accent}
-                strokeWidth={4}
-                strokeLinecap="round"
-              />
-              <Polygon points="105,24 97,40 113,40" fill={isAligned ? alignedColor : theme.accent} />
-              {/* Küçük Kâbe sembolü */}
-              <Rect x={99} y={42} width={12} height={12} rx={2} fill="#141824" stroke={theme.accent} strokeWidth={1.5} />
-              <Line x1={99} y1={46} x2={111} y2={46} stroke={theme.accent} strokeWidth={1.5} />
+            <G rotation={qiblaAngle} origin="132, 132">
+              <Line x1={C0} y1={C0} x2={C0} y2={62} stroke={tone} strokeWidth={4} strokeLinecap="round" />
+              {/* Kâbe */}
+              <Rect x={C0 - 15} y={30} width={30} height={30} rx={5} fill="#0B0B0F" stroke={tone} strokeWidth={2} />
+              <Line x1={C0 - 15} y1={40} x2={C0 + 15} y2={40} stroke="#E9C46A" strokeWidth={3} />
             </G>
           </G>
-
-          <Circle cx={105} cy={105} r={7} fill={isAligned ? alignedColor : theme.accent} />
-          <Circle cx={105} cy={105} r={3} fill={theme.bg} />
+          <Circle cx={C0} cy={C0} r={7} fill={tone} />
         </Svg>
       </View>
-
-      <Txt variant="small" className="text-center" style={{ color: isAligned ? alignedColor : theme.textMuted }}>
-        {status === 'unavailable'
-          ? `Pusula sensörü kullanılamıyor. Kâbe yönü kuzeyden saat yönünde ${Math.round(qiblaAngle)}°.`
-          : heading === null
-            ? 'Pusula sensörü başlatılıyor… Telefonu yatay tutup 8 çizerek kalibre edin.'
-            : isAligned
-              ? 'Kıble yönü tam hizalandı 🕋'
-              : `Kıble için ${Math.abs(Math.round(diff))}° ${diff > 0 ? 'sağa' : 'sola'} dönün`}
+      <Txt className="text-center text-xl font-bold" style={{ color: isAligned ? theme.success : theme.text }}>
+        {status_.title}
       </Txt>
-      {status === 'active' && accuracy !== null && accuracy < 2 ? (
-        <Txt variant="small" className="mt-1 text-center" style={{ color: theme.accentSoft }}>
-          Hassasiyet düşük: Telefonu havada 8 çizerek kalibre edebilirsiniz.
-        </Txt>
-      ) : null}
-    </GlassCard>
+      <Txt variant="muted" className="mt-1 text-center">
+        {status === 'active' && accuracy !== null && accuracy < 2 ? 'Hassasiyet düşük: telefonu havada 8 çizerek ayarla ve metalden uzak tut.' : status_.note}
+      </Txt>
+    </View>
   );
 }

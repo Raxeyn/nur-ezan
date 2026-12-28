@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './Icon';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
@@ -12,7 +12,7 @@ export function SubScreen({ title, subtitle, children }: { title: string; subtit
   return (
     <Screen>
       <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/ayarlar'))} hitSlop={12} className="mb-2 flex-row items-center self-start py-1" accessibilityRole="button" accessibilityLabel="Geri">
-        <Ionicons name="chevron-back" size={20} color={theme.accent} />
+        <Icon name="chevron-back" size={20} color={theme.accent} />
         <Txt variant="accent" className="ml-0.5">
           Ayarlar
         </Txt>

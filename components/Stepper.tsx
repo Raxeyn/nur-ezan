@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './Icon';
 import { Pressable, View } from 'react-native';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
@@ -25,7 +25,7 @@ export function Stepper({ value, min, max, step, unit = '', onChange }: { value:
       accessibilityRole="button"
       accessibilityLabel={icon === 'add' ? 'Artır' : 'Azalt'}
     >
-      <Ionicons name={icon} size={20} color={theme.text} />
+      <Icon name={icon} size={20} color={theme.text} />
     </Pressable>
   );
   return (

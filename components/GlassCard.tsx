@@ -10,12 +10,14 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   /** vurgulu (altın kenarlı) kart */
   highlight?: boolean;
+  /** Satır listesi: satırların kendi boşluğu olduğu için üst/alt boşluk küçülür */
+  dense?: boolean;
 }
 
 /**
  * Apple-tarzı modern cam kart. İnce üst ışık çizgisi ve yumuşak yuvarlatılmış köşeler içerir.
  */
-export function GlassCard({ children, className = '', style, highlight }: Props) {
+export function GlassCard({ children, className = '', style, highlight, dense }: Props) {
   const { settings } = useSettings();
   const theme = useTheme();
   const useBlur = Platform.OS === 'ios' && !settings.liteMode;
@@ -23,7 +25,7 @@ export function GlassCard({ children, className = '', style, highlight }: Props)
 
   return (
     <View
-      className={`overflow-hidden rounded-[26px] ${className}`}
+      className={`overflow-hidden rounded-[24px] ${className}`}
       style={[
         {
           borderWidth: 1,
@@ -38,7 +40,7 @@ export function GlassCard({ children, className = '', style, highlight }: Props)
       ]}
     >
       {useBlur && <BlurView intensity={32} tint={theme.mode === 'light' ? 'light' : 'dark'} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
-      <View className="p-4">{children}</View>
+      <View className={dense ? 'px-4 py-1' : 'p-4'}>{children}</View>
     </View>
   );
 }

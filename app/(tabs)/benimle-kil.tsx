@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components/Icon';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Switch, View } from 'react-native';
@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
 import { Karaoke } from '@/components/Karaoke';
 import { PostureFigure } from '@/components/PostureFigure';
+import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { Txt } from '@/components/Txt';
@@ -64,7 +65,7 @@ export default function BenimleKilScreen() {
   wordsLenRef.current = words.length;
 
   const reset = useCallback(() => {
-    stopSound();
+    stopSound('namaz');
     setStarted(false);
     setIndex(0);
     setWord(0);
@@ -76,18 +77,13 @@ export default function BenimleKilScreen() {
 
   // Plan ya da hoca değişince baştan
   useEffect(reset, [planId, settings.hoca, reset]);
-  useEffect(() => () => stopSound(), []);
+  useEffect(() => () => stopSound('namaz'), []);
 
   const next = useCallback(() => {
     setWord(0);
-    setIndex((i) => {
-      if (i >= steps.length - 1) {
-        setDone(true);
-        return i;
-      }
-      return i + 1;
-    });
-  }, [steps.length]);
+    if (index >= steps.length - 1) setDone(true);
+    else setIndex(index + 1);
+  }, [index, steps.length]);
 
   const back = useCallback(() => {
     setWord(0);
@@ -107,6 +103,7 @@ export default function BenimleKilScreen() {
       void playSound(
         step.audioSource,
         {
+          key: 'namaz',
           title: `${plan.label} · ${step.title}`,
           artist: settings.hoca === 'erkek' ? 'Erkek Hoca · Benimle Kıl' : 'Kadın Hoca · Benimle Kıl',
           album: 'NÛR Namaz Rehberi',
@@ -128,7 +125,7 @@ export default function BenimleKilScreen() {
         }
       });
     } else {
-      stopSound();
+      stopSound('namaz');
       setAudioSynced(false);
       setAudioMissing(Boolean(settings.voiceGuide && step.okuma && !step.audioSource));
     }
@@ -154,7 +151,7 @@ export default function BenimleKilScreen() {
 
   useEffect(() => {
     if (done) {
-      stopSound();
+      stopSound('namaz');
       h.success();
       if (plan.id === 'aksam') {
         const key = ymd(new Date());
@@ -175,15 +172,12 @@ export default function BenimleKilScreen() {
 
   return (
     <Screen>
-      <Txt variant="title">Benimle Kıl</Txt>
-      <Txt variant="muted" className="mb-4 mt-1">
-        Acele yok, yargı yok. Adım adım birlikte kılalım.
-      </Txt>
+      <PageHeader title="Benimle Kıl" subtitle="Acele yok, yargı yok. Adım adım birlikte kılalım." />
 
       <Segmented<Hoca>
         options={[
-          { id: 'erkek', label: '🧔 Erkek Hoca' },
-          { id: 'kadin', label: '🧕 Kız / Kadın Hoca' },
+          { id: 'erkek', label: 'Erkek' },
+          { id: 'kadin', label: 'Kadın' },
         ]}
         value={settings.hoca}
         onChange={(v) => update({ hoca: v })}
@@ -191,7 +185,7 @@ export default function BenimleKilScreen() {
 
       {!started ? (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-4" contentContainerStyle={{ gap: 8 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16, marginHorizontal: -18 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
             {PRAYER_PLANS.map((p) => {
               const active = p.id === planId;
               return (
@@ -234,7 +228,7 @@ export default function BenimleKilScreen() {
 
           <GlassCard className="mt-4">
             <View className="flex-row">
-              <Ionicons name="information-circle-outline" size={18} color={theme.accent} />
+              <Icon name="information-circle-outline" size={18} color={theme.accent} />
               <Txt variant="small" className="ml-2 flex-1">
                 Bu bir öğrenme ve prova modudur. Abdestli olarak, kıbleye dönüp ekranı takip ederek çalış. Okumaları ezberledikçe ekrana bakmadan kılmaya geçeceksin. Allah niyetini ve gayretini bilir.
               </Txt>
@@ -245,7 +239,7 @@ export default function BenimleKilScreen() {
         <Animated.View entering={lite ? undefined : FadeIn.duration(500)}>
           <GlassCard className="mt-6" highlight>
             <View className="items-center py-4">
-              <Txt className="text-5xl">🤍</Txt>
+              <Icon name="heart" size={52} color={theme.accent} />
               <Txt variant="h2" className="mt-3 text-center">
                 Tebrikler! {plan.label} tamamlandı.
               </Txt>
@@ -301,7 +295,7 @@ export default function BenimleKilScreen() {
                       {p.label}
                     </Txt>
                   </View>
-                  {i < POSTURE_STRIP.length - 1 ? <Ionicons name="chevron-forward" size={12} color={theme.textMuted} /> : null}
+                  {i < POSTURE_STRIP.length - 1 ? <Icon name="chevron-forward" size={12} color={theme.textMuted} /> : null}
                 </View>
               );
             })}
@@ -318,14 +312,14 @@ export default function BenimleKilScreen() {
                   </Txt>
                   {settings.voiceGuide && audioMissing ? (
                     <Txt variant="small" className="mt-1.5" style={{ color: theme.accent }}>
-                      Ses dosyası bekleniyor ({step.audioPath})
+                      Bu adımda ses kaydı yok; metni kendin oku.
                     </Txt>
                   ) : null}
                 </View>
               </View>
 
               {step.okuma ? (
-                <View className="mt-4 rounded-2xl p-3" style={{ backgroundColor: 'rgba(0,0,0,0.18)' }}>
+                <View className="mt-4 rounded-2xl p-3" style={{ backgroundColor: theme.fill }}>
                   <Txt variant="arabic">{step.okuma.arabic}</Txt>
                   {step.okuma.tekrar ? (
                     <Txt variant="accent" className="mt-1">
@@ -350,7 +344,7 @@ export default function BenimleKilScreen() {
               className="flex-1"
               variant="ghost"
               icon={paused ? 'play' : 'pause'}
-              label={paused ? 'Devam' : 'Duraklat'}
+              label={paused ? 'Devam' : 'Dur'}
               onPress={() => {
                 if (!paused) pauseSound();
                 else resumeSound();
@@ -361,7 +355,7 @@ export default function BenimleKilScreen() {
           </View>
           <View className="mt-3 flex-row items-center justify-between">
             <Pressable onPress={() => setAuto((a) => !a)} className="flex-row items-center">
-              <Ionicons name={auto ? 'timer' : 'hand-left-outline'} size={16} color={theme.accent} />
+              <Icon name={auto ? 'timer' : 'hand-left-outline'} size={16} color={theme.accent} />
               <Txt variant="small" className="ml-1.5">
                 {auto ? 'Otomatik geçiş açık' : 'Manuel geçiş'}
               </Txt>

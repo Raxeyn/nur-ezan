@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -35,7 +35,7 @@ function ThemeTile({ id, active, onPress }: { id: Exclude<AppThemeId, 'vakit'>; 
         <LinearGradient colors={p.gradient} start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }} style={{ height: 84, padding: 9, justifyContent: 'space-between' }}>
           <View className="flex-row items-center justify-between">
             <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: p.accent }} />
-            {active ? <Ionicons name="checkmark-circle" size={18} color={p.accent} /> : null}
+            {active ? <Icon name="checkmark-circle" size={18} color={p.accent} /> : null}
           </View>
           <View style={{ borderRadius: 8, padding: 7, gap: 4, backgroundColor: p.glass, borderWidth: 1, borderColor: p.glassBorder }}>
             <View style={{ width: '72%', height: 4, borderRadius: 2, backgroundColor: p.text }} />
@@ -79,7 +79,7 @@ export default function TemaAyarScreen() {
               <Txt className="text-base font-semibold" style={{ color: '#F7F1E3' }}>
                 Vakte Göre
               </Txt>
-              {auto ? <Ionicons name="checkmark-circle" size={20} color={PALETTES.imsak.accent} /> : null}
+              {auto ? <Icon name="checkmark-circle" size={20} color={PALETTES.imsak.accent} /> : null}
             </View>
             <Txt variant="small" className="mt-1" style={{ color: 'rgba(247,241,227,0.85)' }}>
               {auto ? `Şu an ${theme.label} tonu · vakit değiştikçe kendiliğinden geçer` : 'Seher · Gündüz · İkindi · Akşam · Gece'}
@@ -126,7 +126,7 @@ export default function TemaAyarScreen() {
                   className="h-11 w-11 items-center justify-center rounded-full"
                   style={{ backgroundColor: color ?? theme.fill, borderWidth: active ? 3 : 1, borderColor: active ? theme.text : theme.glassBorder }}
                 >
-                  {a.id === 'otomatik' ? <Ionicons name="color-wand-outline" size={20} color={theme.text} /> : active ? <Ionicons name="checkmark" size={20} color={theme.mode === 'light' ? '#FFFFFF' : '#1A1206'} /> : null}
+                  {a.id === 'otomatik' ? <Icon name="color-wand-outline" size={20} color={theme.text} /> : active ? <Icon name="checkmark" size={20} color={theme.mode === 'light' ? '#FFFFFF' : '#1A1206'} /> : null}
                 </View>
                 <Txt variant="small" className="mt-1" style={{ color: active ? theme.text : theme.textMuted }}>
                   {a.label}
@@ -140,7 +140,7 @@ export default function TemaAyarScreen() {
       <Section title="Yazı Boyutu">
         <Segmented<FontScaleId> options={FONT_SCALES.map((f) => ({ id: f.id, label: f.label }))} value={settings.fontScale} onChange={(v) => update({ fontScale: v })} />
         <GlassCard className="mt-3" highlight>
-          <Txt variant="accent">ÖRNEK</Txt>
+          <Txt variant="muted">Örnek</Txt>
           <Txt className="mt-1 text-base font-semibold">Öğle vaktine 02:14:09 kaldı</Txt>
           <Txt variant="muted" className="mt-1">
             Namaz vakitleri, ayetler ve dualar bu boyutta gösterilir.

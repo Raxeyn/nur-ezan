@@ -1,3 +1,4 @@
+import { fetchJson, logWarn } from './http';
 import { KEYS, readJSON, writeJSON } from './storage';
 
 export interface ReligiousEvent {
@@ -32,12 +33,11 @@ const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 
 async function hToG(d: number, m: number, y: number): Promise<Date | null> {
   try {
-    const res = await fetch(`https://api.aladhan.com/v1/hToG/${pad(d)}-${pad(m)}-${y}`);
-    if (!res.ok) return null;
-    const json = (await res.json()) as { data: { gregorian: { date: string } } };
+    const json = await fetchJson<{ data: { gregorian: { date: string } } }>(`https://api.aladhan.com/v1/hToG/${pad(d)}-${pad(m)}-${y}`);
     const [dd, mm, yyyy] = json.data.gregorian.date.split('-').map(Number);
     return new Date(yyyy, mm - 1, dd);
-  } catch {
+  } catch (e) {
+    logWarn('takvim', e);
     return null;
   }
 }
@@ -71,7 +71,9 @@ export async function getUpcomingEvents(currentHijriYear: number | undefined): P
   if (!currentHijriYear) return cache?.events.filter((e) => e.date >= today) ?? [];
   const [a, b] = await Promise.all([buildYear(currentHijriYear), buildYear(currentHijriYear + 1)]);
   const events = [...a, ...b].sort((x, y) => x.date.localeCompare(y.date));
-  if (events.length) await writeJSON(KEYS.events, { fetchedAt: Date.now(), hijriYear: currentHijriYear, events } satisfies EventsCache);
+  // Bağlantı yarıda koptuysa eksik takvim 30 gün boyunca saklanmasın
+  const complete = events.length === 2 * (DEFS.length + 1);
+  if (complete) await writeJSON(KEYS.events, { fetchedAt: Date.now(), hijriYear: currentHijriYear, events } satisfies EventsCache);
   return (events.length ? events : cache?.events ?? []).filter((e) => e.date >= today);
 }
 

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components/Icon';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
@@ -70,7 +70,7 @@ export default function HomeScreen() {
           </Txt>
           {weather ? (
             <View className="ml-3 flex-row items-center" accessible accessibilityLabel={`Hava ${weather.temp} derece, ${weather.label}`}>
-              <Ionicons name={weather.icon} size={18} color={theme.textMuted} />
+              <Icon name={weather.icon} size={18} color={theme.textMuted} />
               <Txt className="ml-1.5 text-base font-semibold">{weather.temp}°</Txt>
               <Txt variant="small" className="ml-1.5">
                 {weather.label}
@@ -90,7 +90,7 @@ export default function HomeScreen() {
         ) : null}
         <View className="mt-3 flex-row flex-wrap items-center" style={{ columnGap: 14, rowGap: 6 }}>
           <Pressable className="flex-row items-center" hitSlop={8} onPress={() => refresh({ force: true, relocate: true })} accessibilityRole="button" accessibilityLabel={`Konum ${location.label}, yenile`}>
-            <Ionicons name="location-outline" size={14} color={theme.accent} />
+            <Icon name="location-outline" size={14} color={theme.accent} />
             <Txt variant="small" className="ml-1" numberOfLines={1} style={{ color: theme.text }}>
               {location.label}
             </Txt>
@@ -108,9 +108,9 @@ export default function HomeScreen() {
         <Animated.View entering={Enter(0)} style={{ marginBottom: 16 }}>
           <GlassCard highlight>
             <View className="flex-row items-center">
-              <Txt className="text-2xl">{special.emoji}</Txt>
+              <Icon name="sparkles-outline" size={24} color={theme.accent} />
               <View className="ml-3 flex-1">
-                <Txt variant="accent">{special.title.toLocaleUpperCase('tr-TR')}</Txt>
+                <Txt className="font-semibold">{special.title}</Txt>
                 <Txt variant="muted" className="mt-1">
                   {special.message}
                 </Txt>
@@ -122,7 +122,7 @@ export default function HomeScreen() {
 
       {offline ? (
         <View className="mb-3 flex-row items-center self-start rounded-full px-3 py-1" style={{ backgroundColor: theme.fill }}>
-          <Ionicons name="cloud-offline-outline" size={13} color={theme.textMuted} />
+          <Icon name="cloud-offline-outline" size={13} color={theme.textMuted} />
           <Txt variant="small" className="ml-1.5">
             Çevrimdışı – kayıtlı vakitler gösteriliyor
           </Txt>
@@ -160,9 +160,11 @@ export default function HomeScreen() {
       <Animated.View entering={Enter(2)}>
         <GlassCard className="mt-4" highlight>
           <View className="flex-row items-center">
-            <Txt className="text-2xl">🌙</Txt>
+            <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: theme.accent + '24' }}>
+              <Icon name="moon-star" size={22} color={theme.accent} />
+            </View>
             <View className="ml-3 flex-1">
-              <Txt variant="accent">BUGÜNÜN MİKRO-HEDEFİ</Txt>
+              <Txt variant="accent">Bugünün küçük hedefi</Txt>
               <Txt className="mt-0.5 text-base font-semibold">Bugün sadece 3 rekat akşam farzını dene.</Txt>
             </View>
           </View>
@@ -185,7 +187,7 @@ export default function HomeScreen() {
           </View>
           {streak > 0 ? (
             <Txt variant="small" className="mt-2">
-              Şimdiye kadar {streak} gün hedefini tamamladın. 🤍
+              Şimdiye kadar {streak} gün hedefini tamamladın.
             </Txt>
           ) : null}
         </GlassCard>

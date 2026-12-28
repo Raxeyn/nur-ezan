@@ -1,4 +1,5 @@
-import { readJSON, writeJSON } from './storage';
+import { fetchJson, logWarn } from './http';
+import { KEYS, readJSON, writeJSON } from './storage';
 
 export interface RadioStation {
   id: string;
@@ -8,62 +9,60 @@ export interface RadioStation {
   url: string;
 }
 
-const CACHE_KEY = 'nur.radio.stations.v3';
-
 /** Türkiye'den ve İslam dünyasından doğrulanmış HTTPS MP3/AAC canlı yayınlar */
 const FALLBACK_STATIONS: RadioStation[] = [
   {
     id: 'mekke-fm-tr',
-    name: 'Mekke FM (Türkiye)',
+    name: 'Mekke FM',
     country: 'Türkiye',
     tags: 'islam, kuran, sohbet',
     url: 'https://radyodinle.cansuyufm.com/17175/stream',
   },
   {
     id: 'radyo-ilahi-tr',
-    name: 'Radyo İlahi (Türkiye)',
+    name: 'Radyo İlahi',
     country: 'Türkiye',
     tags: 'ilahi, tasavvuf, tr',
     url: 'https://anadolu.liderhost.com.tr:10994/;',
   },
   {
     id: 'mealfm-tr',
-    name: 'Meal FM (Kur’an & Meal)',
+    name: 'Meal FM',
     country: 'Türkiye',
     tags: 'kuran, meal, tr',
     url: 'https://eu4.fastcast4u.com/proxy/ilahifm/stream',
   },
   {
     id: 'ihya-fm-tr',
-    name: 'İhya FM (Türkiye)',
+    name: 'İhya FM',
     country: 'Türkiye',
     tags: 'sohbet, ilahi, tr',
     url: 'https://radyo.yayin.com.tr:2727/stream',
   },
   {
     id: 'bayram-fm-tr',
-    name: 'Bayram FM (Türkiye)',
+    name: 'Bayram FM',
     country: 'Türkiye',
     tags: 'islam, sohbet, tr',
     url: 'https://sslyayin.netyayin.net/3442/stream/;stream.mp3',
   },
   {
     id: 'bizim-radyo-tr',
-    name: 'Bizim Radyo (Türkiye)',
+    name: 'Bizim Radyo',
     country: 'Türkiye',
     tags: 'ilahi, dini, tr',
     url: 'https://yayin.bizimradyo.com/listen/bizim_radyo/radio.mp3',
   },
   {
     id: 'makkah-quran',
-    name: 'Makkah Live Quran Radio',
+    name: 'Mekke Canlı Kur’an',
     country: 'Suudi Arabistan',
     tags: 'quran, makkah, mp3',
     url: 'https://stream.radiojar.com/8s5u5tpdtwzuv',
   },
   {
     id: 'quran-fm-cairo',
-    name: 'Quran Radio (Mısır)',
+    name: 'Kahire Kur’an Radyosu',
     country: 'Mısır',
     tags: 'quran, tilavet, mp3',
     url: 'https://stream.radiojar.com/4wqre23fytzuv',
@@ -99,37 +98,42 @@ function filterValid(raw: RbStation[]): RadioStation[] {
     }));
 }
 
-/**
- * Radio Browser API üzerinden Türkiye'deki ve dünyadaki çalışan
- * HTTPS MP3/AAC İslami / Kur'an radyolarını çeker.
- */
+export type RadioKind = 'kuran' | 'ilahi' | 'sohbet';
+export const RADIO_KINDS: Record<RadioKind, string> = { kuran: 'Kur’an', ilahi: 'İlahi', sohbet: 'Sohbet' };
+
+/** Ham etiketlerden ("quran, makkah, mp3") kullanıcıya gösterilecek tür */
+export function radioKind(st: RadioStation): RadioKind {
+  const t = `${st.name} ${st.tags}`.toLocaleLowerCase('tr-TR');
+  if (/quran|kuran|kur.an|coran|tilavet|قرآن|قران/.test(t)) return 'kuran';
+  return /ilahi|nasheed|tasavvuf/.test(t) ? 'ilahi' : 'sohbet';
+}
+
+const API = 'https://de1.api.radio-browser.info/json/stations/search';
+const HEADERS = { 'User-Agent': 'NUR-EzanApp/1.0' };
+
+/** Yerleşik kanallara Radio Browser'daki çalışan HTTPS kanalları ekler. Liste alınamazsa son kayda, o da yoksa yerleşiklere düşer. */
 export async function fetchIslamicRadios(): Promise<RadioStation[]> {
-  try {
-    const [trRes, globalRes] = await Promise.all([
-      fetch('https://de1.api.radio-browser.info/json/stations/search?countrycode=TR&tag=islam&hidebroken=true&limit=15', {
-        headers: { 'User-Agent': 'NUR-EzanApp/1.0' },
-      }),
-      fetch('https://de1.api.radio-browser.info/json/stations/search?tag=quran&hidebroken=true&order=clickcount&reverse=true&limit=15', {
-        headers: { 'User-Agent': 'NUR-EzanApp/1.0' },
-      }),
-    ]);
-
-    const trList = trRes.ok ? filterValid((await trRes.json()) as RbStation[]) : [];
-    const globalList = globalRes.ok ? filterValid((await globalRes.json()) as RbStation[]) : [];
-    const combined = [...FALLBACK_STATIONS, ...trList, ...globalList];
-
-    // Tekrarları URL'e göre temizle
-    const seen = new Set<string>();
-    const unique = combined.filter((s) => {
-      if (seen.has(s.url)) return false;
-      seen.add(s.url);
-      return true;
-    });
-
-    await writeJSON(CACHE_KEY, unique);
-    return unique;
-  } catch {
-    const cached = await readJSON<RadioStation[]>(CACHE_KEY);
-    return cached && cached.length > 0 ? cached : FALLBACK_STATIONS;
+  const results = await Promise.allSettled([
+    fetchJson<RbStation[]>(`${API}?countrycode=TR&tag=islam&hidebroken=true&limit=15`, { headers: HEADERS, timeoutMs: 10000 }),
+    fetchJson<RbStation[]>(`${API}?tag=quran&hidebroken=true&order=clickcount&reverse=true&limit=15`, { headers: HEADERS, timeoutMs: 10000 }),
+  ]);
+  const online = results.flatMap((r) => {
+    if (r.status === 'fulfilled') return filterValid(r.value);
+    logWarn('radyo', r.reason);
+    return [];
+  });
+  if (online.length === 0) {
+    const cached = await readJSON<RadioStation[]>(KEYS.radio);
+    return cached && cached.length > 0 ? mergeStations(FALLBACK_STATIONS, cached) : FALLBACK_STATIONS;
   }
+  const merged = mergeStations(FALLBACK_STATIONS, online);
+  await writeJSON(KEYS.radio, merged);
+  return merged;
+}
+
+/** Aynı yayın adresini bir kez tutar; öndeki liste önceliklidir. */
+export function mergeStations(...lists: RadioStation[][]): RadioStation[] {
+  const byUrl = new Map<string, RadioStation>();
+  for (const st of lists.flat()) if (!byUrl.has(st.url)) byUrl.set(st.url, st);
+  return [...byUrl.values()];
 }

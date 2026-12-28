@@ -54,6 +54,9 @@ jobs:
       - name: TypeScript kontrolü
         run: npx tsc --noEmit
 
+      - name: Testler
+        run: npm test
+
       - name: Asset ve ses kontrolü
         run: npm run check:assets
 

@@ -1,3 +1,5 @@
+import type { IconName } from '@/components/Icon';
+
 export type PrayerKey = 'imsak' | 'gunes' | 'ogle' | 'ikindi' | 'aksam' | 'yatsi';
 
 export const PRAYER_ORDER: PrayerKey[] = ['imsak', 'gunes', 'ogle', 'ikindi', 'aksam', 'yatsi'];
@@ -14,11 +16,11 @@ export const PRAYER_LABELS: Record<PrayerKey, string> = {
   yatsi: 'Yatsı',
 };
 
-export const PRAYER_ICONS: Record<PrayerKey, string> = {
-  imsak: 'moon-outline',
-  gunes: 'sunny-outline',
-  ogle: 'sunny',
-  ikindi: 'partly-sunny-outline',
-  aksam: 'cloudy-night-outline',
-  yatsi: 'moon',
+export const PRAYER_ICONS: Record<PrayerKey, IconName> = {
+  imsak: 'cloudy-night-outline',
+  gunes: 'sunrise',
+  ogle: 'sunny-outline',
+  ikindi: 'cloud-sun',
+  aksam: 'sunset',
+  yatsi: 'moon-star',
 };

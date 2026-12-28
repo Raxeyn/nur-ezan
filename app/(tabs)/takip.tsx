@@ -1,9 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '@/components/Icon';
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
+import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
 import { Section } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
@@ -35,7 +36,6 @@ import {
 } from '@/services/prayerTracker';
 
 type Tab = 'gunluk' | 'kaza';
-type IconName = keyof typeof Ionicons.glyphMap;
 
 const DAY_NAMES = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 const DAY_FMT = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -63,10 +63,7 @@ export default function TakipScreen() {
 
   return (
     <Screen>
-      <Txt variant="title">Namaz Takibi</Txt>
-      <Txt variant="muted" className="mb-4 mt-1">
-        Bugün {prayedCount(tracker.days[todayKey])}/5{streak > 0 ? ` · Seri ${streak} gün` : ''}
-      </Txt>
+      <PageHeader title="Namaz Takibi" subtitle={`Bugün ${prayedCount(tracker.days[todayKey])}/5${streak > 0 ? ` · Seri ${streak} gün` : ''}`} />
       <Segmented<Tab>
         options={[
           { id: 'gunluk', label: 'Günlük' },
@@ -135,7 +132,7 @@ function Daily({ now, todayKey }: { now: Date; todayKey: string }) {
                 accessibilityLabel={`${NAMAZ_LABELS[p]}, ${state}`}
                 accessibilityState={{ checked: prayed, disabled: !open }}
               >
-                <Ionicons name={PRAYER_ICONS[p] as IconName} size={20} color={theme.accent} />
+                <Icon name={PRAYER_ICONS[p] as IconName} size={20} color={theme.accent} />
                 <View className="ml-3 flex-1">
                   <Txt className="text-base font-semibold">{NAMAZ_LABELS[p]}</Txt>
                   <Txt variant="small" style={{ color: prayed ? theme.accent : theme.textMuted }}>
@@ -145,14 +142,14 @@ function Daily({ now, todayKey }: { now: Date; todayKey: string }) {
                 </View>
                 {open ? (
                   <Pressable onPress={() => setMenu(p)} hitSlop={6} className="h-10 w-10 items-center justify-center" accessibilityRole="button" accessibilityLabel={`${NAMAZ_LABELS[p]} için diğer seçenekler`}>
-                    <Ionicons name="ellipsis-horizontal" size={18} color={theme.textMuted} />
+                    <Icon name="ellipsis-horizontal" size={18} color={theme.textMuted} />
                   </Pressable>
                 ) : null}
                 <View
                   className="ml-1 h-8 w-8 items-center justify-center rounded-full"
                   style={{ backgroundColor: prayed ? theme.accent : 'transparent', borderWidth: 1.5, borderColor: prayed ? theme.accent : theme.fillStrong }}
                 >
-                  {prayed ? <Ionicons name={m === 'cemaat' ? 'people' : 'checkmark'} size={17} color={theme.onAccent} /> : m ? <Ionicons name={m === 'muaf' ? 'remove' : 'close'} size={17} color={theme.textMuted} /> : null}
+                  {prayed ? <Icon name={m === 'cemaat' ? 'people' : 'checkmark'} size={17} color={theme.onAccent} /> : m ? <Icon name={m === 'muaf' ? 'remove' : 'close'} size={17} color={theme.textMuted} /> : null}
                 </View>
               </Pressable>
             );
@@ -166,7 +163,7 @@ function Daily({ now, todayKey }: { now: Date; todayKey: string }) {
       <GlassCard className="mt-4">
         <View className="mb-3 flex-row items-center justify-between">
           <Pressable onPress={() => setDate(addDays(date, -7))} hitSlop={12} accessibilityRole="button" accessibilityLabel="Önceki hafta">
-            <Ionicons name="chevron-back" size={20} color={theme.accent} />
+            <Icon name="chevron-back" size={20} color={theme.accent} />
           </Pressable>
           <Txt className="text-base font-semibold">{week.includes(todayKey) ? 'Bu hafta' : `${Number(week[0].slice(8))}.${week[0].slice(5, 7)} – ${Number(week[6].slice(8))}.${week[6].slice(5, 7)}`}</Txt>
           <Pressable
@@ -177,7 +174,7 @@ function Daily({ now, todayKey }: { now: Date; todayKey: string }) {
             accessibilityRole="button"
             accessibilityLabel="Sonraki hafta"
           >
-            <Ionicons name="chevron-forward" size={20} color={theme.accent} />
+            <Icon name="chevron-forward" size={20} color={theme.accent} />
           </Pressable>
         </View>
         <View className="flex-row justify-between">
@@ -243,12 +240,12 @@ function MarkSheet({ visible, title, current, onPick, onClose }: { visible: bool
           </Txt>
           {MARK_OPTIONS.map((o) => (
             <Pressable key={o.id} onPress={() => onPick(o.id)} className="flex-row items-center py-3" accessibilityRole="button" accessibilityState={{ selected: current === o.id }}>
-              <Ionicons name={o.icon} size={22} color={theme.accent} />
+              <Icon name={o.icon} size={22} color={theme.accent} />
               <View className="ml-3 flex-1">
                 <Txt className="text-base font-semibold">{MARK_LABELS[o.id]}</Txt>
                 <Txt variant="small">{o.note}</Txt>
               </View>
-              {current === o.id ? <Ionicons name="checkmark" size={20} color={theme.accent} /> : null}
+              {current === o.id ? <Icon name="checkmark" size={20} color={theme.accent} /> : null}
             </Pressable>
           ))}
           {current ? <Button className="mt-2" variant="ghost" icon="trash-outline" label="İşareti kaldır" onPress={() => onPick(null)} /> : null}
@@ -273,7 +270,7 @@ function Kaza() {
   return (
     <>
       <GlassCard className="mt-4" highlight>
-        <Txt variant="accent">KALAN KAZA BORCU</Txt>
+        <Txt variant="muted">Kalan kaza borcu</Txt>
         <Txt className="mt-1 font-bold" style={{ fontSize: 40, lineHeight: 48, fontVariant: ['tabular-nums'] }}>
           {NUM.format(total)}
         </Txt>
@@ -281,7 +278,7 @@ function Kaza() {
           {total === 0 && tracker.kazaDone === 0
             ? 'Aşağıdan borcunu hesaplayabilir ya da + ile tek tek ekleyebilirsin.'
             : total === 0
-              ? `Elhamdülillah, ${NUM.format(tracker.kazaDone)} kaza namazı kıldın. 🤍`
+              ? `Elhamdülillah, ${NUM.format(tracker.kazaDone)} kaza namazı kıldın.`
               : `Bugüne kadar ${NUM.format(tracker.kazaDone)} kaza kıldın. Her vakitle bir kaza kılarsan yaklaşık ${NUM.format(Math.ceil(Math.max(...KAZA_ORDER.map((k) => tracker.kaza[k]))))} günde biter.`}
         </Txt>
         {all > 0 ? (
@@ -316,7 +313,7 @@ function Kaza() {
                   accessibilityRole="button"
                   accessibilityLabel={`${KAZA_LABELS[k]} borcunu ${delta > 0 ? 'artır' : 'azalt'}`}
                 >
-                  <Ionicons name={delta > 0 ? 'add' : 'remove'} size={18} color={theme.text} />
+                  <Icon name={delta > 0 ? 'add' : 'remove'} size={18} color={theme.text} />
                 </Pressable>
               ))}
               <Pressable
@@ -330,7 +327,7 @@ function Kaza() {
                 accessibilityRole="button"
                 accessibilityLabel={`${KAZA_LABELS[k]} kazası kıldım`}
               >
-                <Ionicons name="checkmark" size={16} color={theme.onAccent} />
+                <Icon name="checkmark" size={16} color={theme.onAccent} />
                 <Txt className="ml-1 text-sm font-semibold" style={{ color: theme.onAccent }}>
                   Kıldım
                 </Txt>

@@ -18,6 +18,12 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 - **Widget'lar:** Android'de Namaz Vakitleri (camili), Kilit Ekranı Vakti (Samsung: LockStar), Günün Ayeti, Hicrî Takvim ve Günlük Dua. Cami çizimi `scripts/widget-art.py` ile üretilir. iOS için şablon `widgets/ios/` klasöründe.
 - **Güncelleme:** Arayüz değişiklikleri `expo-updates` ile OTA gelir (açılışta sessizce indirilir, sonraki açılışta ya da onayla uygulanır). Yeni APK sadece yerel (native) bir değişiklik olduğunda önerilir.
 
+## Mimari özeti
+- **Tasarım sistemi:** renkler `constants/theme.ts`, yazı `constants/typography.ts`, simgeler `components/Icon.tsx` (Lucide, ISC), Arapça yazı tipi Amiri Quran (OFL). Ekranlar `PageHeader`, `Section`, `GlassCard`, `Segmented`, `PlayButton`, `StateView`, `BottomSheet` ile kurulur; yeni ekranda bunları kullanın.
+- **Ses:** tek ortak oynatıcı `services/audioService.ts` (`useAudio`, `toggleSound`); radyo ve tilavet `MiniPlayer` ile her sekmeden yönetilir.
+- **Veri:** küçük kayıtlar AsyncStorage'da (Android'de toplam 6 MB sınırı), sureler `services/fileCache.ts` ile dosyada. Ağ istekleri `services/http.ts` üzerinden (süre aşımı + günlük).
+- **Testler:** `npm test` (Vitest, `tests/`); CI her yayından önce çalıştırır.
+
 ## Geliştirme
 ```bash
 npm install

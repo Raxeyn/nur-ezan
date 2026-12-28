@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './Icon';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { usePrayer } from '@/context/PrayerContext';
@@ -26,12 +26,12 @@ export function TrackerCard() {
     <GlassCard className="mt-4">
       <Pressable onPress={() => router.navigate('/takip')} className="flex-row items-center" accessibilityRole="button" accessibilityLabel="Namaz takibini aç">
         <View className="flex-1">
-          <Txt variant="accent">NAMAZ TAKİBİ</Txt>
+          <Txt className="font-semibold">Namaz takibi</Txt>
           <Txt variant="small" className="mt-0.5">
             Bugün {prayedCount(marks)}/5{streak > 0 ? ` · Seri ${streak} gün` : ''}
           </Txt>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+        <Icon name="chevron-forward" size={18} color={theme.textMuted} />
       </Pressable>
       <View className="mt-3 flex-row justify-between">
         {TRACKED.map((p) => {
@@ -62,7 +62,7 @@ export function TrackerCard() {
                 className="h-11 w-11 items-center justify-center rounded-full"
                 style={{ backgroundColor: prayed ? theme.accent : theme.fill, borderWidth: 1.5, borderColor: prayed ? theme.accent : theme.glassBorder }}
               >
-                {prayed ? <Ionicons name="checkmark" size={22} color={theme.onAccent} /> : m ? <Ionicons name={m === 'muaf' ? 'remove' : 'close'} size={20} color={theme.textMuted} /> : null}
+                {prayed ? <Icon name="checkmark" size={22} color={theme.onAccent} /> : m ? <Icon name={m === 'muaf' ? 'remove' : 'close'} size={20} color={theme.textMuted} /> : null}
               </View>
               <Txt variant="small" className="mt-1.5">
                 {NAMAZ_LABELS[p]}

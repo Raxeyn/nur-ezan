@@ -38,7 +38,7 @@ export interface Okuma {
 export const OKUMALAR = {
   kamet: {
     arabic:
-      'اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ ۝ أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ (٢) ۝ أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ (٢) ۝ حَيَّ عَلَى الصَّلَاةِ (٢) ۝ حَيَّ عَلَى الْفَلَاحِ (٢) ۝ قَدْ قَامَتِ الصَّلَاةُ (٢) ۝ اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ ۝ لَا إِلَهَ إِلَّا اللَّهُ',
+      'اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ (٢)، أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ (٢)، حَيَّ عَلَى الصَّلَاةِ (٢)، حَيَّ عَلَى الْفَلَاحِ (٢)، قَدْ قَامَتِ الصَّلَاةُ (٢)، اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ، لَا إِلَهَ إِلَّا اللَّهُ',
     okunus:
       'Allâhü ekber (4x). Eşhedü en lâ ilâhe illallâh (2x). Eşhedü enne Muhammeden rasûlullâh (2x). Hayye ale’s-salâh (2x). Hayye ale’l-felâh (2x). Kad kâmeti’s-salâh (2x). Allâhü ekber, Allâhü ekber. Lâ ilâhe illallâh.',
     anlam:
@@ -53,7 +53,7 @@ export const OKUMALAR = {
     ms: 9000,
   },
   euzuBesmele: {
-    arabic: 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ ۝ بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ',
+    arabic: 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ، بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ',
     okunus: 'Eûzü billâhi mine’ş-şeytâni’r-racîm. Bismillâhirrahmânirrahîm.',
     anlam: 'Kovulmuş şeytandan Allah’a sığınırım. Rahmân ve Rahîm olan Allah’ın adıyla.',
     ms: 6000,
@@ -82,7 +82,7 @@ export const OKUMALAR = {
   },
   ruku: { arabic: 'سُبْحَانَ رَبِّيَ الْعَظِيمِ', okunus: 'Sübhâne rabbiye’l-azîm', anlam: 'Yüce Rabbimi her türlü eksiklikten tenzih ederim.', tekrar: 3, ms: 7500 },
   kavme: {
-    arabic: 'سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ ۝ رَبَّنَا لَكَ الْحَمْدُ',
+    arabic: 'سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ، رَبَّنَا لَكَ الْحَمْدُ',
     okunus: 'Semi’allâhü li men hamideh. Rabbenâ leke’l-hamd.',
     anlam: 'Allah kendisine hamd edeni işitir. Rabbimiz, hamd sana mahsustur.',
     ms: 5000,
@@ -90,7 +90,7 @@ export const OKUMALAR = {
   secde: { arabic: 'سُبْحَانَ رَبِّيَ الْأَعْلَى', okunus: 'Sübhâne rabbiye’l-a’lâ', anlam: 'En yüce olan Rabbimi her türlü eksiklikten tenzih ederim.', tekrar: 3, ms: 7500 },
   tahiyyat: {
     arabic:
-      'التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ ۝ السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ ۝ السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ ۝ أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ',
+      'التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ',
     okunus:
       'Ettehiyyâtü lillâhi ve’s-salavâtü ve’t-tayyibât. Esselâmü aleyke eyyühe’n-nebiyyü ve rahmetullâhi ve berakâtüh. Esselâmü aleynâ ve alâ ibâdillâhi’s-sâlihîn. Eşhedü en lâ ilâhe illallâh, ve eşhedü enne Muhammeden abdühû ve rasûlüh.',
     anlam:

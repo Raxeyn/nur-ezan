@@ -1,6 +1,8 @@
 import '../global.css';
 import '@/services/backgroundTask';
 
+import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran/400Regular';
+import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import * as Updates from 'expo-updates';
@@ -13,10 +15,12 @@ import { WelcomeModal } from '@/components/WelcomeModal';
 import { PrayerProvider } from '@/context/PrayerContext';
 import { SettingsProvider, useSettings } from '@/context/SettingsContext';
 import { TrackerProvider, useTracker } from '@/context/TrackerContext';
-import { useTheme } from '@/hooks/useTheme';
+import { ARABIC_FONT } from '@/constants/typography';
+import { ThemeProvider, useTheme } from '@/hooks/useTheme';
 import { playAdhan } from '@/services/audioService';
 import { registerBackgroundRefresh } from '@/services/backgroundTask';
 import { ACTION_PRAYED, ensureChannels, promptExactAlarmIfNeeded, requestNotificationPermission, type NurNotificationData } from '@/services/notificationService';
+import { migrateQuranCache } from '@/services/quranService';
 import type { TrackedPrayer } from '@/services/prayerTracker';
 import { applyOtaUpdate, checkForApkUpdate, type ApkRelease } from '@/services/updateService';
 
@@ -46,6 +50,7 @@ function Bootstrap() {
       .then((granted) => (granted ? promptExactAlarmIfNeeded() : undefined))
       .catch(() => {});
     void registerBackgroundRefresh();
+    void migrateQuranCache();
     const sub = Notifications.addNotificationReceivedListener((n) => {
       const data = n.request.content.data as Partial<NurNotificationData>;
       if (data?.kind === 'adhan' && data.custom === true) void playAdhan(settingsRef.current);
@@ -67,7 +72,7 @@ function Bootstrap() {
       }
       router.navigate('/takip');
     } else if (data.kind === 'hijri') {
-      router.navigate('/dualar-ramazan');
+      router.navigate({ pathname: '/dualar-ramazan', params: { bolum: 'takvim' } });
     } else if (data.kind !== 'update') {
       router.navigate('/');
     } else if (data.update === 'apk') {
@@ -122,14 +127,20 @@ function Bootstrap() {
   );
 }
 
+export { AppErrorBoundary as ErrorBoundary } from '@/components/AppErrorBoundary';
+
 export default function RootLayout() {
+  // Arapça metin yazı tipi; yüklenene kadar sistem yazı tipi görünür, açılış bekletilmez
+  useFonts({ [ARABIC_FONT]: AmiriQuran_400Regular });
   return (
     <SafeAreaProvider>
       <SettingsProvider>
         <PrayerProvider>
-          <TrackerProvider>
-            <Bootstrap />
-          </TrackerProvider>
+          <ThemeProvider>
+            <TrackerProvider>
+              <Bootstrap />
+            </TrackerProvider>
+          </ThemeProvider>
         </PrayerProvider>
       </SettingsProvider>
     </SafeAreaProvider>

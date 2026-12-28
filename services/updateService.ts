@@ -4,6 +4,7 @@ import { File, Paths } from 'expo-file-system';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Updates from 'expo-updates';
 import { Linking, Platform } from 'react-native';
+import { fetchJson } from './http';
 import { notifyUpdate } from './notificationService';
 import { KEYS, readJSON, writeJSON } from './storage';
 
@@ -71,17 +72,14 @@ export async function checkForApkUpdate(opts: { force?: boolean } = {}): Promise
     const last = await readJSON<number>(KEYS.lastApkCheck);
     if (typeof last === 'number' && Date.now() - last < APK_CHECK_INTERVAL_MS) return null;
   }
-  const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-    headers: { Accept: 'application/vnd.github+json' },
-  });
-  if (!res.ok) return null;
+  const rel = await fetchJson<GhRelease>(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
   await writeJSON(KEYS.lastApkCheck, Date.now());
-  const rel = (await res.json()) as GhRelease;
   const target = parseReleaseRuntimeVersion(rel.body);
   if (!target || target === mine) return null; // aynı runtime: OTA yeter
   if (compareVersions(rel.tag_name, currentVersion()) <= 0) return null;
   const apk = rel.assets.find((a) => a.name.toLowerCase().endsWith('.apk'));
-  if (!apk) return null;
+  // Yalnızca kendi deposunun yayın dosyası indirilip kurulabilir
+  if (!apk || !apk.browser_download_url.startsWith(`https://github.com/${repo}/releases/download/`)) return null;
   return {
     version: rel.tag_name.replace(/^v/i, ''),
     name: rel.name ?? rel.tag_name,

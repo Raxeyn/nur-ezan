@@ -30,6 +30,10 @@ export interface Palette {
   line: string;
   /** Alt sekme çubuğu */
   surface: string;
+  /** Olumlu durum (kıble hizalandı vb.) */
+  success: string;
+  /** Hata / uyarı metni */
+  danger: string;
 }
 
 export interface Theme extends Palette {
@@ -48,6 +52,8 @@ const DARK = {
   fillStrong: 'rgba(255,255,255,0.16)',
   line: 'rgba(255,255,255,0.06)',
   surface: 'rgba(16,19,34,0.92)',
+  success: '#4ADE80',
+  danger: '#FCA5A5',
 };
 
 const LIGHT = {
@@ -61,6 +67,8 @@ const LIGHT = {
   fillStrong: 'rgba(31,27,20,0.16)',
   line: 'rgba(31,27,20,0.08)',
   surface: 'rgba(255,252,244,0.97)',
+  success: '#15803D',
+  danger: '#B91C1C',
 };
 
 type Tone = Omit<Palette, 'bg'>;

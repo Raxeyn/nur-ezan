@@ -1,12 +1,13 @@
-import type { Ionicons } from '@expo/vector-icons';
+import { type IconName } from '@/components/Icon';
 import { useEffect, useState } from 'react';
 import type { UserLocation } from './locationService';
+import { fetchJson, logWarn } from './http';
 import { KEYS, readJSON, writeJSON } from './storage';
 
 export interface Weather {
   temp: number;
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
 }
 
 interface Cache {
@@ -44,21 +45,18 @@ export async function getWeather(loc: UserLocation): Promise<Weather | null> {
   const cached = await readJSON<Cache>(KEYS.weather);
   const usable = cached && near(cached, loc) ? cached : null;
   if (usable && Date.now() - usable.at < FRESH_MS) return toWeather(usable);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
   try {
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude.toFixed(2)}&longitude=${loc.longitude.toFixed(2)}&current=temperature_2m,weather_code,is_day`, { signal: controller.signal });
-    if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
-    const cur = ((await res.json()) as { current?: { temperature_2m?: number; weather_code?: number; is_day?: number } }).current;
+    const { current: cur } = await fetchJson<{ current?: { temperature_2m?: number; weather_code?: number; is_day?: number } }>(
+      `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude.toFixed(2)}&longitude=${loc.longitude.toFixed(2)}&current=temperature_2m,weather_code,is_day`,
+      { timeoutMs: 10000 },
+    );
     if (typeof cur?.temperature_2m !== 'number' || typeof cur.weather_code !== 'number') throw new Error('Open-Meteo: beklenmeyen yanıt');
     const next: Cache = { at: Date.now(), lat: loc.latitude, lon: loc.longitude, temp: cur.temperature_2m, code: cur.weather_code, isDay: cur.is_day !== 0 };
     await writeJSON(KEYS.weather, next);
     return toWeather(next);
   } catch (e) {
-    console.warn('[hava]', e instanceof Error ? e.message : e);
+    logWarn('hava', e);
     return usable && Date.now() - usable.at < STALE_MS ? toWeather(usable) : null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

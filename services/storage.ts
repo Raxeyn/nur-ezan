@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { logWarn } from './http';
 
 export const KEYS = {
   settings: 'nur.settings.v1',
@@ -7,6 +8,9 @@ export const KEYS = {
   tracker: 'nur.tracker.v1',
   progress: 'nur.progress.v1',
   weather: 'nur.weather.v1',
+  quranLast: 'nur.quran.last.v1',
+  radio: 'nur.radio.stations.v3',
+  radioFavorites: 'nur.radio.favorites.v1',
   events: 'nur.events.v1',
   widget: 'nur.widget',
   lastApkCheck: 'nur.update.lastApkCheck',
@@ -26,7 +30,7 @@ export async function readJSON<T>(key: string): Promise<T | null> {
 export async function writeJSON(key: string, value: unknown): Promise<void> {
   try {
     await AsyncStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // depolama dolu vb. — sessizce geç
+  } catch (e) {
+    logWarn('depo', e);
   }
 }

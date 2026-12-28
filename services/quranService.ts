@@ -1,4 +1,15 @@
-import { readJSON, writeJSON } from './storage';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readCacheFile, writeCacheFile } from './fileCache';
+import { fetchJson, logWarn } from './http';
+import { KEYS, readJSON, writeJSON } from './storage';
+
+const FOLDER = 'kuran';
+const OLD_PREFIX = 'nur.quran.surah.v2.';
+
+export interface LastRead {
+  surah: number;
+  ayah: number;
+}
 
 export interface SurahMeta {
   number: number;
@@ -17,7 +28,6 @@ export interface AyahItem {
 
 export interface SurahDetail {
   meta: SurahMeta;
-  fullAudioUrl: string;
   ayahs: AyahItem[];
 }
 
@@ -39,18 +49,6 @@ const TURKISH_SURAH_NAMES: Record<number, string> = {
   113: 'Felak', 114: 'Nâs',
 };
 
-export const POPULAR_SURAHS: SurahMeta[] = [1, 36, 55, 67, 94, 97, 103, 108, 112, 113, 114].map((n) => ({
-  number: n,
-  name: '',
-  englishName: TURKISH_SURAH_NAMES[n],
-  turkishName: TURKISH_SURAH_NAMES[n],
-  numberOfAyahs: 0,
-}));
-
-export function fullSurahAudioUrl(surahNumber: number): string {
-  return `https://server8.mp3quran.net/afs/${String(surahNumber).padStart(3, '0')}.mp3`;
-}
-
 interface AlQuranListResponse {
   code: number;
   data: { number: number; name: string; englishName: string; numberOfAyahs: number }[];
@@ -62,9 +60,7 @@ export async function fetchAllSurahs(): Promise<SurahMeta[]> {
   if (cached && cached.length === 114) return cached;
 
   try {
-    const res = await fetch('https://api.alquran.cloud/v1/surah');
-    if (!res.ok) throw new Error('API error');
-    const json = (await res.json()) as AlQuranListResponse;
+    const json = await fetchJson<AlQuranListResponse>('https://api.alquran.cloud/v1/surah');
     if (json.code !== 200 || !json.data) throw new Error('Invalid');
     const list: SurahMeta[] = json.data.map((s) => ({
       number: s.number,
@@ -75,7 +71,8 @@ export async function fetchAllSurahs(): Promise<SurahMeta[]> {
     }));
     await writeJSON(key, list);
     return list;
-  } catch {
+  } catch (e) {
+    logWarn('kuran', e);
     return Object.entries(TURKISH_SURAH_NAMES).map(([n, tr]) => ({
       number: Number(n),
       name: '',
@@ -96,14 +93,10 @@ interface AlQuranEditionResponse {
 }
 
 export async function fetchSurah(surahNumber: number): Promise<SurahDetail> {
-  const cacheKey = `nur.quran.surah.v2.${surahNumber}`;
-  const cached = await readJSON<SurahDetail>(cacheKey);
-  if (cached && cached.ayahs.length > 0) return cached;
+  const cached = await readCacheFile<SurahDetail>(FOLDER, String(surahNumber));
+  if (cached && cached.ayahs?.length > 0) return cached;
 
-  const url = `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,tr.diyanet,ar.alafasy`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Sure yüklenemedi');
-  const json = (await res.json()) as AlQuranEditionResponse;
+  const json = await fetchJson<AlQuranEditionResponse>(`https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,tr.diyanet,ar.alafasy`, { timeoutMs: 30000 });
   if (json.code !== 200 || !json.data || json.data.length < 3) throw new Error('Geçersiz Kur’an API yanıtı');
 
   const [ar, tr, audio] = json.data;
@@ -115,7 +108,6 @@ export async function fetchSurah(surahNumber: number): Promise<SurahDetail> {
       turkishName: TURKISH_SURAH_NAMES[ar.number] ?? ar.englishName,
       numberOfAyahs: ar.numberOfAyahs,
     },
-    fullAudioUrl: fullSurahAudioUrl(ar.number),
     ayahs: ar.ayahs.map((a, idx) => ({
       numberInSurah: a.numberInSurah,
       arabic: a.text,
@@ -124,6 +116,23 @@ export async function fetchSurah(surahNumber: number): Promise<SurahDetail> {
     })),
   };
 
-  await writeJSON(cacheKey, detail);
+  await writeCacheFile(FOLDER, String(surahNumber), detail);
   return detail;
+}
+
+export const getLastRead = () => readJSON<LastRead>(KEYS.quranLast);
+export const setLastRead = (v: LastRead) => writeJSON(KEYS.quranLast, v);
+
+/** Önceki sürümlerin AsyncStorage'a yazdığı sureleri dosyaya taşır ve ayar veritabanında yer açar (bir kez iş yapar). */
+export async function migrateQuranCache(): Promise<void> {
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(OLD_PREFIX));
+    for (const key of keys) {
+      const detail = await readJSON<SurahDetail>(key);
+      if (detail?.ayahs?.length) await writeCacheFile(FOLDER, key.slice(OLD_PREFIX.length), detail);
+      await AsyncStorage.removeItem(key);
+    }
+  } catch (e) {
+    logWarn('kuran', e);
+  }
 }

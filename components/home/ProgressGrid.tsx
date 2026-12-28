@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '@/components/Icon';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -12,7 +12,7 @@ import { prayedCount, streakOf } from '@/services/prayerTracker';
 
 const NUM = new Intl.NumberFormat('tr-TR');
 
-function Tile({ icon, title, value, goal, unit, note, onPress }: { icon: keyof typeof Ionicons.glyphMap; title: string; value: number; goal: number; unit: string; note: string; onPress: () => void }) {
+function Tile({ icon, title, value, goal, unit, note, onPress }: { icon: IconName; title: string; value: number; goal: number; unit: string; note: string; onPress: () => void }) {
   const theme = useTheme();
   const ratio = Math.min(1, goal > 0 ? value / goal : 0);
   return (
@@ -24,7 +24,7 @@ function Tile({ icon, title, value, goal, unit, note, onPress }: { icon: keyof t
       accessibilityLabel={`${title}: ${value} / ${goal} ${unit}. ${note}`}
     >
       <View className="flex-row items-center">
-        <Ionicons name={ratio >= 1 ? 'checkmark-circle' : icon} size={18} color={theme.accent} />
+        <Icon name={ratio >= 1 ? 'checkmark-circle' : icon} size={18} color={theme.accent} />
         <Txt variant="muted" className="ml-2 flex-1" numberOfLines={1}>
           {title}
         </Txt>
@@ -62,7 +62,7 @@ export function ProgressGrid({ date }: { date: string }) {
       <View className="mb-3 flex-row items-center justify-between">
         <Txt variant="h2">Bugünkü ilerlemen</Txt>
         <Pressable onPress={() => setGoalsOpen(true)} hitSlop={12} className="flex-row items-center" accessibilityRole="button">
-          <Ionicons name="options-outline" size={16} color={theme.accent} />
+          <Icon name="options-outline" size={16} color={theme.accent} />
           <Txt variant="accent" className="ml-1.5">
             Hedefler
           </Txt>
@@ -71,7 +71,7 @@ export function ProgressGrid({ date }: { date: string }) {
       <View className="flex-row flex-wrap" style={{ gap: 10 }}>
         <Tile icon="checkmark-done-outline" title="Namaz" value={prayed} goal={5} unit="vakit" note={left(prayed, 5, 'vakit')} onPress={() => router.navigate('/takip')} />
         <Tile icon="book-outline" title="Kur’an" value={day.ayahs.length} goal={progress.quranGoal} unit="ayet" note={left(day.ayahs.length, progress.quranGoal, 'ayet')} onPress={() => router.navigate('/kuran')} />
-        <Tile icon="ellipse-outline" title="Zikir" value={day.zikir} goal={progress.zikirGoal} unit="zikir" note={left(day.zikir, progress.zikirGoal, 'zikir')} onPress={() => router.navigate('/dualar-ramazan')} />
+        <Tile icon="tespih" title="Zikir" value={day.zikir} goal={progress.zikirGoal} unit="zikir" note={left(day.zikir, progress.zikirGoal, 'zikir')} onPress={() => router.navigate({ pathname: '/dualar-ramazan', params: { bolum: 'zikir' } })} />
         <Tile icon="flame-outline" title="Seri" value={streak} goal={milestone} unit="gün" note={streak > 0 ? 'Beş vakit, aralıksız' : 'Beş vakti tamamla'} onPress={() => router.navigate('/takip')} />
       </View>
 

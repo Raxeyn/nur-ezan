@@ -1,10 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from './Icon';
 import { Pressable, View } from 'react-native';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { Txt } from './Txt';
 
-export function Button({ label, onPress, icon, variant = 'primary', className = '', disabled }: { label: string; onPress: () => void; icon?: keyof typeof Ionicons.glyphMap; variant?: 'primary' | 'ghost'; className?: string; disabled?: boolean }) {
+export function Button({ label, onPress, icon, variant = 'primary', className = '', disabled }: { label: string; onPress: () => void; icon?: IconName; variant?: 'primary' | 'ghost'; className?: string; disabled?: boolean }) {
   const theme = useTheme();
   const h = useHaptics();
   const primary = variant === 'primary';
@@ -26,10 +26,10 @@ export function Button({ label, onPress, icon, variant = 'primary', className = 
     >
       {icon ? (
         <View className="mr-2">
-          <Ionicons name={icon} size={18} color={primary ? theme.onAccent : theme.text} />
+          <Icon name={icon} size={18} color={primary ? theme.onAccent : theme.text} />
         </View>
       ) : null}
-      <Txt className="text-base font-semibold" style={{ color: primary ? theme.onAccent : theme.text }}>
+      <Txt className="shrink text-center font-semibold" numberOfLines={2} style={{ color: primary ? theme.onAccent : theme.text }}>
         {label}
       </Txt>
     </Pressable>

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
 import { applyAccent, CUSTOM_THEMES, fontScaleValue, PALETTES, type Theme, type ThemePeriod } from '@/constants/theme';
 import type { PrayerKey } from '@/constants/prayers';
 import { usePrayer } from '@/context/PrayerContext';
@@ -25,12 +25,12 @@ function fallbackPeriod(h: number): ThemePeriod {
 }
 
 /**
- * Seçili temayı döndürür:
+ * Seçili temayı hesaplar:
  *  - 'vakit': günün vaktine göre otomatik (Seher / Gündüz / İkindi / Akşam / Gece tonları)
- *  - 'koyu' | 'acik' | 'amoled' ve klasik renkli temalar: sabit
+ *  - diğerleri: sabit
  * Ayarlardaki vurgu rengi ve yazı boyutu ölçeği üstüne uygulanır.
  */
-export function useTheme(): Theme {
+function useResolvedTheme(): Theme {
   const { days } = usePrayer();
   const { settings } = useSettings();
   const now = useNow(60000);
@@ -46,4 +46,17 @@ export function useTheme(): Theme {
     const base = key.startsWith('vakit:') ? PALETTES[key.slice(6) as ThemePeriod] : (CUSTOM_THEMES[key as keyof typeof CUSTOM_THEMES] ?? PALETTES.yatsi);
     return { ...applyAccent(base, settings.accent), fontScale: fontScaleValue(settings.fontScale) };
   }, [key, settings.accent, settings.fontScale]);
+}
+
+const ThemeCtx = createContext<Theme | null>(null);
+
+/** Tema bir kez hesaplanıp dağıtılır (önceden her yazı ve simge kendi zamanlayıcısını kuruyordu). */
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  return createElement(ThemeCtx.Provider, { value: useResolvedTheme() }, children);
+}
+
+export function useTheme(): Theme {
+  const theme = useContext(ThemeCtx);
+  if (!theme) throw new Error('useTheme, ThemeProvider içinde kullanılmalı');
+  return theme;
 }
