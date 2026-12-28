@@ -1,8 +1,9 @@
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Line, LinearGradient, Stop } from 'react-native-svg';
 import { PRAYER_LABELS } from '@/constants/prayers';
+import { useLoop } from '@/hooks/useMotion';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import type { PrayerMoment } from '@/services/prayerTimeService';
@@ -30,7 +31,7 @@ function fmt(ms: number) {
  * Bir önceki vakitten sonrakine ilerleyen dairesel geri sayım.
  * Sadece bu bileşen saniyede bir yeniden çizilir; Hafif Modda 15 sn'de bir ve animasyonsuz.
  */
-export const CountdownRing = memo(function CountdownRing({ current, next, lite, preview, onTick }: { current?: PrayerMoment; next?: PrayerMoment; lite: boolean; preview?: boolean; onTick?: () => void }) {
+export const CountdownRing = memo(function CountdownRing({ current, next, lite, motion, preview, onTick }: { current?: PrayerMoment; next?: PrayerMoment; lite: boolean; motion: boolean; preview?: boolean; onTick?: () => void }) {
   const theme = useTheme();
   const now = useNow(preview ? 60000 : lite ? 15000 : 1000);
   const remaining = next ? next.at.getTime() - now.getTime() : 0;
@@ -41,11 +42,17 @@ export const CountdownRing = memo(function CountdownRing({ current, next, lite, 
 
   const total = next && current ? next.at.getTime() - current.at.getTime() : 6 * 3600000;
   const progress = next ? Math.min(1, Math.max(0, 1 - remaining / total)) : 0;
-  const shown = useSharedValue(lite ? progress : 0);
+  const shown = useSharedValue(motion ? 0 : progress);
+  const first = useRef(true);
   useEffect(() => {
     // İlk açılışta dolarak gelir, sonra her saniye pürüzsüz ilerler (UI iş parçacığında)
-    shown.value = lite ? progress : withTiming(progress, { duration: 950, easing: Easing.out(Easing.quad) });
-  }, [progress, lite, shown]);
+    shown.value = motion ? withTiming(progress, { duration: first.current ? 1500 : 950, easing: Easing.out(first.current ? Easing.cubic : Easing.quad) }) : progress;
+    first.current = false;
+  }, [progress, motion, shown]);
+  const breath = useLoop(motion, 1900);
+  // Halkanın ucundaki ışık
+  const tip = useAnimatedStyle(() => ({ transform: [{ rotate: `${shown.value * 360}deg` }] }));
+  const halo = useAnimatedStyle(() => ({ opacity: 0.5 - breath.value * 0.35, transform: [{ scale: 1 + breath.value * 0.55 }] }));
   const ring = useAnimatedProps(() => ({ strokeDashoffset: C * (1 - shown.value) }));
 
   if (!next) {
@@ -79,6 +86,12 @@ export const CountdownRing = memo(function CountdownRing({ current, next, lite, 
         <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={theme.accent} strokeOpacity={0.13} strokeWidth={STROKE} fill="none" />
         <AnimatedCircle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke="url(#halka)" strokeWidth={STROKE} strokeLinecap="round" fill="none" strokeDasharray={`${C} ${C}`} animatedProps={ring} />
       </Svg>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: SIZE, height: SIZE, alignItems: 'center' }, tip]}>
+        <View style={{ marginTop: SIZE / 2 - R - 11, width: 22, height: 22, alignItems: 'center', justifyContent: 'center' }}>
+          <Animated.View style={[{ position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: theme.accentSoft }, halo]} />
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.onAccent }} />
+        </View>
+      </Animated.View>
       <Txt variant="muted">Sıradaki vakit</Txt>
       <Txt style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', color: theme.accent }}>
         {name} {hhmm}

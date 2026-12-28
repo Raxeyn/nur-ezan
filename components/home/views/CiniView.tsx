@@ -1,8 +1,11 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { memo } from 'react';
 import { View } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { Txt } from '@/components/Txt';
 import type { Theme } from '@/constants/theme';
+import { useEnter, useLoop } from '@/hooks/useMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { CenterCount, DIGITS, fit, rowLabel, useCountdown, type HomeViewProps } from './shared';
 
@@ -18,6 +21,7 @@ function star(cx: number, cy: number, r: number) {
 }
 
 const HEIGHT = 312;
+const BIG = 304;
 
 /** Yıldız ve haç çinisi: yıldızlar uç uca dizilir, aralarında haçlar kendiliğinden oluşur. Saniyelik çizime girmez. */
 const Tiles = memo(function Tiles({ width, theme }: { width: number; theme: Theme }) {
@@ -35,8 +39,6 @@ const Tiles = memo(function Tiles({ width, theme }: { width: number; theme: Them
       {list.map((t, i) => (
         <Path key={`i${i}`} d={star(t.x, t.y, step / 5)} fill={theme.accent} fillOpacity={t.k ? 0.5 : 0.75} />
       ))}
-      <Path d={star(width / 2, cy, 150)} fill={theme.bg} stroke={theme.accent} strokeWidth={2} />
-      <Path d={star(width / 2, cy, 138)} fill={theme.glass} stroke={theme.accent} strokeOpacity={0.4} strokeWidth={1} />
     </Svg>
   );
 });
@@ -46,10 +48,27 @@ export function CiniView(props: HomeViewProps) {
   const { width, rows } = props;
   const theme = useTheme();
   const c = useCountdown(props);
+  const enter = useEnter(props.motion, 1300, 100);
+  const wave = useLoop(props.motion, 6500, false);
+  // Yıldız 45 derecede kendisiyle çakışır: dönüş desenin kendi simetrisidir
+  const bigStar = useAnimatedStyle(() => ({ transform: [{ rotate: `${(enter.value - 1) * 90}deg` }, { scale: 0.82 + enter.value * 0.18 }] }));
+  const sheen = useAnimatedStyle(() => ({ transform: [{ translateX: interpolate(wave.value, [0, 0.4, 1], [-180, width + 60, width + 60]) }, { rotate: '18deg' }] }));
   return (
     <View>
       <View accessible accessibilityLabel={c.label} style={{ height: HEIGHT, borderRadius: 6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
         <Tiles width={width} theme={theme} />
+        {/* Sırın üstünden geçen ışık */}
+        {props.motion ? (
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: -40, width: 130, height: HEIGHT + 80 }, sheen]}>
+            <LinearGradient colors={[theme.accentSoft + '00', theme.accentSoft + '59', theme.accentSoft + '00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
+          </Animated.View>
+        ) : null}
+        <Animated.View style={[{ position: 'absolute', width: BIG, height: BIG }, bigStar]}>
+          <Svg width={BIG} height={BIG}>
+            <Path d={star(BIG / 2, BIG / 2, 150)} fill={theme.bg} stroke={theme.accent} strokeWidth={2} />
+            <Path d={star(BIG / 2, BIG / 2, 138)} fill={theme.glass} stroke={theme.accent} strokeOpacity={0.4} strokeWidth={1} />
+          </Svg>
+        </Animated.View>
         <CenterCount c={c} size={42} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>

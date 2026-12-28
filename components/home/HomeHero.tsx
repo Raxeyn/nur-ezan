@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { View } from 'react-native';
 import { Txt } from '@/components/Txt';
 import type { HomeViewId } from '@/constants/homeViews';
+import { useMotion } from '@/hooks/useMotion';
 import { prayerRows } from '@/services/dayGeometry';
 import { AkisView } from './views/AkisView';
 import { CiniView } from './views/CiniView';
@@ -29,7 +30,8 @@ const VIEWS: Record<HomeViewId, ComponentType<HomeViewProps>> = {
 };
 
 /** Ana ekranın üst bölümü: seçili görünümde geri sayım ve günün vakitleri. */
-export function HomeHero({ view, ...props }: Omit<HomeViewProps, 'rows'> & { view: HomeViewId }) {
+export function HomeHero({ view, ...props }: Omit<HomeViewProps, 'rows' | 'motion'> & { view: HomeViewId }) {
+  const motion = useMotion();
   if (!props.next || !props.today) {
     return (
       <View className="items-center justify-center" style={{ height: 240 }}>
@@ -38,5 +40,5 @@ export function HomeHero({ view, ...props }: Omit<HomeViewProps, 'rows'> & { vie
     );
   }
   const View_ = VIEWS[view];
-  return <View_ {...props} rows={prayerRows(props.today, props.current, props.next)} />;
+  return <View_ {...props} motion={motion} rows={prayerRows(props.today, props.current, props.next)} />;
 }

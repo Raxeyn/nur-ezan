@@ -17,6 +17,8 @@ export interface HomeViewProps {
   next?: PrayerMoment;
   rows: PrayerRow[];
   lite: boolean;
+  /** Hareketli çizim (Hafif Modda kapalı) */
+  motion: boolean;
   /** Ayarlardaki küçük önizleme: saniyelik sayaç çalışmaz */
   preview?: boolean;
   onTick?: () => void;

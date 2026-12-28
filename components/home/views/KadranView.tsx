@@ -1,8 +1,10 @@
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Icon } from '@/components/Icon';
 import { Txt } from '@/components/Txt';
 import { PRAYER_ICONS } from '@/constants/prayers';
+import { useEnter, useLoop } from '@/hooks/useMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { dialArc, dialPoint, toMin } from '@/services/dayGeometry';
 import { CenterCount, DIGITS, rowLabel, useCountdown, type HomeViewProps } from './shared';
@@ -17,7 +19,11 @@ export function KadranView(props: HomeViewProps) {
   const mid = size / 2;
   const r = mid - 66;
   const rows = props.rows.filter((x) => x.time !== '--:--');
-  const hand = dialPoint(c.min, r, mid);
+  const enter = useEnter(props.motion, 1500, 150);
+  const wave = useLoop(props.motion, 2400, false);
+  const angle = ((c.min - 720) / 1440) * 360;
+  const hand = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle - 200 * (1 - enter.value)}deg` }] }));
+  const ripple = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - wave.value), transform: [{ scale: 1 + wave.value * 1.1 }] }));
   // Yatsı dilimi gece yarısını aşıp imsağa kadar sürer; imsaktan önce de "şimdi" yatsıdır
   const active = rows.findIndex((x) => x.state === 'now');
   const activeIndex = active >= 0 ? active : rows.length - 1;
@@ -38,9 +44,14 @@ export function KadranView(props: HomeViewProps) {
             // Dilim uçlarında simge düğümlerine yer kalır
             return <Path key={row.key} d={dialArc(from + 26, to - 26, r, mid)} stroke={i === activeIndex ? theme.accent : theme.fillStrong} strokeWidth={i === activeIndex ? 7 : 3} strokeLinecap="round" fill="none" />;
           })}
-          <Line {...(({ x, y }) => ({ x1: x, y1: y }))(dialPoint(c.min, r - 34, mid))} x2={hand.x} y2={hand.y} stroke={theme.text} strokeWidth={2.5} strokeLinecap="round" />
-          <Circle cx={hand.x} cy={hand.y} r={6} fill={theme.text} stroke={theme.bg} strokeWidth={2} />
         </Svg>
+        {/* İbre: açılışta bir önceki geceden şu ana süpürür */}
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, hand]}>
+          <Svg width={size} height={size}>
+            <Line x1={mid} y1={mid - r + 34} x2={mid} y2={mid - r} stroke={theme.text} strokeWidth={2.5} strokeLinecap="round" />
+            <Circle cx={mid} cy={mid - r} r={6} fill={theme.text} stroke={theme.bg} strokeWidth={2} />
+          </Svg>
+        </Animated.View>
         {rows.map((row) => {
           const p = dialPoint(toMin(row.time), r, mid);
           const u = dialPoint(toMin(row.time), 1, 0);
@@ -50,6 +61,7 @@ export function KadranView(props: HomeViewProps) {
           const color = on ? theme.accent : theme.text;
           return (
             <View key={row.key} style={{ position: 'absolute', left: 0, top: 0 }} accessible accessibilityLabel={rowLabel(row)}>
+              {on ? <Animated.View style={[{ position: 'absolute', left: p.x - 13, top: p.y - 13, width: 26, height: 26, borderRadius: 13, backgroundColor: theme.accent }, ripple]} /> : null}
               <View style={{ position: 'absolute', left: p.x - 13, top: p.y - 13, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.accent : theme.bg, borderWidth: 1.5, borderColor: on ? theme.accent : theme.fillStrong }}>
                 <Icon name={PRAYER_ICONS[row.key]} size={14} color={on ? theme.onAccent : theme.textMuted} />
               </View>

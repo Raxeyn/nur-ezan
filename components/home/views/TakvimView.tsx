@@ -1,5 +1,8 @@
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { Txt } from '@/components/Txt';
+import { useEnter } from '@/hooks/useMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { dayOfYear } from '@/services/dayGeometry';
 import { DIGITS, fit, fitTime, rowLabel, useCountdown, type HomeViewProps } from './shared';
@@ -16,16 +19,26 @@ export function TakvimView(props: HomeViewProps) {
   const { width, today, rows } = props;
   const theme = useTheme();
   const c = useCountdown(props);
-  const y = dayOfYear(c.now);
-  const numeral = Math.min(width * 0.46, 176) / theme.fontScale;
-  const holes = Math.floor(width / 26);
+  const [head, setHead] = useState(0);
+  const [torn, setTorn] = useState(!props.motion);
+  const yesterday = new Date(c.now.getFullYear(), c.now.getMonth(), c.now.getDate() - 1);
+  const fall = useEnter(props.motion, 1000, 700);
+  const tear = useAnimatedStyle(() => ({
+    opacity: head ? interpolate(fall.value, [0, 0.6, 1], [1, 1, 0]) : 0,
+    transform: [{ translateY: fall.value * fall.value * 260 }, { translateX: -fall.value * 40 }, { rotate: `${-fall.value * 17}deg` }],
+  }));
+  useEffect(() => {
+    if (torn) return;
+    const t = setTimeout(() => setTorn(true), 1900);
+    return () => clearTimeout(t);
+  }, [torn]);
   return (
     <View style={{ paddingBottom: 12 }}>
       {/* Alttaki yapraklar */}
       <View style={{ position: 'absolute', left: 14, right: 14, top: 30, bottom: 0, borderRadius: 10, backgroundColor: '#B9BCC4' }} />
       <View style={{ position: 'absolute', left: 7, right: 7, top: 30, bottom: 6, borderRadius: 10, backgroundColor: '#DDDFE4' }} />
-      <View style={{ borderRadius: 10, overflow: 'hidden', backgroundColor: PAPER }}>
-        <View style={{ backgroundColor: RED, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+      <View>
+        <View onLayout={(e) => setHead(e.nativeEvent.layout.height)} style={{ zIndex: 2, borderTopLeftRadius: 10, borderTopRightRadius: 10, overflow: 'hidden', backgroundColor: RED, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Txt numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: fit(theme, 21), fontWeight: '800', color: '#FFFFFF' }}>
             {MONTH.format(c.now)} {c.now.getFullYear()}
           </Txt>
@@ -34,24 +47,14 @@ export function TakvimView(props: HomeViewProps) {
               {today.hijri.day} {today.hijri.monthName} {today.hijri.year}
             </Txt>
           ) : null}
+          {/* Koparma yeri */}
+          <View style={{ position: 'absolute', left: 6, right: 6, bottom: -5, flexDirection: 'row', justifyContent: 'space-around' }}>
+            {Array.from({ length: Math.floor(width / 26) }, (_, i) => (
+              <View key={i} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: PAPER }} />
+            ))}
+          </View>
         </View>
-        {/* Koparma yeri */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: -5, paddingHorizontal: 6 }}>
-          {Array.from({ length: holes }, (_, i) => (
-            <View key={i} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: PAPER }} />
-          ))}
-        </View>
-        <View style={{ alignItems: 'center', paddingTop: 2 }}>
-          <Txt allowFontScaling={false} style={{ fontSize: numeral, lineHeight: numeral * 1.05, fontWeight: '900', letterSpacing: -numeral * theme.fontScale * 0.04, color: c.now.getDay() === 0 ? RED : INK, ...DIGITS }}>
-            {c.now.getDate()}
-          </Txt>
-          <Txt maxFontSizeMultiplier={1.15} style={{ fontSize: fit(theme, 25), lineHeight: fit(theme, 32), fontWeight: '800', color: INK }}>
-            {WEEKDAY.format(c.now)}
-          </Txt>
-          <Txt maxFontSizeMultiplier={1.15} style={{ fontSize: fit(theme, 13), color: SOFT }}>
-            Yılın {y.day}. günü, {y.left > 0 ? `kalan ${y.left}` : 'son gün'}
-          </Txt>
-        </View>
+        <Sheet date={c.now} width={width}>
         <View style={{ flexDirection: 'row', marginTop: 14, marginHorizontal: 12, borderWidth: 1.5, borderColor: INK }}>
           {rows.map((r, i) => {
             const on = r.state === 'next';
@@ -75,7 +78,37 @@ export function TakvimView(props: HomeViewProps) {
             {c.text}
           </Txt>
         </View>
+        </Sheet>
+        {/* Dünün yaprağı kopup düşer */}
+        {torn ? null : (
+          <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, top: head, zIndex: 1, transformOrigin: '100% 0%' }, tear]}>
+            <Sheet date={yesterday} width={width} fill />
+          </Animated.View>
+        )}
       </View>
+    </View>
+  );
+}
+
+/** Yaprağın kırmızı başlığın altındaki kısmı: koparma yeri, gün rakamı ve altındaki bilgiler. */
+function Sheet({ date, width, fill, children }: { date: Date; width: number; fill?: boolean; children?: ReactNode }) {
+  const theme = useTheme();
+  const y = dayOfYear(date);
+  const numeral = Math.min(width * 0.46, 176) / theme.fontScale;
+  return (
+    <View style={{ flex: fill ? 1 : undefined, borderBottomLeftRadius: 10, borderBottomRightRadius: 10, backgroundColor: PAPER }}>
+      <View style={{ alignItems: 'center', paddingTop: 6 }}>
+        <Txt allowFontScaling={false} style={{ fontSize: numeral, lineHeight: numeral * 1.05, fontWeight: '900', letterSpacing: -numeral * theme.fontScale * 0.04, color: date.getDay() === 0 ? RED : INK, ...DIGITS }}>
+            {date.getDate()}
+        </Txt>
+        <Txt maxFontSizeMultiplier={1.15} style={{ fontSize: fit(theme, 25), lineHeight: fit(theme, 32), fontWeight: '800', color: INK }}>
+            {WEEKDAY.format(date)}
+        </Txt>
+        <Txt maxFontSizeMultiplier={1.15} style={{ fontSize: fit(theme, 13), color: SOFT }}>
+            Yılın {y.day}. günü, {y.left > 0 ? `kalan ${y.left}` : 'son gün'}
+        </Txt>
+      </View>
+      {children}
     </View>
   );
 }

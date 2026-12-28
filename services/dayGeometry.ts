@@ -67,6 +67,18 @@ export function tracePath(p: SunPath, from: number, to: number, step = 6): strin
   return `M${pts.join('L')}`;
 }
 
+/** Yolun başından `to` dakikasına kadar örnek noktalar: çizgiyi ve güneşi animasyonla yürütmek için. at: 0–1 (çizgi uzunluğuna göre). */
+export function tracePoints(p: SunPath, to: number, count = 48): { d: string; at: number[]; xs: number[]; ys: number[]; length: number } {
+  const ms = Array.from({ length: count + 1 }, (_, i) => p.start + ((to - p.start) * i) / count);
+  const xs = ms.map(p.x);
+  const ys = ms.map(p.y);
+  const acc = [0];
+  for (let i = 1; i <= count; i++) acc.push(acc[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]));
+  const length = Math.max(acc[count], 0.01);
+  const at = acc.map((v, i) => (acc[count] > 0 ? v / length : i / count));
+  return { d: `M${xs.map((x, i) => `${x.toFixed(1)} ${ys[i].toFixed(1)}`).join('L')}`, at, xs, ys, length };
+}
+
 /** 24 saatlik kadranda nokta: öğle 12:00 tepede, gece yarısı altta. */
 export function dialPoint(min: number, r: number, c: number): { x: number; y: number } {
   const a = ((min - 720) / 1440) * 2 * Math.PI;

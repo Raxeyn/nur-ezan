@@ -1,9 +1,11 @@
 import { Icon } from './Icon';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import { usePrayer } from '@/context/PrayerContext';
 import { useTracker } from '@/context/TrackerContext';
 import { useHaptics } from '@/hooks/useHaptics';
+import { useMotion } from '@/hooks/useMotion';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { ymd } from '@/services/prayerTimeService';
@@ -15,6 +17,7 @@ import { Txt } from './Txt';
 export function TrackerCard() {
   const theme = useTheme();
   const h = useHaptics();
+  const motion = useMotion();
   const { today } = usePrayer();
   const { tracker, mark } = useTracker();
   const now = useNow(30000);
@@ -62,7 +65,11 @@ export function TrackerCard() {
                 className="h-11 w-11 items-center justify-center rounded-full"
                 style={{ backgroundColor: prayed ? theme.accent : theme.fill, borderWidth: 1.5, borderColor: prayed ? theme.accent : theme.glassBorder }}
               >
-                {prayed ? <Icon name="checkmark" size={22} color={theme.onAccent} /> : m ? <Icon name={m === 'muaf' ? 'remove' : 'close'} size={20} color={theme.textMuted} /> : null}
+                {prayed ? (
+                  <Animated.View entering={motion ? ZoomIn.springify().damping(12) : undefined}>
+                    <Icon name="checkmark" size={22} color={theme.onAccent} />
+                  </Animated.View>
+                ) : m ? <Icon name={m === 'muaf' ? 'remove' : 'close'} size={20} color={theme.textMuted} /> : null}
               </View>
               <Txt variant="small" className="mt-1.5">
                 {NAMAZ_LABELS[p]}

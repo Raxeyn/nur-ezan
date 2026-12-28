@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { HOME_VIEWS } from '@/constants/homeViews';
-import { dayOfYear, dialPoint, prayerRows, sunPath } from '@/services/dayGeometry';
+import { dayOfYear, dialPoint, prayerRows, sunPath, tracePoints } from '@/services/dayGeometry';
 import { getCurrentAndNext, type DayTimes } from '@/services/prayerTimeService';
 import { normalizeSettings } from '@/services/settings';
 
@@ -44,4 +44,16 @@ test('görünüm ayarı: 10 görünüm, bozuk değer varsayılana döner', () =>
   expect(normalizeSettings({ homeView: 'tespih' }).homeView).toBe('tespih');
   expect(normalizeSettings({ homeView: 'yok' as never }).homeView).toBe('ufuk');
   expect(normalizeSettings({}).homeView).toBe('ufuk');
+});
+
+test('güneşin animasyon yolu baştan şu ana kadar kesintisiz artar', () => {
+  const p = sunPath(times, 350, 190, 150, 30);
+  const t = tracePoints(p, 672);
+  expect(t.at[0]).toBe(0);
+  expect(t.at.at(-1)).toBeCloseTo(1);
+  expect(t.at.every((v, i) => i === 0 || v > t.at[i - 1])).toBe(true);
+  expect(t.xs.at(-1)).toBeCloseTo(p.x(672));
+  // Gece yarısından sonra yol henüz başlamamıştır: animasyon aralığı yine geçerli kalmalı
+  const bos = tracePoints(p, p.start);
+  expect(bos.at.every((v, i) => i === 0 || v > bos.at[i - 1])).toBe(true);
 });

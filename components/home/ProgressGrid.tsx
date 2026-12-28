@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Chip } from '@/components/Chip';
+import { ProgressBar } from '@/components/ProgressBar';
+import { Springy } from '@/components/Springy';
 import { Txt } from '@/components/Txt';
 import { useTracker } from '@/context/TrackerContext';
 import { useTheme } from '@/hooks/useTheme';
@@ -16,10 +18,10 @@ function Tile({ icon, title, value, goal, unit, note, onPress }: { icon: IconNam
   const theme = useTheme();
   const ratio = Math.min(1, goal > 0 ? value / goal : 0);
   return (
-    <Pressable
+    <Springy
       onPress={onPress}
-      className="active:opacity-80"
-      style={{ flexBasis: '47%', flexGrow: 1, borderRadius: 20, padding: 14, backgroundColor: theme.glass, borderWidth: 1, borderColor: theme.glassBorder }}
+      outer={{ flexBasis: '47%', flexGrow: 1 }}
+      style={{ borderRadius: 20, padding: 14, backgroundColor: theme.glass, borderWidth: 1, borderColor: theme.glassBorder }}
       accessibilityRole="button"
       accessibilityLabel={`${title}: ${value} / ${goal} ${unit}. ${note}`}
     >
@@ -35,13 +37,13 @@ function Tile({ icon, title, value, goal, unit, note, onPress }: { icon: IconNam
           / {NUM.format(goal)} {unit}
         </Txt>
       </View>
-      <View className="mt-2.5 overflow-hidden" style={{ height: 5, borderRadius: 3, backgroundColor: theme.fillStrong }}>
-        <View style={{ height: '100%', borderRadius: 3, width: `${ratio * 100}%`, backgroundColor: theme.accent }} />
+      <View className="mt-2.5">
+        <ProgressBar ratio={ratio} />
       </View>
       <Txt variant="small" className="mt-2" numberOfLines={1}>
         {note}
       </Txt>
-    </Pressable>
+    </Springy>
   );
 }
 

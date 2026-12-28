@@ -147,7 +147,7 @@ export default function HomeScreen() {
       ) : null}
 
       {/* Seçili görünüm: geri sayım ve günün vakitleri */}
-      <Animated.View entering={Enter(0)} style={{ marginTop: 4 }}>
+      <Animated.View entering={Enter(0)} style={{ marginTop: 4, zIndex: 1 }}>
         <HomeHero view={settings.homeView} width={width - 36} today={today} current={current} next={next} lite={lite} onTick={onTick} />
       </Animated.View>
 

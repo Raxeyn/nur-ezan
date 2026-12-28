@@ -1,10 +1,11 @@
 import { Icon, type IconName } from '@/components/Icon';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { HolyDays } from '@/components/HolyDays';
 import { QiblaCompass } from '@/components/QiblaCompass';
+import { Springy } from '@/components/Springy';
 import { Txt } from '@/components/Txt';
 import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
@@ -32,14 +33,14 @@ export function QuickActions({ hijri }: { hijri?: HijriInfo }) {
     <>
       <View className="flex-row" style={{ gap: 10 }}>
         {items.map((it) => (
-          <Pressable
+          <Springy
             key={it.id}
+            outer={{ flex: 1 }}
             onPress={() => {
               h.tap();
               it.onPress();
             }}
-            className="flex-1 items-center justify-center active:opacity-80"
-            style={{ minHeight: 70, borderRadius: 18, backgroundColor: it.active ? theme.accent + '26' : theme.glass, borderWidth: 1, borderColor: it.active ? theme.accent : theme.glassBorder }}
+            style={{ alignItems: 'center', justifyContent: 'center', minHeight: 70, borderRadius: 18, backgroundColor: it.active ? theme.accent + '26' : theme.glass, borderWidth: 1, borderColor: it.active ? theme.accent : theme.glassBorder }}
             accessibilityRole="button"
             accessibilityLabel={it.id === 'ezan' ? (playing ? 'Ezanı durdur' : 'Seçili ezanı dinle') : it.label}
           >
@@ -47,7 +48,7 @@ export function QuickActions({ hijri }: { hijri?: HijriInfo }) {
             <Txt variant="small" className="mt-1.5" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: theme.text }}>
               {it.label}
             </Txt>
-          </Pressable>
+          </Springy>
         ))}
       </View>
       <BottomSheet visible={sheet === 'kible'} title="Kıble pusulası" onClose={() => setSheet(null)}>

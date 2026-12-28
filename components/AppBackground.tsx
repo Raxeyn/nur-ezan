@@ -11,22 +11,26 @@ import { useTheme } from '@/hooks/useTheme';
  */
 export function AppBackground({ children }: { children: ReactNode }) {
   const theme = useTheme();
-  const { settings } = useSettings();
+  const { settings, ready } = useSettings();
+  const wasReady = useRef(ready);
   const [prev, setPrev] = useState(theme.gradient);
   const last = useRef(theme.gradient);
   const opacity = useSharedValue(1);
 
   useEffect(() => {
+    // Açılışta kayıtlı ayar okununca gelen ilk tema geçişsiz uygulanır (koyudan açığa göz kırpmasın)
+    const opening = !wasReady.current;
+    wasReady.current = ready;
     if (last.current === theme.gradient) return;
     setPrev(last.current);
     last.current = theme.gradient;
-    if (settings.liteMode) {
+    if (settings.liteMode || opening) {
       opacity.value = 1;
       return;
     }
     opacity.value = 0;
     opacity.value = withTiming(1, { duration: 1600 });
-  }, [theme.gradient, settings.liteMode, opacity]);
+  }, [theme.gradient, settings.liteMode, ready, opacity]);
 
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
 

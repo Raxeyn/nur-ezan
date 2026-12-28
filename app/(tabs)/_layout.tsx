@@ -1,16 +1,31 @@
 import { Tabs } from 'expo-router';
+import { useEffect } from 'react';
 import { Platform, useWindowDimensions, View, type ColorValue } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { MiniPlayer } from '@/components/MiniPlayer';
 import { opaque } from '@/constants/theme';
+import { useMotion } from '@/hooks/useMotion';
 import { useTheme } from '@/hooks/useTheme';
 
 const TAB_HEIGHT = 64;
 
 const icon = (name: IconName) =>
   function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
-    return <Icon name={name} color={typeof color === 'string' ? color : undefined} size={22} strokeWidth={focused ? 2.5 : 1.8} />;
+    const motion = useMotion();
+    const v = useSharedValue(focused ? 1 : 0);
+    useEffect(() => {
+      const to = focused ? 1 : 0;
+      v.value = motion ? withSpring(to, { damping: 11, stiffness: 240 }) : to;
+    }, [focused, motion, v]);
+    // Seçilen sekmenin simgesi hafifçe yükselir
+    const lift = useAnimatedStyle(() => ({ transform: [{ translateY: v.value * -2 }, { scale: 1 + v.value * 0.1 }] }));
+    return (
+      <Animated.View style={lift}>
+        <Icon name={name} color={typeof color === 'string' ? color : undefined} size={22} strokeWidth={focused ? 2.5 : 1.8} />
+      </Animated.View>
+    );
   };
 
 export default function TabsLayout() {
