@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Section } from '@/components/Section';
@@ -43,7 +44,7 @@ export default function WidgetAyarScreen() {
   };
 
   return (
-    <SubScreen title="Widget Düzenle" subtitle="Ana ekran ve kilit ekranı widget'larının görünümü. Değişiklikler anında kaydedilir ve uygulanır.">
+    <SubScreen title="Widget Düzenle" subtitle="Ana ekran widget'larının görünümü. Değişiklikler anında kaydedilir ve uygulanır.">
       <View className="mt-5">
         <WidgetPreview settings={settings} />
         <Txt variant="small" className="mt-2 text-center">
@@ -142,19 +143,8 @@ export default function WidgetAyarScreen() {
       ) : null}
 
       {Platform.OS === 'android' ? (
-        <Section title="Kilit ekranına ekle">
-          <Txt className="font-semibold">Samsung: LockStar</Txt>
-          <Txt variant="muted" className="mt-1">
-            Good Lock → LockStar → kilit ekranını düzenle → boş yere dokun → Widget ekle → NÛR → Kilit Ekranı Vakti.
-          </Txt>
-          <Txt variant="small" className="mt-2">
-            Düzenleyicide görünüp kilit ekranında kayboluyorsa bu, Samsung’un bildiği bir LockStar hatasıdır. Düzenleyip yeniden kaydetmek geçici olarak geri getirir.
-          </Txt>
-          <Txt className="mt-5 font-semibold">Diğer yol: Widgets Anywhere</Txt>
-          <Txt variant="muted" className="mt-1">
-            NÛR widget’ını kilit ekranının üstünde gösteren ayrı, açık kaynak bir uygulama. Erişilebilirlik izni ister; bu geniş bir izindir, yalnızca kendi GitHub sayfasından indir.
-          </Txt>
-          <Button className="mt-3" variant="ghost" icon="download-outline" label="GitHub sayfasını aç" onPress={() => void Linking.openURL('https://github.com/zacharee/LockscreenWidgets/releases').catch(() => {})} />
+        <Section title="Kilit ekranı" dense>
+          <SettingRow icon="lock-screen" title="Vakti kilit ekranında göster" subtitle="Widget'lar ana ekran içindir; kilit ekranı buradan açılır" onPress={() => router.push('/kilit-ekrani')} />
         </Section>
       ) : null}
 

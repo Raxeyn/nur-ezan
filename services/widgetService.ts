@@ -1,4 +1,4 @@
-import { refreshPrayerNotification, refreshWidgets } from '@/modules/nur-widget';
+import { refreshLockOverlay, refreshPrayerNotification, refreshWidgets } from '@/modules/nur-widget';
 import { ayetOfDay } from '@/data/ayetler';
 import { duaOfDay } from '@/data/dualar';
 import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
@@ -29,6 +29,8 @@ export interface WidgetPayload {
   moments: { key: string; label: string; at: number }[];
   /** Bildirim panelindeki vakit kartı (NurPrayerNotification.java okur) */
   sticky: { enabled: boolean; accent: string; showHijri: boolean; style: Settings['stickyBarStyle'] };
+  /** Gerçek kilit ekranındaki vakit çubuğu (NurLockOverlayService.java okur) */
+  lock: Settings['lockScreen'];
   /** Widget görünümü (Widget Düzenleme ekranı) */
   style: WidgetStylePayload;
   ayet: { arabic: string; meaning: string; ref: string };
@@ -102,6 +104,7 @@ export async function syncWidgetData(days: DayTimes[], settings: Settings, locat
       showHijri: settings.stickyShowHijri,
       style: settings.stickyBarStyle,
     },
+    lock: settings.lockScreen,
     style: resolveWidgetStyle(settings.widget, widgetAccent(settings)),
     ayet: todayContent.ayet,
     hijri: todayContent.hijri,
@@ -112,4 +115,5 @@ export async function syncWidgetData(days: DayTimes[], settings: Settings, locat
   if (refresh) refreshWidgets();
   // Yazma bitmeden çağrılmaz: bildirim aynı kaydı okur
   refreshPrayerNotification();
+  refreshLockOverlay();
 }

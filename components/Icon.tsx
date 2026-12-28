@@ -64,6 +64,7 @@ import Send from 'lucide-react-native/icons/send';
 import Settings from 'lucide-react-native/icons/settings';
 import Share2 from 'lucide-react-native/icons/share-2';
 import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
+import Smartphone from 'lucide-react-native/icons/smartphone';
 import Sparkles from 'lucide-react-native/icons/sparkles';
 import Square from 'lucide-react-native/icons/square';
 import Star from 'lucide-react-native/icons/star';
@@ -152,6 +153,7 @@ const ICONS = {
   'options-outline': { icon: SlidersHorizontal },
   'paper-plane-outline': { icon: Send },
   'phone-portrait-outline': { icon: Vibrate },
+  'lock-screen': { icon: Smartphone },
   'pin-outline': { icon: Pin },
   'play': { icon: Play, filled: true },
   'pause': { icon: Pause, filled: true },

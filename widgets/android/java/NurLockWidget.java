@@ -10,9 +10,8 @@ import __PACKAGE__.R;
 import org.json.JSONObject;
 
 /**
- * Kilit ekranı widget'ı: duvar kâğıdının üstünde okunan saydam görünüm. Samsung'da Good Lock → LockStar ile,
- * Android'in kilit ekranı widget'larını destekleyen cihazlarda doğrudan eklenir; ana ekranda da kullanılabilir.
- * LockStar bazı sürümlerde widget'ı kaybettiği için vakit geçişlerine ek olarak 30 dakikada bir yeniden gönderilir.
+ * Küçük vakit çubuğu: ana ekran widget'ı. Aynı görünümü kilit ekranında {@link NurLockOverlayService} kullanır.
+ * Kilit ekranına widget kabul eden telefonlarda (Samsung LockStar vb.) oraya da eklenebilir.
  */
 public class NurLockWidget extends AppWidgetProvider {
   private static final int WHITE = 0xFFFFFFFF;
@@ -31,6 +30,11 @@ public class NurLockWidget extends AppWidgetProvider {
   }
 
   private static RemoteViews build(Context context, JSONObject data, Bundle options) {
+    return build(context, data, NurPrayerWidget.width(options), NurPrayerWidget.height(options));
+  }
+
+  /** w / h: kullanılabilir alan (dp); 0 = bilinmiyor. */
+  static RemoteViews build(Context context, JSONObject data, int w, int h) {
     NurWidgetStyle st = NurWidgetStyle.from(data);
     NurNextPrayer next = NurNextPrayer.from(data);
     // Koyu yarı saydam zeminde açık temanın koyu vurgusu okunmaz
@@ -40,8 +44,6 @@ public class NurLockWidget extends AppWidgetProvider {
     st.text(v, R.id.nur_name, next.known() ? next.label : "NÛR", 17f, WHITE);
     st.text(v, R.id.nur_time, next.known() ? next.hhmm : "uygulamayı açın", next.known() ? 17f : 13f, accent);
     st.text(v, R.id.nur_countdown, null, 14f, 0xE6FFFFFF);
-    int w = NurPrayerWidget.width(options);
-    int h = NurPrayerWidget.height(options);
     next.countdown(v, st.countdown && (w == 0 || w >= 200));
     next.times(v, st, WHITE, MUTED, accent, w >= 230 && h >= 96);
     v.setViewVisibility(R.id.nur_lock_pill, View.VISIBLE);

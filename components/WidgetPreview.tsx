@@ -3,7 +3,7 @@ import { Image, Text, View } from 'react-native';
 import { PRAYER_LABELS, PRAYER_ORDER } from '@/constants/prayers';
 import { usePrayer } from '@/context/PrayerContext';
 import { useNow } from '@/hooks/useNow';
-import { flattenMoments, ymd } from '@/services/prayerTimeService';
+import { flattenMoments, ymd, type PrayerMoment } from '@/services/prayerTimeService';
 import type { Settings } from '@/services/settings';
 import { widgetAccent } from '@/services/widgetService';
 import { resolveWidgetStyle, rgba } from '@/services/widgetStyle';
@@ -146,7 +146,53 @@ const WALLPAPER = ['#1d3b53', '#3f7d9b', '#d9a35f'] as const;
 /** Android Chronometer biçimi: 1 saatin altında "14:05", üstünde "1:14:05" */
 const chrono = (ms: number) => clock(ms).replace(/^00:/, '').replace(/^0(\d:\d\d:)/, '$1');
 
-/** Camili widget'ın ve kilit ekranı widget'ının önizlemesi (nur_widget_camii.xml ve nur_widget_lock.xml karşılığı). */
+function FiveTimes({ next, now, text, muted, accent, scale }: { next?: PrayerMoment; now: Date; text: string; muted: string; accent: string; scale: number }) {
+  const { today } = usePrayer();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      {FIVE.map((k) => {
+        const t = today?.times[k] ?? '--:--';
+        const [h, m] = t.split(':').map(Number);
+        const isNext = next?.key === k && ymd(next.at) === ymd(now);
+        const color = isNext ? accent : h * 60 + m <= nowMin ? muted : text;
+        return (
+          <View key={k} style={{ flex: 1, alignItems: 'center', paddingVertical: 5, borderRadius: 12, backgroundColor: isNext ? rgba(accent, 0.235) : 'transparent' }}>
+            <Text style={{ fontSize: 12 * scale, color }}>{PRAYER_LABELS[k]}</Text>
+            <Text style={{ fontSize: 14 * scale, color, fontWeight: '700' }}>{t}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const DARK_PILL = { borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' } as const;
+
+/** Kilit ekranındaki vakit çubuğu (nur_widget_lock.xml karşılığı). */
+export function LockBar({ settings, now, times }: { settings: Settings; now: Date; times: boolean }) {
+  const { days } = usePrayer();
+  const st = previewStyle(settings);
+  const sc = st.scale;
+  const accent = st.text === '#1F1B14' ? '#F5C26B' : st.accent;
+  const next = flattenMoments(days).find((m) => m.key !== 'gunes' && m.at.getTime() > now.getTime());
+  return (
+    <View testID="widget-lock" style={{ alignItems: 'center' }} accessibilityLabel="Kilit ekranı önizlemesi">
+      <View style={[DARK_PILL, { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6 }]}>
+        <Text style={{ fontSize: 17 * sc, fontWeight: '700', color: '#FFFFFF' }}>{next ? PRAYER_LABELS[next.key] : 'NÛR'}</Text>
+        <Text style={{ marginLeft: 6, fontSize: 17 * sc, fontWeight: '700', color: accent }}>{next ? `${pad(next.at.getHours())}:${pad(next.at.getMinutes())}` : ''}</Text>
+        {st.countdown && next ? <Text style={{ marginLeft: 10, fontSize: 14 * sc, color: 'rgba(255,255,255,0.9)', fontVariant: ['tabular-nums'] }}>{chrono(next.at.getTime() - now.getTime())} kaldı</Text> : null}
+      </View>
+      {times ? (
+        <View style={[DARK_PILL, { alignSelf: 'stretch', marginTop: 6, padding: 3 }]}>
+          <FiveTimes next={next} now={now} text="#FFFFFF" muted="rgba(255,255,255,0.7)" accent={accent} scale={sc} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Camili widget'ın önizlemesi (nur_widget_camii.xml karşılığı). */
 function CamiiPreview({ settings, now }: { settings: Settings; now: Date }) {
   const { days, today, location } = usePrayer();
   const st = previewStyle(settings);
@@ -159,25 +205,7 @@ function CamiiPreview({ settings, now }: { settings: Settings; now: Date }) {
   const hhmm = next ? `${pad(next.at.getHours())}:${pad(next.at.getMinutes())}` : '';
   const left = next ? `${chrono(next.at.getTime() - now.getTime())} kaldı` : '';
 
-  const cells = (text: string, muted: string, accent: string) => (
-    <View style={{ flexDirection: 'row' }}>
-      {FIVE.map((k) => {
-        const t = today?.times[k] ?? '--:--';
-        const [h, m] = t.split(':').map(Number);
-        const isNext = next?.key === k && ymd(next.at) === ymd(now);
-        const color = isNext ? accent : h * 60 + m <= nowMin ? muted : text;
-        return (
-          <View key={k} style={{ flex: 1, alignItems: 'center', paddingVertical: 5, borderRadius: 12, backgroundColor: isNext ? rgba(accent, 0.235) : 'transparent' }}>
-            <Text style={{ fontSize: 12 * sc, color }}>{PRAYER_LABELS[k]}</Text>
-            <Text style={{ fontSize: 14 * sc, color, fontWeight: '700' }}>{t}</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-
   const art = { position: 'absolute', right: 0, bottom: 0, height: CAMII_HEIGHT, width: (CAMII_HEIGHT * 1000) / 520, opacity: 0.9 } as const;
-  const lockAccent = lightBg ? '#F5C26B' : st.accent;
   return (
     <LinearGradient colors={WALLPAPER} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 22, padding: 12 }}>
       <View
@@ -199,18 +227,9 @@ function CamiiPreview({ settings, now }: { settings: Settings; now: Date }) {
           <Text style={{ flex: 1, marginLeft: 8, fontSize: 23 * sc, fontWeight: '700', color: st.accent }}>{hhmm}</Text>
           {st.countdown && next ? <Text style={[pill, { paddingHorizontal: 10, paddingVertical: 4, fontSize: 14 * sc, fontWeight: '700', color: st.text, fontVariant: ['tabular-nums'] }]}>{left}</Text> : null}
         </View>
-        <View style={[pill, { marginTop: 10, padding: 3 }]}>{cells(st.text, st.textMuted, st.accent)}</View>
+        <View style={[pill, { marginTop: 10, padding: 3 }]}><FiveTimes next={next} now={now} text={st.text} muted={st.textMuted} accent={st.accent} scale={sc} /></View>
       </View>
 
-      <Text style={{ marginTop: 14, marginBottom: 6, textAlign: 'center', fontSize: 12, color: '#FFFFFF' }}>Kilit ekranı</Text>
-      <View testID="widget-lock" style={{ alignItems: 'center' }} accessibilityLabel="Kilit ekranı widget önizlemesi">
-        <View style={[{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' }]}>
-          <Text style={{ fontSize: 17 * sc, fontWeight: '700', color: '#FFFFFF' }}>{name}</Text>
-          <Text style={{ marginLeft: 6, fontSize: 17 * sc, fontWeight: '700', color: lockAccent }}>{hhmm}</Text>
-          {st.countdown && next ? <Text style={{ marginLeft: 10, fontSize: 14 * sc, color: 'rgba(255,255,255,0.9)', fontVariant: ['tabular-nums'] }}>{left}</Text> : null}
-        </View>
-        <View style={{ alignSelf: 'stretch', marginTop: 6, padding: 3, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' }}>{cells('#FFFFFF', 'rgba(255,255,255,0.7)', lockAccent)}</View>
-      </View>
     </LinearGradient>
   );
 }

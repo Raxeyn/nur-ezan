@@ -51,6 +51,17 @@ export interface WidgetSettings {
   show: WidgetShow;
 }
 
+/** Gerçek kilit ekranında vakit çubuğu (yerel erişilebilirlik katmanı) */
+export interface LockScreenSettings {
+  enabled: boolean;
+  /** Ekranın üstünden uzaklık, yüzde */
+  position: number;
+  /** Beş vaktin saatlerini de göster */
+  times: boolean;
+}
+
+export const LOCK_POSITION = { min: 10, max: 85, step: 5 };
+
 export interface Settings {
   appName: string;
   appTheme: AppThemeId;
@@ -64,6 +75,7 @@ export interface Settings {
   /** Her vakit için ayrı bildirim ayarı */
   prayerNotifs: PrayerNotifs;
   widget: WidgetSettings;
+  lockScreen: LockScreenSettings;
   /** Bildirimlerde ayet ve hadis göster */
   showHadithInNotifications: boolean;
   /** Bildirim çubuğunda sabit vakit kartı */
@@ -141,6 +153,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adhanEnabled: true,
   prayerNotifs: DEFAULT_PRAYER_NOTIFS,
   widget: DEFAULT_WIDGET,
+  lockScreen: { enabled: false, position: 45, times: true },
   showHadithInNotifications: true,
   stickyBarEnabled: true,
   stickyBarStyle: 'detailed',
@@ -251,6 +264,12 @@ export function normalizeSettings(saved?: unknown): Settings {
   // Siyah-lila marka temasına tek seferlik geçiş: yalnızca tema seçmemiş (otomatik) kullanıcılar; seçilmiş tema korunur
   if (Object.keys(stored).length > 0 && stored.uiVersion !== DEFAULT_SETTINGS.uiVersion && merged.appTheme === 'vakit') merged.appTheme = 'nur';
   merged.uiVersion = DEFAULT_SETTINGS.uiVersion;
+  const lock = (merged.lockScreen ?? {}) as Partial<LockScreenSettings>;
+  merged.lockScreen = {
+    enabled: lock.enabled === true,
+    position: typeof lock.position === 'number' && Number.isFinite(lock.position) ? Math.min(LOCK_POSITION.max, Math.max(LOCK_POSITION.min, Math.round(lock.position))) : DEFAULT_SETTINGS.lockScreen.position,
+    times: lock.times !== false,
+  };
   if (typeof merged.stickyShowHijri !== 'boolean') merged.stickyShowHijri = DEFAULT_SETTINGS.stickyShowHijri;
   return merged;
 }

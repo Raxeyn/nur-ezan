@@ -3,6 +3,7 @@ package expo.modules.nurwidget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -46,6 +47,22 @@ class NurWidgetModule : Module() {
         return@Function false
       }
       context.sendBroadcast(Intent(context, cls).setAction("${context.packageName}.NUR_NOTIFICATION_REFRESH"))
+      true
+    }
+
+    // Kullanıcı erişilebilirlik ayarından NÛR kilit ekranı hizmetini açtı mı?
+    Function("isLockServiceEnabled") {
+      val context = appContext.reactContext ?: return@Function false
+      val list = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+      list.split(':').mapNotNull { ComponentName.unflattenFromString(it) }
+        .any { it.packageName == context.packageName && it.className.endsWith(".NurLockOverlayService") }
+    }
+
+    // Çalışan hizmete haber verir: ayar değişti ya da birkaç saniyelik önizleme göster.
+    Function("refreshLockOverlay") { preview: Boolean ->
+      val context = appContext.reactContext ?: return@Function false
+      val action = if (preview) "NUR_LOCK_PREVIEW" else "NUR_LOCK_REFRESH"
+      context.sendBroadcast(Intent("${context.packageName}.$action").setPackage(context.packageName))
       true
     }
   }

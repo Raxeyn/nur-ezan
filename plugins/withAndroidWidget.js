@@ -11,7 +11,7 @@ const WIDGETS = [
   { name: 'NurAyetWidget', info: 'nur_widget_ayet_info', label: 'Günün Ayeti' },
   { name: 'NurHijriWidget', info: 'nur_widget_hijri_info', label: 'Günlük Hicrî Takvim' },
   { name: 'NurDuaWidget', info: 'nur_widget_dua_info', label: 'Günlük Dua' },
-  { name: 'NurLockWidget', info: 'nur_widget_lock_info', label: 'Kilit Ekranı Vakti' },
+  { name: 'NurLockWidget', info: 'nur_widget_lock_info', label: 'Küçük Vakit Çubuğu' },
 ];
 
 function copyDir(src, dest, transform) {
@@ -45,7 +45,9 @@ const withWidgetStrings = (config) =>
     cfg.modResults = add('nur_widget_ayet_desc', 'Her gün ilham veren ayetler');
     cfg.modResults = add('nur_widget_hijri_desc', 'Hicrî tarih, kalan gün sayısı ve özel günler');
     cfg.modResults = add('nur_widget_dua_desc', 'Her gün yeni bir dua ile manevi destek');
-    cfg.modResults = add('nur_widget_lock_desc', 'Kilit ekranında sıradaki vakit ve geri sayım (Samsung: LockStar)');
+    cfg.modResults = add('nur_widget_lock_desc', 'Ana ekran için sıradaki vakit ve geri sayım');
+    cfg.modResults = add('nur_lock_service_label', 'NÛR kilit ekranı vakti');
+    cfg.modResults = add('nur_lock_service_desc', 'Sıradaki namaz vaktini kilit ekranında gösterir. Ekranınızdaki yazıları okumaz, dokunuşlarınızı ve şifrenizi görmez; yalnızca vakit çubuğunu kilit ekranının üstüne çizer.');
     return cfg;
   });
 
@@ -70,6 +72,14 @@ const withWidgetManifest = (config) =>
           action: ['BOOT_COMPLETED', 'MY_PACKAGE_REPLACED', 'TIMEZONE_CHANGED', 'TIME_SET'].map((a) => ({ $: { 'android:name': `android.intent.action.${a}` } })),
         },
       ],
+    });
+    // Kilit ekranında vakit: yalnızca sistem bağlanabilir (BIND_ACCESSIBILITY_SERVICE), kullanıcı ayardan açar
+    const service = '.widget.NurLockOverlayService';
+    app.service = (app.service ?? []).filter((s) => s.$['android:name'] !== service);
+    app.service.push({
+      $: { 'android:name': service, 'android:label': '@string/nur_lock_service_label', 'android:permission': 'android.permission.BIND_ACCESSIBILITY_SERVICE', 'android:exported': 'true' },
+      'intent-filter': [{ action: [{ $: { 'android:name': 'android.accessibilityservice.AccessibilityService' } }] }],
+      'meta-data': [{ $: { 'android:name': 'android.accessibilityservice', 'android:resource': '@xml/nur_lock_service' } }],
     });
     return cfg;
   });

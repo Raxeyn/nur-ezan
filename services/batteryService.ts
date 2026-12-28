@@ -84,3 +84,12 @@ export async function openAppDetails(): Promise<void> {
     await Linking.openSettings();
   }
 }
+
+/** Telefonun erişilebilirlik ayarları (NÛR kilit ekranı hizmeti buradan açılır). */
+export async function openAccessibilitySettings(): Promise<void> {
+  try {
+    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.ACCESSIBILITY_SETTINGS);
+  } catch {
+    await openAppDetails();
+  }
+}

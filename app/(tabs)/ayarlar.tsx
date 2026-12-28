@@ -173,8 +173,9 @@ export default function AyarlarScreen() {
         ) : null}
       </Section>
 
-      <Section title="Widget'lar" dense>
-        <SettingRow icon="grid-outline" title="Widget'ı düzenle" subtitle="Camili veya sade görünüm, renk, saydamlık, sayaç · kilit ekranı" onPress={() => router.push('/widget-ayar')} />
+      <Section title="Kilit ekranı ve widget'lar" dense>
+        <SettingRow icon="lock-screen" title="Kilit ekranında vakit" subtitle={settings.lockScreen.enabled ? 'Açık' : 'Şifre girmeden önce sıradaki vakti gör'} onPress={() => router.push('/kilit-ekrani')} />
+        <SettingRow icon="grid-outline" title="Widget'ı düzenle" subtitle="Camili veya sade görünüm, renk, saydamlık, sayaç" onPress={() => router.push('/widget-ayar')} />
       </Section>
 
       <Section title="Konum">
