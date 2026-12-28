@@ -9,6 +9,8 @@ export const KEYS = {
   progress: 'nur.progress.v1',
   weather: 'nur.weather.v1',
   quranLast: 'nur.quran.last.v1',
+  mushaf: 'nur.quran.mushaf.v1',
+  elifba: 'nur.elifba.v1',
   radio: 'nur.radio.stations.v3',
   radioFavorites: 'nur.radio.favorites.v1',
   events: 'nur.events.v1',

@@ -3,21 +3,10 @@ import { textSize } from '@/constants/typography';
 import { CUSTOM_THEMES, THEME_OPTIONS } from '@/constants/theme';
 import { getUpcomingEvents } from '@/services/eventsService';
 import { migrateQuranCache } from '@/services/quranService';
-import { splitBasmala } from '@/services/quranText';
 import { mergeStations, radioKind } from '@/services/radioService';
 import { luminance } from '@/services/widgetStyle';
 import { memory } from './stubs/async-storage';
 import { files } from './stubs/file-system';
-
-const B = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
-
-test('besmele yalnızca ayete ekli geldiği surelerde ayrılır', () => {
-  expect(splitBasmala(112, 1, `${B} قُلْ هُوَ ٱللَّهُ أَحَدٌ`)).toEqual({ basmala: B, text: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ' });
-  expect(splitBasmala(97, 1, 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ إِنَّآ أَنزَلْنَـٰهُ').text).toBe('إِنَّآ أَنزَلْنَـٰهُ');
-  expect(splitBasmala(1, 1, `\uFEFF${B}`)).toEqual({ basmala: null, text: B });
-  expect(splitBasmala(9, 1, 'بَرَآءَةٌ مِّنَ ٱللَّهِ وَرَسُولِهِۦٓ إِلَى').basmala).toBeNull();
-  expect(splitBasmala(27, 30, `إِنَّهُۥ مِن سُلَيْمَٰنَ وَإِنَّهُۥ ${B}`).basmala).toBeNull();
-});
 
 test('eski sure kayıtları ayar veritabanından dosyaya taşınır', async () => {
   memory.set('nur.quran.surah.v2.112', JSON.stringify({ meta: { number: 112 }, ayahs: [{ numberInSurah: 1 }] }));

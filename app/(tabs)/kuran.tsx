@@ -10,6 +10,7 @@ type Mode = 'mushaf' | 'elifba';
 
 export default function KuranScreen() {
   const [mode, setMode] = useState<Mode>('mushaf');
+  const [lesson, setLesson] = useState<string | null>(null);
   const header = (
     <View>
       <PageHeader title="Kur’an-ı Kerim" />
@@ -25,9 +26,9 @@ export default function KuranScreen() {
   );
   if (mode === 'mushaf') return <SurahReader header={header} />;
   return (
-    <Screen>
+    <Screen scrollKey={lesson}>
       {header}
-      <ElifbaView />
+      <ElifbaView onNavigate={setLesson} />
     </Screen>
   );
 }

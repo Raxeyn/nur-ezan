@@ -1,18 +1,27 @@
-const strip = (s: string) =>
-  s
-    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/g, '')
-    .replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627');
-
-const BASMALA = 'بسم الله الرحمن الرحيم';
+const MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/g;
 
 /**
- * Kur'an API'si besmeleyi Fâtiha ve Tevbe dışındaki surelerin ilk ayetine ekli verir. Besmele o surelerde ayet
- * numarası taşımadığı için ayrılır ve surenin başında ayrıca gösterilir. Metnin harfleri değiştirilmez.
+ * Arama için yalın yazı: harekeler ve işaretler atılır, hemzeli elifler tek elif olur. Yalnızca karşılaştırmada
+ * kullanılır; ekranda gösterilen metin hiçbir zaman değiştirilmez.
+ * uzatma: küçük elifi (ٰ) tam elif sayar — klavyede "العالمين" yazan da "ٱلْعَـٰلَمِينَ"i bulur.
  */
-export function splitBasmala(surah: number, ayah: number, text: string): { basmala: string | null; text: string } {
-  const clean = text.replace(/\uFEFF/g, '').trim();
-  if (ayah !== 1 || surah === 1 || surah === 9) return { basmala: null, text: clean };
-  const words = clean.split(/\s+/);
-  if (words.length <= 4 || strip(words.slice(0, 4).join(' ')) !== BASMALA) return { basmala: null, text: clean };
-  return { basmala: words.slice(0, 4).join(' '), text: words.slice(4).join(' ') };
+export function bare(text: string, uzatma = false): string {
+  return (uzatma ? text.replace(/\u0670/g, '\u0627') : text)
+    .replace(MARKS, '')
+    .replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
+
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+/** Ayet sonu işareti: ۝ içinde ayet numarası */
+export const ayahMark = (n: number) => `\u06DD${[...String(n)].map((d) => ARABIC_DIGITS[Number(d)]).join('')}`;
+
+/** Türkçe arama: büyük-küçük, şapka ve kesme işareti farkı gözetilmez. */
+export const foldTr = (s: string) =>
+  s
+    .toLocaleLowerCase('tr-TR')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f’'\-]/g, '')
+    .replace(/ı/g, 'i');
