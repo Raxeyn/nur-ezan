@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -30,8 +31,58 @@ public class NurPrayerWidget extends AppWidgetProvider {
   @Override
   public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
     JSONObject data = WidgetData.read(context);
-    for (int id : ids) manager.updateAppWidget(id, build(context, data));
+    for (int id : ids) manager.updateAppWidget(id, render(context, data, manager.getAppWidgetOptions(id)));
     NurWidgetScheduler.scheduleNext(context, NurPrayerWidget.class, 1);
+  }
+
+  /** Widget yeniden boyutlandırıldı: düzen yeni alana göre seçilir. */
+  @Override
+  public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
+    manager.updateAppWidget(id, render(context, WidgetData.read(context), options));
+  }
+
+  private static RemoteViews render(Context context, JSONObject data, Bundle options) {
+    return NurWidgetStyle.from(data).camii ? buildCamii(context, data, options) : build(context, data);
+  }
+
+  /** Dikey ekrandaki genişlik / yükseklik (dp); launcher bildirmediyse 0. */
+  static int width(Bundle o) {
+    return o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+  }
+
+  static int height(Bundle o) {
+    return o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+  }
+
+  /** Camili görünüm: dar alanda kısa, geniş alanda beş vakit satırıyla. */
+  private static RemoteViews buildCamii(Context context, JSONObject data, Bundle options) {
+    NurWidgetStyle st = NurWidgetStyle.from(data);
+    NurNextPrayer next = NurNextPrayer.from(data);
+    int w = width(options);
+    int h = height(options);
+    boolean small = w > 0 && w < 230;
+    RemoteViews v = new RemoteViews(context.getPackageName(), small ? R.layout.nur_widget_camii_small : R.layout.nur_widget_camii);
+    st.applyBackground(v);
+    v.setInt(R.id.nur_shade, "setImageAlpha", st.bgAlpha);
+    // Küçük alanda cami yazının arkasında kalır: silikleştir
+    st.applyArt(v, small ? 0.5f : 0.9f);
+    st.text(v, R.id.nur_label, next.known() ? "SIRADAKİ VAKİT" : "VAKİTLERİ YÜKLEMEK İÇİN", small ? 10f : 12f, st.accent);
+    st.text(v, R.id.nur_name, next.known() ? next.label : "NÛR'u açın", small ? 20f : 23f, st.text);
+    st.text(v, R.id.nur_time, next.hhmm, small ? 22f : 23f, st.accent);
+    st.text(v, R.id.nur_countdown, null, small ? 12f : 14f, st.text);
+    v.setInt(R.id.nur_countdown, "setBackgroundResource", st.pill());
+    // Kısa ve dar kutuda sayaç sığmaz
+    next.countdown(v, st.countdown && !(small && h > 0 && h < 120));
+    if (!small) {
+      String location = data == null ? "" : data.optString("location", "");
+      st.text(v, R.id.nur_location, location, 12f, st.text);
+      v.setInt(R.id.nur_location, "setBackgroundResource", st.pill());
+      v.setViewVisibility(R.id.nur_location, location.isEmpty() ? View.GONE : View.VISIBLE);
+      v.setInt(R.id.nur_all, "setBackgroundResource", st.pill());
+      next.times(v, st, st.text, st.textMuted, st.accent, h == 0 || h >= 124 * st.scale);
+    }
+    v.setOnClickPendingIntent(R.id.nur_root, launchIntent(context));
+    return v;
   }
 
   static RemoteViews build(Context context, JSONObject data) {
@@ -113,7 +164,7 @@ public class NurPrayerWidget extends AppWidgetProvider {
     return views;
   }
 
-  private static int minutes(String hhmm) {
+  static int minutes(String hhmm) {
     try {
       String[] p = hhmm.split(":");
       return Integer.parseInt(p[0].trim()) * 60 + Integer.parseInt(p[1].trim());

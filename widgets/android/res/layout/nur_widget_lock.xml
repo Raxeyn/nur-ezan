@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kilit ekranı: duvar kâğıdının üstünde okunan sade, saydam görünüm -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/nur_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:gravity="center"
+  android:orientation="vertical"
+  android:padding="4dp">
+  <LinearLayout android:id="@+id/nur_lock_pill" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/nur_pill_dark"
+    android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="6dp" android:paddingBottom="7dp">
+    <ImageView android:id="@+id/nur_lock_logo" android:layout_width="18dp" android:layout_height="18dp" android:layout_marginEnd="8dp" android:src="@drawable/nur_notification_logo" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/nur_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="17sp" android:textStyle="bold" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+    <TextView android:id="@+id/nur_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:layout_marginStart="6dp" android:textColor="#FFF5C26B" android:textSize="17sp" android:textStyle="bold" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+    <Chronometer android:id="@+id/nur_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:layout_marginStart="10dp" android:textColor="#E6FFFFFF" android:textSize="14sp" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/nur_all" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:padding="3dp" android:background="@drawable/nur_pill_dark" android:orientation="horizontal">
+      <FrameLayout android:id="@+id/nur_row0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+        <ImageView android:id="@+id/nur_h0" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:scaleType="fitXY" android:src="@drawable/nur_cell" android:visibility="invisible" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+          <TextView android:id="@+id/nur_n0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="12sp" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+          <TextView android:id="@+id/nur_t0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="14sp" android:textStyle="bold" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+        </LinearLayout>
+      </FrameLayout>
+      <FrameLayout android:id="@+id/nur_row1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+        <ImageView android:id="@+id/nur_h1" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:scaleType="fitXY" android:src="@drawable/nur_cell" android:visibility="invisible" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+          <TextView android:id="@+id/nur_n1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="12sp" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+          <TextView android:id="@+id/nur_t1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="14sp" android:textStyle="bold" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+        </LinearLayout>
+      </FrameLayout>
+      <FrameLayout android:id="@+id/nur_row2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+        <ImageView android:id="@+id/nur_h2" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:scaleType="fitXY" android:src="@drawable/nur_cell" android:visibility="invisible" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+          <TextView android:id="@+id/nur_n2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="12sp" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+          <TextView android:id="@+id/nur_t2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="14sp" android:textStyle="bold" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+        </LinearLayout>
+      </FrameLayout>
+      <FrameLayout android:id="@+id/nur_row3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+        <ImageView android:id="@+id/nur_h3" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:scaleType="fitXY" android:src="@drawable/nur_cell" android:visibility="invisible" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+          <TextView android:id="@+id/nur_n3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="12sp" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+          <TextView android:id="@+id/nur_t3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="14sp" android:textStyle="bold" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+        </LinearLayout>
+      </FrameLayout>
+      <FrameLayout android:id="@+id/nur_row4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+        <ImageView android:id="@+id/nur_h4" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:scaleType="fitXY" android:src="@drawable/nur_cell" android:visibility="invisible" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+          <TextView android:id="@+id/nur_n4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="12sp" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+          <TextView android:id="@+id/nur_t4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="14sp" android:textStyle="bold" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" />
+        </LinearLayout>
+      </FrameLayout>
+  </LinearLayout>
+</LinearLayout>

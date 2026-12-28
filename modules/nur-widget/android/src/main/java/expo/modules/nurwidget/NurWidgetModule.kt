@@ -93,7 +93,7 @@ class NurWidgetModule : Module() {
   }
 
   companion object {
-    private val PROVIDERS = listOf("NurPrayerWidget", "NurAyetWidget", "NurHijriWidget", "NurDuaWidget")
+    private val PROVIDERS = listOf("NurPrayerWidget", "NurAyetWidget", "NurHijriWidget", "NurDuaWidget", "NurLockWidget")
   }
 
   private fun remainingText(ms: Long): String {

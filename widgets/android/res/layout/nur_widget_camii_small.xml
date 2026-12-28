@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/nur_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/nur_widget_clip"
+  android:clipToOutline="true">
+  <ImageView android:id="@+id/nur_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitXY" android:src="@drawable/nur_widget_shape" android:importantForAccessibility="no" />
+  <ImageView android:id="@+id/nur_shade" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitXY" android:src="@drawable/nur_widget_shade" android:importantForAccessibility="no" />
+  <ImageView android:id="@+id/nur_art_mosque" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitEnd" android:src="@drawable/nur_art_mosque" android:importantForAccessibility="no" />
+  <ImageView android:id="@+id/nur_art_glow" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitEnd" android:src="@drawable/nur_art_glow" android:importantForAccessibility="no" />
+  <ImageView android:id="@+id/nur_border" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitXY" android:src="@drawable/nur_widget_border" android:importantForAccessibility="no" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+    <TextView android:id="@+id/nur_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:letterSpacing="0.05" android:textSize="10sp" android:textStyle="bold" android:text="SIRADAKİ VAKİT" />
+    <TextView android:id="@+id/nur_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:layout_marginTop="2dp" android:textSize="20sp" android:textStyle="bold" />
+    <TextView android:id="@+id/nur_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textSize="22sp" android:textStyle="bold" />
+    <Chronometer android:id="@+id/nur_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:layout_marginTop="6dp" android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="3dp" android:paddingBottom="4dp" android:textSize="12sp" android:textStyle="bold" />
+  </LinearLayout>
+</FrameLayout>

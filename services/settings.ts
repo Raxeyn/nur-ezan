@@ -28,10 +28,13 @@ export type PrayerNotifs = Record<PrayerKey, PrayerNotif>;
 
 export type WidgetLayout = 'compact' | 'wide';
 export type WidgetShow = 'next' | 'all';
+/** camii = cami çizimli, alana göre kendiliğinden düzenlenen görünüm · sade = düz zemin */
+export type WidgetDesign = 'camii' | 'sade';
 export type StickyBarStyle = 'detailed' | 'compact' | 'spiritual';
 
 /** Ana ekran widget'ı görünümü (ayarlar uygulamada kalıcıdır, widget'a "nur.widget" verisiyle iletilir) */
 export interface WidgetSettings {
+  design: WidgetDesign;
   /** #RRGGBB */
   bgColor: string;
   /** 0 (tam saydam) – 100 (opak) */
@@ -105,8 +108,9 @@ export const DEFAULT_PRAYER_NOTIFS: PrayerNotifs = {
 };
 
 export const DEFAULT_WIDGET: WidgetSettings = {
-  bgColor: '#0B1026',
-  bgOpacity: 95,
+  design: 'camii',
+  bgColor: '#05382D',
+  bgOpacity: 100,
   textScale: 'normal',
   showCountdown: true,
   layout: 'compact',
@@ -158,8 +162,13 @@ function normalizePrayerNotif(raw: Partial<PrayerNotif> | undefined, base: Praye
 
 function normalizeWidget(raw: Partial<WidgetSettings> | undefined): WidgetSettings {
   const r = raw && typeof raw === 'object' ? raw : {};
+  // Camili görünümden önceki sürüm: renge hiç dokunulmamışsa yeni varsayılan zemine geçir, seçilmişse koru
+  if (r.design === undefined && (r.bgColor ?? '').toUpperCase() === '#0B1026' && r.bgOpacity === 95) {
+    return { ...normalizeWidget({ ...r, design: DEFAULT_WIDGET.design, bgColor: DEFAULT_WIDGET.bgColor, bgOpacity: DEFAULT_WIDGET.bgOpacity }) };
+  }
   const opacity = typeof r.bgOpacity === 'number' && Number.isFinite(r.bgOpacity) ? Math.round(Math.min(100, Math.max(0, r.bgOpacity))) : DEFAULT_WIDGET.bgOpacity;
   return {
+    design: r.design === 'sade' ? 'sade' : 'camii',
     bgColor: typeof r.bgColor === 'string' && HEX.test(r.bgColor) ? r.bgColor.toUpperCase() : DEFAULT_WIDGET.bgColor,
     bgOpacity: opacity,
     textScale: FONT_SCALES.some((f) => f.id === r.textScale) ? (r.textScale as FontScaleId) : DEFAULT_WIDGET.textScale,

@@ -10,12 +10,17 @@ import { PostureFigure } from '@/components/PostureFigure';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { Txt } from '@/components/Txt';
+import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
+import { useTracker } from '@/context/TrackerContext';
 import { buildFlow, POSTURE_STRIP, PRAYER_PLANS, stripPosture, type Hoca } from '@/data/namaz';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { pauseSound, playSound, resumeSound, stopSound } from '@/services/audioService';
 import { ymd } from '@/services/prayerTimeService';
+import { dateForPrayer, hasStarted, NAMAZ_LABELS, type TrackedPrayer } from '@/services/prayerTracker';
+
+const PLAN_PRAYER: Record<string, TrackedPrayer> = { sabah: 'imsak', ogle: 'ogle', ikindi: 'ikindi', aksam: 'aksam', yatsi: 'yatsi' };
 
 export default function BenimleKilScreen() {
   const params = useLocalSearchParams<{ plan?: string }>();
@@ -34,6 +39,8 @@ export default function BenimleKilScreen() {
   const [paused, setPaused] = useState(false);
   const [word, setWord] = useState(0);
   const [done, setDone] = useState(false);
+  const { tracker, mark } = useTracker();
+  const { today } = usePrayer();
   const [audioMissing, setAudioMissing] = useState(false);
   const [audioSynced, setAudioSynced] = useState(false);
   const prevPosture = useRef<string | null>(null);
@@ -157,6 +164,12 @@ export default function BenimleKilScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
+  // Bu ekran bir prova da olabilir: namaz, yalnızca kullanıcı onaylarsa ve vakti girdiyse takibe yazılır
+  const tracked = PLAN_PRAYER[plan.id];
+  const trackDate = tracked ? dateForPrayer(tracked, today?.times.imsak) : '';
+  const canTrack = done && !!tracked && hasStarted(trackDate, tracked, today);
+  const alreadyTracked = canTrack && !!tracker.days[trackDate]?.[tracked];
+
   const activeStrip = step ? stripPosture(step.posture) : 'kiyam';
   const progress = steps.length ? (index + 1) / steps.length : 0;
 
@@ -239,7 +252,16 @@ export default function BenimleKilScreen() {
               <Txt variant="muted" className="mt-2 text-center">
                 Allah kabul etsin. Bugün attığın bu adım çok kıymetli. Yarın yine birlikte kılalım mı?
               </Txt>
-              <Button className="mt-5 self-stretch" label="Tekrar kıl" icon="refresh" onPress={reset} />
+              {canTrack ? (
+                <Button
+                  className="mt-5 self-stretch"
+                  label={alreadyTracked ? 'Takibe eklendi' : `${NAMAZ_LABELS[tracked]} namazımı kıldım`}
+                  icon={alreadyTracked ? 'checkmark-circle' : 'checkmark'}
+                  disabled={alreadyTracked}
+                  onPress={() => mark(trackDate, tracked, 'kilindi')}
+                />
+              ) : null}
+              <Button className={`${canTrack ? 'mt-2' : 'mt-5'} self-stretch`} variant={canTrack ? 'ghost' : 'primary'} label="Tekrar kıl" icon="refresh" onPress={reset} />
             </View>
           </GlassCard>
         </Animated.View>

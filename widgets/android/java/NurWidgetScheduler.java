@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.text.SimpleDateFormat;
@@ -14,7 +15,7 @@ import java.util.Locale;
 
 /**
  * Widget'ların güncelleme zamanlaması: sistem periyodik güncellemesi kapalı (updatePeriodMillis=0);
- * widget'lar yalnızca bir sonraki VAKİT GEÇİŞİNDE yeniden çizilir (pil dostu, tam zamanlı alarm gerektirmez).
+ * widget'lar yalnızca bir sonraki VAKİT GEÇİŞİNDE yeniden çizilir (pil dostu).
  * Vakit verisi yoksa (uygulama henüz açılmadı) 30 dakikada bir tekrar bakılır.
  */
 final class NurWidgetScheduler {
@@ -64,6 +65,15 @@ final class NurWidgetScheduler {
     }
     long next = nextMomentAt(WidgetData.read(context));
     long at = next > 0 ? next + 1000 : System.currentTimeMillis() + RETRY_MS;
+    // Vakit girince sayaç eksiye düşmesin: izin varsa tam zamanlı (günde 5 kez), yoksa yaklaşık alarm
+    try {
+      if (next > 0 && (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())) {
+        am.setExactAndAllowWhileIdle(AlarmManager.RTC, at, pi);
+        return;
+      }
+    } catch (SecurityException ignored) {
+      // izin bu sırada geri alındı
+    }
     am.setAndAllowWhileIdle(AlarmManager.RTC, at, pi);
   }
 }

@@ -1,5 +1,5 @@
 /**
- * NÛR Android ana ekran widget'larını (Vakte Kalan Süre + Günün Ayeti) prebuild sırasında
+ * NÛR Android ana ekran widget'larını (Namaz Vakitleri, Kilit Ekranı, Günün Ayeti, Hicrî Takvim, Günlük Dua) prebuild sırasında
  * native projeye ekleyen Expo config plugin'i. Şablonlar: widgets/android/
  */
 const fs = require('fs');
@@ -11,6 +11,7 @@ const WIDGETS = [
   { name: 'NurAyetWidget', info: 'nur_widget_ayet_info', label: 'Günün Ayeti' },
   { name: 'NurHijriWidget', info: 'nur_widget_hijri_info', label: 'Günlük Hicrî Takvim' },
   { name: 'NurDuaWidget', info: 'nur_widget_dua_info', label: 'Günlük Dua' },
+  { name: 'NurLockWidget', info: 'nur_widget_lock_info', label: 'Kilit Ekranı Vakti' },
 ];
 
 function copyDir(src, dest, transform) {
@@ -44,6 +45,7 @@ const withWidgetStrings = (config) =>
     cfg.modResults = add('nur_widget_ayet_desc', 'Her gün ilham veren ayetler');
     cfg.modResults = add('nur_widget_hijri_desc', 'Hicrî tarih, kalan gün sayısı ve özel günler');
     cfg.modResults = add('nur_widget_dua_desc', 'Her gün yeni bir dua ile manevi destek');
+    cfg.modResults = add('nur_widget_lock_desc', 'Kilit ekranında sıradaki vakit ve geri sayım (Samsung: LockStar)');
     return cfg;
   });
 

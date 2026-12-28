@@ -4,11 +4,12 @@ import { scheduleAll } from './notificationService';
 import { cacheNeedsRefresh, fetchAndCache30Days, loadCache } from './prayerTimeService';
 import { normalizeSettings, type Settings } from './settings';
 import { KEYS, readJSON } from './storage';
+import { checkUpdatesInBackground } from './updateService';
 import { syncWidgetData } from './widgetService';
 
 export const REFRESH_TASK = 'nur-daily-refresh';
 
-/** Günde ~1-2 kez: vakitleri tazele, bildirimleri ve widget verisini yeniden kur. */
+/** Günde ~1-2 kez: vakitleri tazele, bildirimleri ve widget verisini yeniden kur, güncelleme varsa haber ver. */
 TaskManager.defineTask(REFRESH_TASK, async () => {
   try {
     const settings = normalizeSettings(await readJSON<Partial<Settings>>(KEYS.settings));
@@ -24,6 +25,8 @@ TaskManager.defineTask(REFRESH_TASK, async () => {
       await scheduleAll(cache.days, settings);
       await syncWidgetData(cache.days, settings, cache.location.label);
     }
+    // Güncelleme kontrolü başarısız olsa da vakit/bildirim yenilemesi başarılı sayılır
+    if (settings.autoUpdateCheck) await checkUpdatesInBackground().catch(() => {});
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;

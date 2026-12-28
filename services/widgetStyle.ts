@@ -1,5 +1,5 @@
 import type { FontScaleId } from '@/constants/theme';
-import type { WidgetLayout, WidgetSettings, WidgetShow } from './settings';
+import type { WidgetDesign, WidgetLayout, WidgetSettings, WidgetShow } from './settings';
 
 /** Widget yazı boyutu çarpanları (uygulama ölçeğinden bağımsız; widget alanı küçük olduğu için daha geniş aralık) */
 export const WIDGET_TEXT_SCALES: Record<FontScaleId, number> = { kucuk: 0.85, normal: 1, buyuk: 1.15, cokbuyuk: 1.3 };
@@ -8,7 +8,7 @@ export const WIDGET_TEXT_SCALES: Record<FontScaleId, number> = { kucuk: 0.85, no
 export const WIDGET_BG_PRESETS: { id: string; label: string; color: string }[] = [
   { id: 'gece', label: 'Gece', color: '#0B1026' },
   { id: 'siyah', label: 'Siyah', color: '#000000' },
-  { id: 'zumrut', label: 'Zümrüt', color: '#062E25' },
+  { id: 'zumrut', label: 'Zümrüt', color: '#05382D' },
   { id: 'camgobegi', label: 'Turkuaz', color: '#0A3A47' },
   { id: 'kehribar', label: 'Kehribar', color: '#3B2212' },
   { id: 'bordo', label: 'Bordo', color: '#3A0F1E' },
@@ -28,6 +28,9 @@ export interface WidgetStylePayload {
   countdown: boolean;
   layout: WidgetLayout;
   show: WidgetShow;
+  design: WidgetDesign;
+  /** Cami siluetinin rengi (#RRGGBB) */
+  art: string;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -52,6 +55,14 @@ export function rgba(hex: string, alpha: number): string {
   return `rgba(${r},${g},${b},${Math.round(alpha * 1000) / 1000})`;
 }
 
+/** Cami siluetinin rengi: zeminin tonunda, koyu zeminde açık / açık zeminde koyu. */
+export function artColor(bg: string, lightBg: boolean): string {
+  const rgb = hexToRgb(bg);
+  const max = Math.max(...rgb);
+  const out = lightBg ? rgb.map((v) => v * 0.5) : max < 12 ? [150, 156, 168] : rgb.map((v) => (v / max) * 185 * 0.6 + 200 * 0.4);
+  return `#${out.map(toHex2).join('')}`;
+}
+
 /**
  * Widget ayarlarını (ve uygulamanın vurgu rengini) widget'ın doğrudan kullanacağı değerlere çevirir.
  * Açık renkli ve yeterince opak arka planda yazı rengi otomatik koyulaşır.
@@ -72,5 +83,7 @@ export function resolveWidgetStyle(w: WidgetSettings, accent: string): WidgetSty
     countdown: w.showCountdown,
     layout: w.layout,
     show: w.show,
+    design: w.design,
+    art: artColor(w.bgColor, darkText),
   };
 }

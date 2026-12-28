@@ -4,9 +4,11 @@ export const KEYS = {
   settings: 'nur.settings.v1',
   prayerCache: 'nur.prayer.cache.v1',
   zikir: 'nur.zikir.v1',
+  tracker: 'nur.tracker.v1',
   events: 'nur.events.v1',
   widget: 'nur.widget',
   lastApkCheck: 'nur.update.lastApkCheck',
+  notifiedUpdate: 'nur.update.notified',
   lastExactAlarmPrompt: 'nur.notif.lastExactAlarmPrompt',
 } as const;
 

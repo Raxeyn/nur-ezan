@@ -21,12 +21,15 @@ export default function TabsLayout() {
         tabBarActiveTintColor: theme.accent,
         tabBarInactiveTintColor: theme.textMuted,
         tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
+        // 7 sekme: büyük sistem yazı boyutunda etiketler kesilmesin
+        tabBarAllowFontScaling: false,
+        tabBarItemStyle: { paddingHorizontal: 0 },
         tabBarStyle: {
           position: 'absolute',
-          left: 14,
-          right: 14,
+          left: 0,
+          right: 0,
           bottom: Math.max(insets.bottom, 10),
-          marginHorizontal: 14,
+          marginHorizontal: 10,
           height: 64,
           paddingTop: 6,
           paddingBottom: Platform.OS === 'ios' ? 10 : 8,
@@ -40,6 +43,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Vakitler', tabBarIcon: icon('time-outline', 'time') }} />
+      <Tabs.Screen name="takip" options={{ title: 'Takip', tabBarIcon: icon('checkmark-circle-outline', 'checkmark-circle') }} />
       <Tabs.Screen name="benimle-kil" options={{ title: 'Namaz', tabBarIcon: icon('walk-outline', 'walk') }} />
       <Tabs.Screen name="dualar-ramazan" options={{ title: 'Dualar', tabBarIcon: icon('moon-outline', 'moon') }} />
       <Tabs.Screen name="kuran" options={{ title: 'Kur’an', tabBarIcon: icon('book-outline', 'book') }} />

@@ -18,6 +18,7 @@ public class NurHijriWidget extends AppWidgetProvider {
     for (int id : ids) {
       RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.nur_widget_hijri);
       st.applyBackground(views);
+      st.applyArt(views, 0.45f);
       st.text(views, R.id.nur_title, null, 11f, st.accent);
       st.text(views, R.id.nur_hijri_date, hijri != null ? hijri.optString("date", "Hicrî Takvim") : null, 18f, st.text);
       st.text(views, R.id.nur_gregorian_date, hijri != null ? hijri.optString("gregorian", "") : null, 12f, st.textMuted);

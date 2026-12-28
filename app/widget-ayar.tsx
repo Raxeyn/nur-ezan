@@ -13,7 +13,7 @@ import { FONT_SCALES, type FontScaleId } from '@/constants/theme';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
-import { DEFAULT_WIDGET, type WidgetLayout, type WidgetSettings, type WidgetShow } from '@/services/settings';
+import { DEFAULT_WIDGET, type WidgetDesign, type WidgetLayout, type WidgetSettings, type WidgetShow } from '@/services/settings';
 import { syncWidgetData } from '@/services/widgetService';
 import { WIDGET_BG_PRESETS } from '@/services/widgetStyle';
 import { isWidgetModuleAvailable } from '@/modules/nur-widget';
@@ -43,13 +43,24 @@ export default function WidgetAyarScreen() {
   };
 
   return (
-    <SubScreen title="Widget Düzenle" subtitle="Ana ekran widget'larının görünümü. Değişiklikler anında kaydedilir ve widget'a uygulanır.">
+    <SubScreen title="Widget Düzenle" subtitle="Ana ekran ve kilit ekranı widget'larının görünümü. Değişiklikler anında kaydedilir ve uygulanır.">
       <View className="mt-5">
         <WidgetPreview settings={settings} />
         <Txt variant="small" className="mt-2 text-center">
           Canlı önizleme · arka plan simgesel bir duvar kâğıdıdır
         </Txt>
       </View>
+
+      <Section title="Tasarım" hint={w.design === 'camii' ? 'Camili görünüm, widget\'ı büyütüp küçülttükçe kendini alana göre düzenler.' : undefined}>
+        <Segmented<WidgetDesign>
+          options={[
+            { id: 'camii', label: 'Camili' },
+            { id: 'sade', label: 'Sade' },
+          ]}
+          value={w.design}
+          onChange={(v) => set({ design: v })}
+        />
+      </Section>
 
       <Section title="Arka Plan">
         <Txt variant="small" className="mb-2">
@@ -79,7 +90,7 @@ export default function WidgetAyarScreen() {
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={7}
-          placeholder="#0B1026"
+          placeholder={DEFAULT_WIDGET.bgColor}
           placeholderTextColor={theme.textMuted}
           className="rounded-2xl px-4 py-3 text-base"
           style={{ color: theme.text, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
@@ -103,30 +114,40 @@ export default function WidgetAyarScreen() {
         <SettingRow icon="timer-outline" title="Kalan süre sayacı" subtitle="Sıradaki vakte canlı geri sayım (pil dostu)" value={w.showCountdown} onValueChange={(v) => set({ showCountdown: v })} />
       </Section>
 
-      <Section title="Görünüm" hint={w.show === 'all' && w.layout === 'compact' ? "Tüm vakitler kompakt görünümde dikey listelenir; daha rahat okumak için widget'ı uzatın veya Geniş görünümü seçin." : undefined}>
-        <Txt variant="small" className="mb-2">
-          Boyut
-        </Txt>
-        <Segmented<WidgetLayout>
-          options={[
-            { id: 'compact', label: 'Kompakt' },
-            { id: 'wide', label: 'Geniş' },
-          ]}
-          value={w.layout}
-          onChange={(v) => set({ layout: v })}
-        />
-        <Txt variant="small" className="mb-2 mt-4">
-          Gösterilecek vakitler
-        </Txt>
-        <Segmented<WidgetShow>
-          options={[
-            { id: 'next', label: 'Sadece sıradaki' },
-            { id: 'all', label: 'Tümü' },
-          ]}
-          value={w.show}
-          onChange={(v) => set({ show: v })}
-        />
-      </Section>
+      {w.design === 'sade' ? (
+        <Section title="Görünüm" hint={w.show === 'all' && w.layout === 'compact' ? "Tüm vakitler kompakt görünümde dikey listelenir; daha rahat okumak için widget'ı uzatın veya Geniş görünümü seçin." : undefined}>
+          <Txt variant="small" className="mb-2">
+            Boyut
+          </Txt>
+          <Segmented<WidgetLayout>
+            options={[
+              { id: 'compact', label: 'Kompakt' },
+              { id: 'wide', label: 'Geniş' },
+            ]}
+            value={w.layout}
+            onChange={(v) => set({ layout: v })}
+          />
+          <Txt variant="small" className="mb-2 mt-4">
+            Gösterilecek vakitler
+          </Txt>
+          <Segmented<WidgetShow>
+            options={[
+              { id: 'next', label: 'Sadece sıradaki' },
+              { id: 'all', label: 'Tümü' },
+            ]}
+            value={w.show}
+            onChange={(v) => set({ show: v })}
+          />
+        </Section>
+      ) : null}
+
+      {Platform.OS === 'android' ? (
+        <Section title="Kilit ekranına ekle" hint="Diğer telefonlarda kilit ekranı widget'ı, telefonun sürümü destekliyorsa kilit ekranı ayarlarında görünür.">
+          <Txt variant="muted">
+            Samsung: Good Lock uygulamasında LockStar'ı aç → kilit ekranını düzenle → boş bir yere dokun → Widget ekle → NÛR → Kilit Ekranı Vakti.
+          </Txt>
+        </Section>
+      ) : null}
 
       <Section title="Uygula">
         <Button variant="ghost" icon="refresh" label="Widget'ı şimdi güncelle" onPress={() => void pushNow()} />

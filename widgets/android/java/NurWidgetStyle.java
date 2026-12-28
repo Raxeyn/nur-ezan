@@ -2,6 +2,7 @@ package __PACKAGE__.widget;
 
 import android.graphics.Color;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.RemoteViews;
 import __PACKAGE__.R;
 import org.json.JSONObject;
@@ -21,6 +22,12 @@ final class NurWidgetStyle {
   final boolean countdown;
   final boolean wide;
   final boolean all;
+  /** Camili görünüm (sade değil) */
+  final boolean camii;
+  /** Cami siluetinin rengi (zemine göre uygulamada hesaplanır) */
+  final int art;
+  /** Yazı koyu mu (açık zemin)? */
+  final boolean light;
 
   private NurWidgetStyle(JSONObject s) {
     bg = color(s, "bg", 0xFF0B1026);
@@ -33,6 +40,9 @@ final class NurWidgetStyle {
     countdown = s == null || s.optBoolean("countdown", true);
     wide = s != null && "wide".equals(s.optString("layout"));
     all = s != null && "all".equals(s.optString("show"));
+    camii = s == null || !"sade".equals(s.optString("design", "camii"));
+    art = color(s, "art", 0xFF8FB8AC);
+    light = Color.red(text) + Color.green(text) + Color.blue(text) < 384;
   }
 
   static NurWidgetStyle from(JSONObject data) {
@@ -59,6 +69,22 @@ final class NurWidgetStyle {
     v.setInt(R.id.nur_border, "setColorFilter", accent | 0xFF000000);
     // Kenarlık, zemin tamamen saydamken de hafifçe görünsün
     v.setInt(R.id.nur_border, "setImageAlpha", 110);
+  }
+
+  /** Cami çizimini temaya boyar; sade görünümde gizler. strength: 0–1 (metin ağırlıklı widget'larda silik). */
+  void applyArt(RemoteViews v, float strength) {
+    int vis = camii ? View.VISIBLE : View.GONE;
+    v.setViewVisibility(R.id.nur_art_mosque, vis);
+    v.setViewVisibility(R.id.nur_art_glow, vis);
+    if (!camii) return;
+    v.setInt(R.id.nur_art_mosque, "setColorFilter", art | 0xFF000000);
+    v.setInt(R.id.nur_art_glow, "setColorFilter", accent | 0xFF000000);
+    v.setInt(R.id.nur_art_mosque, "setImageAlpha", Math.round(255 * strength));
+    v.setInt(R.id.nur_art_glow, "setImageAlpha", Math.round(255 * strength));
+  }
+
+  int pill() {
+    return light ? R.drawable.nur_pill_light : R.drawable.nur_pill_dark;
   }
 
   /** Metni, ölçeklenmiş boyutu ve rengi tek seferde uygular. */

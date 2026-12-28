@@ -1,68 +1,51 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Chip } from '@/components/Chip';
 import { GlassCard } from '@/components/GlassCard';
 import { Section } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
-import { ACCENT_OPTIONS, ACCENTS, CUSTOM_THEMES, FONT_SCALES, PALETTES, type AccentId, type AppThemeId, type FontScaleId, type Palette, type ThemePeriod } from '@/constants/theme';
+import { ACCENT_OPTIONS, ACCENTS, CUSTOM_THEMES, DARK_THEME_IDS, FONT_SCALES, LIGHT_THEME_IDS, PALETTES, THEME_OPTIONS, type AccentId, type AppThemeId, type FontScaleId, type ThemePeriod } from '@/constants/theme';
 import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 
 const PERIODS: ThemePeriod[] = ['imsak', 'ogle', 'ikindi', 'aksam', 'yatsi'];
-const MAIN_THEMES: { id: AppThemeId; title: string; note: string }[] = [
-  { id: 'vakit', title: 'Vakte Göre', note: 'Seher · Gündüz · İkindi · Akşam · Gece' },
-  { id: 'koyu', title: 'Koyu', note: 'Sade koyu gri' },
-  { id: 'acik', title: 'Açık', note: 'Gün ışığında rahat okuma' },
-  { id: 'amoled', title: 'AMOLED Siyah', note: 'Saf siyah, pil dostu' },
-];
-const CLASSIC: AppThemeId[] = ['gece', 'yesil', 'ravza', 'kehribar'];
+type ThemeGroup = 'koyu' | 'acik';
 
-function ThemeTile({ id, title, note, active, onPress }: { id: AppThemeId; title: string; note: string; active: boolean; onPress: () => void }) {
+/** Küçük tema kartı: temanın kendi zemini, vurgusu ve örnek satırlarıyla. */
+function ThemeTile({ id, active, onPress }: { id: Exclude<AppThemeId, 'vakit'>; active: boolean; onPress: () => void }) {
   const theme = useTheme();
   const h = useHaptics();
-  const auto = id === 'vakit';
-  const p: Palette | undefined = auto ? undefined : CUSTOM_THEMES[id as keyof typeof CUSTOM_THEMES];
-  const light = p?.mode === 'light';
+  const p = CUSTOM_THEMES[id];
   return (
     <Pressable
       onPress={() => {
         h.select();
         onPress();
       }}
-      style={{ width: '48.5%' }}
+      style={{ width: '31.5%' }}
       accessibilityRole="button"
+      accessibilityLabel={`${p.label} teması`}
       accessibilityState={{ selected: active }}
     >
-      <View style={{ borderRadius: 20, borderWidth: 2, borderColor: active ? theme.accent : theme.glassBorder, overflow: 'hidden' }}>
-        {auto ? (
-          <LinearGradient colors={PERIODS.map((k) => PALETTES[k].gradient[1]) as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 78, padding: 10, justifyContent: 'flex-end' }}>
-            <View className="flex-row gap-1">
-              {PERIODS.map((k) => (
-                <View key={k} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: PALETTES[k].accent }} />
-              ))}
-            </View>
-          </LinearGradient>
-        ) : (
-          <LinearGradient colors={p!.gradient} start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }} style={{ height: 78, padding: 10, justifyContent: 'space-between' }}>
-            <View style={{ width: 34, height: 6, borderRadius: 3, backgroundColor: p!.accent }} />
-            <View style={{ height: 22, borderRadius: 8, backgroundColor: p!.glass, borderWidth: 1, borderColor: p!.glassBorder }} />
-          </LinearGradient>
-        )}
-        <View style={{ padding: 10, backgroundColor: theme.fill }}>
-          <View className="flex-row items-center">
-            <Txt className="flex-1 text-sm font-semibold">{title}</Txt>
-            {active ? <Ionicons name="checkmark-circle" size={18} color={theme.accent} /> : null}
+      <View style={{ borderRadius: 18, borderWidth: 2, borderColor: active ? theme.accent : theme.glassBorder, overflow: 'hidden' }}>
+        <LinearGradient colors={p.gradient} start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }} style={{ height: 84, padding: 9, justifyContent: 'space-between' }}>
+          <View className="flex-row items-center justify-between">
+            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: p.accent }} />
+            {active ? <Ionicons name="checkmark-circle" size={18} color={p.accent} /> : null}
           </View>
-          <Txt variant="small" className="mt-0.5" numberOfLines={2}>
-            {light ? 'Parlak ortam için · ' : ''}
-            {note}
-          </Txt>
-        </View>
+          <View style={{ borderRadius: 8, padding: 7, gap: 4, backgroundColor: p.glass, borderWidth: 1, borderColor: p.glassBorder }}>
+            <View style={{ width: '72%', height: 4, borderRadius: 2, backgroundColor: p.text }} />
+            <View style={{ width: '46%', height: 4, borderRadius: 2, backgroundColor: p.accent }} />
+          </View>
+        </LinearGradient>
       </View>
+      <Txt className="mt-1.5 text-center text-xs font-semibold" numberOfLines={1} style={{ color: active ? theme.accent : theme.text }}>
+        {p.label}
+      </Txt>
     </Pressable>
   );
 }
@@ -71,26 +54,52 @@ export default function TemaAyarScreen() {
   const { settings, update } = useSettings();
   const theme = useTheme();
   const h = useHaptics();
+  const [group, setGroup] = useState<ThemeGroup>(theme.mode === 'light' ? 'acik' : 'koyu');
+  const auto = settings.appTheme === 'vakit';
+  const ids = group === 'acik' ? LIGHT_THEME_IDS : DARK_THEME_IDS;
 
   return (
     <SubScreen title="Tema Düzenle" subtitle="Görünüm, vurgu rengi ve yazı boyutu. Değişiklikler anında uygulanır ve kaydedilir.">
-      <Section title="Tema">
-        <View className="flex-row flex-wrap justify-between" style={{ rowGap: 10 }}>
-          {MAIN_THEMES.map((t) => (
-            <ThemeTile key={t.id} id={t.id} title={t.title} note={t.note} active={settings.appTheme === t.id} onPress={() => update({ appTheme: t.id })} />
-          ))}
-        </View>
-        {settings.appTheme === 'vakit' ? (
-          <Txt variant="small" className="mt-3">
-            Şu an: {theme.label} tonu. Tema, vakit değiştikçe kendiliğinden geçiş yapar.
-          </Txt>
-        ) : null}
-        <Txt variant="small" className="mb-2 mt-4">
-          Klasik renkli temalar
-        </Txt>
-        <View className="flex-row flex-wrap gap-2">
-          {CLASSIC.map((id) => (
-            <Chip key={id} label={CUSTOM_THEMES[id as keyof typeof CUSTOM_THEMES].label} color={CUSTOM_THEMES[id as keyof typeof CUSTOM_THEMES].gradient[2]} active={settings.appTheme === id} onPress={() => update({ appTheme: id })} />
+      <Section title="Otomatik">
+        <Pressable
+          onPress={() => {
+            h.select();
+            update({ appTheme: 'vakit' });
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ selected: auto }}
+        >
+          <LinearGradient
+            colors={PERIODS.map((k) => PALETTES[k].gradient[1]) as [string, string, ...string[]]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ borderRadius: 18, borderWidth: 2, borderColor: auto ? theme.accent : theme.glassBorder, padding: 14 }}
+          >
+            <View className="flex-row items-center justify-between">
+              <Txt className="text-base font-semibold" style={{ color: '#F7F1E3' }}>
+                Vakte Göre
+              </Txt>
+              {auto ? <Ionicons name="checkmark-circle" size={20} color={PALETTES.imsak.accent} /> : null}
+            </View>
+            <Txt variant="small" className="mt-1" style={{ color: 'rgba(247,241,227,0.85)' }}>
+              {auto ? `Şu an ${theme.label} tonu · vakit değiştikçe kendiliğinden geçer` : 'Seher · Gündüz · İkindi · Akşam · Gece'}
+            </Txt>
+          </LinearGradient>
+        </Pressable>
+      </Section>
+
+      <Section title={`Temalar · ${THEME_OPTIONS.length - 1}`}>
+        <Segmented<ThemeGroup>
+          options={[
+            { id: 'koyu', label: `Koyu (${DARK_THEME_IDS.length})` },
+            { id: 'acik', label: `Açık (${LIGHT_THEME_IDS.length})` },
+          ]}
+          value={group}
+          onChange={setGroup}
+        />
+        <View className="mt-4 flex-row flex-wrap" style={{ rowGap: 14, columnGap: '2.75%' }}>
+          {ids.map((id) => (
+            <ThemeTile key={id} id={id} active={settings.appTheme === id} onPress={() => update({ appTheme: id })} />
           ))}
         </View>
       </Section>

@@ -1,7 +1,9 @@
 export type ThemePeriod = 'imsak' | 'ogle' | 'ikindi' | 'aksam' | 'yatsi';
 export type ThemeMode = 'dark' | 'light';
-/** vakit = vakte göre otomatik; koyu / acik / amoled = sabit; gece…kehribar = eski "klasik" renkli temalar */
-export type AppThemeId = 'vakit' | 'koyu' | 'acik' | 'amoled' | 'gece' | 'yesil' | 'ravza' | 'kehribar';
+export type DarkThemeId = 'koyu' | 'amoled' | 'gece' | 'yesil' | 'ravza' | 'kehribar' | 'zumrut' | 'cini' | 'lacivert' | 'bogaz' | 'safak' | 'gunbatimi' | 'bordo' | 'gulkurusu' | 'erguvan' | 'sumbul' | 'kandil' | 'orman' | 'zeytin' | 'kahve' | 'bakir' | 'antrasit' | 'buz';
+export type LightThemeId = 'acik' | 'sedef' | 'kum' | 'nane' | 'gokyuzu' | 'lavanta' | 'gulyapragi' | 'limon';
+/** vakit = vakte göre otomatik; diğerleri sabit */
+export type AppThemeId = 'vakit' | DarkThemeId | LightThemeId;
 export type AccentId = 'otomatik' | 'altin' | 'camgobegi' | 'zumrut' | 'kehribar' | 'gul' | 'mor' | 'mercan';
 export type FontScaleId = 'kucuk' | 'normal' | 'buyuk' | 'cokbuyuk';
 
@@ -62,7 +64,8 @@ const LIGHT = {
 };
 
 type Tone = Omit<Palette, 'bg'>;
-const make = (p: Tone): Palette => ({ ...p, bg: p.gradient[0] });
+/** Koyu temalarda alt sekme çubuğu temanın kendi en koyu tonunu alır. */
+const make = (p: Tone): Palette => ({ ...p, bg: p.gradient[0], surface: p.surface === DARK.surface ? `${p.gradient[0]}F2` : p.surface });
 
 /** Vakte göre otomatik tema: Seher / Gündüz / İkindi / Akşam / Gece tonları */
 export const PALETTES: Record<ThemePeriod, Palette> = {
@@ -98,17 +101,39 @@ export const CUSTOM_THEMES: Record<Exclude<AppThemeId, 'vakit'>, Palette> = {
   yesil: make({ ...DARK, period: 'ogle', label: 'Medine Yeşili', gradient: ['#041E17', '#0B3B2E', '#145844'], accent: '#F3C96B', accentSoft: '#FCE3A6' }),
   ravza: make({ ...DARK, period: 'imsak', label: 'Ravza Turkuazı', gradient: ['#061A24', '#0E3647', '#175469'], accent: '#6EE7B7', accentSoft: '#A7F3D0' }),
   kehribar: make({ ...DARK, period: 'aksam', label: 'Sıcak Kehribar', gradient: ['#1A0F08', '#3B2212', '#5C3419'], accent: '#FBBF24', accentSoft: '#FDE68A' }),
+  zumrut: make({ ...DARK, period: 'ogle', label: 'Zümrüt', gradient: ['#02201A', '#06382D', '#07372C'], accent: '#F2C75C', accentSoft: '#FBE3A0' }),
+  cini: make({ ...DARK, period: 'ogle', label: 'Çini Mavisi', gradient: ['#04182E', '#0A3157', '#0B3252'], accent: '#7FD6E8', accentSoft: '#C2EEF6' }),
+  lacivert: make({ ...DARK, period: 'yatsi', label: 'Lacivert Altın', gradient: ['#050B1E', '#0B1A3C', '#132A5C'], accent: '#E9BE62', accentSoft: '#F8E1AC' }),
+  bogaz: make({ ...DARK, period: 'yatsi', label: 'Boğaz Mehtabı', gradient: ['#041420', '#0A2A3F', '#0E3347'], accent: '#F0D9A0', accentSoft: '#FAEDCD' }),
+  safak: make({ ...DARK, period: 'imsak', label: 'Şafak', gradient: ['#141033', '#3A2358', '#46253C'], accent: '#FFC08A', accentSoft: '#FFDFC2' }),
+  gunbatimi: make({ ...DARK, period: 'aksam', label: 'Gün Batımı', gradient: ['#200A18', '#541B2C', '#4E2519'], accent: '#FFC163', accentSoft: '#FFE0AF' }),
+  bordo: make({ ...DARK, period: 'aksam', label: 'Kadife Bordo', gradient: ['#1C060C', '#3D0F1B', '#5B1929'], accent: '#F0C274', accentSoft: '#FAE2B6' }),
+  gulkurusu: make({ ...DARK, period: 'aksam', label: 'Gül Kurusu', gradient: ['#1F0F17', '#43202F', '#492432'], accent: '#F6B6C4', accentSoft: '#FBDAE1' }),
+  erguvan: make({ ...DARK, period: 'imsak', label: 'Erguvan', gradient: ['#1B0820', '#3C1546', '#4B1D54'], accent: '#F0A6DA', accentSoft: '#F9D3EE' }),
+  sumbul: make({ ...DARK, period: 'imsak', label: 'Mor Sümbül', gradient: ['#110B2A', '#271C55', '#322664'], accent: '#C9B6FF', accentSoft: '#E4DAFF' }),
+  kandil: make({ ...DARK, period: 'yatsi', label: 'Kandil Gecesi', gradient: ['#0C0719', '#1F1338', '#3A2150'], accent: '#FFCB6B', accentSoft: '#FFE5B5' }),
+  orman: make({ ...DARK, period: 'ogle', label: 'Çam Ormanı', gradient: ['#07160D', '#122C1B', '#193622'], accent: '#B9DD8B', accentSoft: '#DBEFC2' }),
+  zeytin: make({ ...DARK, period: 'ikindi', label: 'Zeytin Dalı', gradient: ['#14160A', '#2A2E14', '#2D3216'], accent: '#E3D27A', accentSoft: '#F2E8B4' }),
+  kahve: make({ ...DARK, period: 'ikindi', label: 'Türk Kahvesi', gradient: ['#150D09', '#2D1C14', '#402C20'], accent: '#E6B98A', accentSoft: '#F4DCC2' }),
+  bakir: make({ ...DARK, period: 'ikindi', label: 'Bakır', gradient: ['#1A0D08', '#3A1D11', '#442416'], accent: '#F5A878', accentSoft: '#FBD3BA' }),
+  antrasit: make({ ...DARK, period: 'yatsi', label: 'Antrasit', gradient: ['#101113', '#1C1E22', '#2A2D33'], accent: '#D9C08A', accentSoft: '#EDE0C2' }),
+  buz: make({ ...DARK, period: 'yatsi', label: 'Kutup Gecesi', gradient: ['#07131A', '#112733', '#183340'], accent: '#A5E3F5', accentSoft: '#D3F2FA' }),
+  sedef: make({ ...LIGHT, period: 'ogle', label: 'Sedef', gradient: ['#FBFAF7', '#F2F0EA', '#E6E2D8'], accent: '#7A5A12', accentSoft: '#9A7526' }),
+  kum: make({ ...LIGHT, period: 'ikindi', label: 'Çöl Kumu', gradient: ['#FAF1E2', '#F2E2C8', '#E6CFA8'], accent: '#8A4A12', accentSoft: '#A8622A' }),
+  nane: make({ ...LIGHT, period: 'ogle', label: 'Taze Nane', gradient: ['#F1FAF5', '#DDF1E6', '#C4E4D3'], accent: '#0C6447', accentSoft: '#1C8060' }),
+  gokyuzu: make({ ...LIGHT, period: 'ogle', label: 'Açık Gökyüzü', gradient: ['#F2F8FD', '#DDECF8', '#C3DCF0'], accent: '#14528A', accentSoft: '#2A6DAA' }),
+  lavanta: make({ ...LIGHT, period: 'imsak', label: 'Lavanta', gradient: ['#F8F5FD', '#EAE3F7', '#D8CDEE'], accent: '#5B3A9E', accentSoft: '#7552BA' }),
+  gulyapragi: make({ ...LIGHT, period: 'aksam', label: 'Gül Yaprağı', gradient: ['#FDF5F5', '#F8E3E5', '#F0CDD2'], accent: '#9A2747', accentSoft: '#B84664' }),
+  limon: make({ ...LIGHT, period: 'ogle', label: 'Limon Çiçeği', gradient: ['#FCFBEE', '#F4F2D2', '#E8E4B0'], accent: '#5F5A0A', accentSoft: '#7D771E' }),
 };
+
+const CUSTOM_IDS = Object.keys(CUSTOM_THEMES) as Exclude<AppThemeId, 'vakit'>[];
+export const DARK_THEME_IDS = CUSTOM_IDS.filter((id) => CUSTOM_THEMES[id].mode === 'dark');
+export const LIGHT_THEME_IDS = CUSTOM_IDS.filter((id) => CUSTOM_THEMES[id].mode === 'light');
 
 export const THEME_OPTIONS: { id: AppThemeId; label: string; color: string }[] = [
   { id: 'vakit', label: 'Vakte Göre (Otomatik)', color: '#F5C26B' },
-  { id: 'koyu', label: 'Koyu', color: '#141A26' },
-  { id: 'acik', label: 'Açık', color: '#F3ECD9' },
-  { id: 'amoled', label: 'AMOLED Siyah', color: '#000000' },
-  { id: 'gece', label: 'Kâbe Gecesi', color: '#1D254F' },
-  { id: 'yesil', label: 'Medine Yeşili', color: '#145844' },
-  { id: 'ravza', label: 'Ravza Turkuazı', color: '#175469' },
-  { id: 'kehribar', label: 'Sıcak Kehribar', color: '#8A4F22' },
+  ...CUSTOM_IDS.map((id) => ({ id, label: CUSTOM_THEMES[id].label, color: CUSTOM_THEMES[id].gradient[1] })),
 ];
 
 /** Vurgu rengi seçenekleri: koyu temalarda parlak, açık temada kontrastı korumak için koyu ton kullanılır. */

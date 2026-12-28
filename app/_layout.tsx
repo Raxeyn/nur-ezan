@@ -2,7 +2,7 @@ import '../global.css';
 import '@/services/backgroundTask';
 
 import * as Notifications from 'expo-notifications';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
@@ -12,10 +12,12 @@ import { UpdateModal } from '@/components/UpdateModal';
 import { WelcomeModal } from '@/components/WelcomeModal';
 import { PrayerProvider } from '@/context/PrayerContext';
 import { SettingsProvider, useSettings } from '@/context/SettingsContext';
+import { TrackerProvider, useTracker } from '@/context/TrackerContext';
 import { useTheme } from '@/hooks/useTheme';
 import { playAdhan } from '@/services/audioService';
 import { registerBackgroundRefresh } from '@/services/backgroundTask';
-import { ensureChannels, promptExactAlarmIfNeeded, requestNotificationPermission, type NurNotificationData } from '@/services/notificationService';
+import { ACTION_PRAYED, ensureChannels, promptExactAlarmIfNeeded, requestNotificationPermission, type NurNotificationData } from '@/services/notificationService';
+import type { TrackedPrayer } from '@/services/prayerTracker';
 import { applyOtaUpdate, checkForApkUpdate, type ApkRelease } from '@/services/updateService';
 
 // Ön planda gelen bildirim: özel (kullanıcı MP3'ü) ezan seçiliyse sistem sesi yerine uygulama içinden çalınır.
@@ -27,8 +29,12 @@ Notifications.setNotificationHandler({
   },
 });
 
+/** Güncelleme açılıştan sonra bu süre içinde inerse sormadan uygulanır */
+const AUTO_APPLY_MS = 6000;
+
 function Bootstrap() {
   const { settings, ready } = useSettings();
+  const { mark } = useTracker();
   const theme = useTheme();
   const [release, setRelease] = useState<ApkRelease | null>(null);
   const settingsRef = useRef(settings);
@@ -47,13 +53,38 @@ function Bootstrap() {
     return () => sub.remove();
   }, []);
 
-  // 1) OTA: expo-updates açılışta yeni arayüzü sessizce indirir (ON_LOAD). İndirilince bir kez onay sorulur;
-  //    "Sonra" denirse bir sonraki açılışta kendiliğinden uygulanır.
+  // Bildirime dokunma: "Kıldım" düğmesi vakti işaretler, namaz sonrası bildirim Takip'i, güncelleme bildirimi güncellemeyi açar.
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!ready || !response) return;
+    const data = response.notification.request.content.data as Partial<NurNotificationData>;
+    if (data?.kind !== 'kabul' && data?.kind !== 'update') return;
+    Notifications.clearLastNotificationResponse();
+    if (data.kind === 'kabul') {
+      if (response.actionIdentifier === ACTION_PRAYED && data.prayer && data.prayer !== 'gunes' && data.date) {
+        mark(data.date, data.prayer as TrackedPrayer, 'kilindi');
+      }
+      router.navigate('/takip');
+    } else if (data.update === 'apk') {
+      void checkForApkUpdate({ force: true })
+        .then((r) => r && setRelease(r))
+        .catch(() => {});
+    }
+  }, [ready, response, mark]);
+
+  // 1) OTA: expo-updates açılışta yeni arayüzü sessizce indirir (ON_LOAD). Açılışın ilk saniyelerinde inerse hemen
+  //    kendiliğinden uygulanır; daha geç inerse (kullanıcı bir şey yapıyor olabilir) sorulur, "Sonra" denirse
+  //    bir sonraki açılışta uygulanır.
+  const startedAt = useRef(Date.now());
   const { isUpdatePending } = Updates.useUpdates();
   const otaPrompted = useRef(false);
   useEffect(() => {
     if (!ready || !settings.autoUpdateCheck || !isUpdatePending || otaPrompted.current) return;
     otaPrompted.current = true;
+    if (Date.now() - startedAt.current < AUTO_APPLY_MS) {
+      void applyOtaUpdate().catch(() => {});
+      return;
+    }
     Alert.alert('Güncelleme hazır', 'Yeni sürüm sessizce indirildi. Şimdi uygulansın mı? "Sonra" dersen bir sonraki açılışta kendiliğinden uygulanır.', [
       { text: 'Sonra', style: 'cancel' },
       { text: 'Şimdi uygula', onPress: () => void applyOtaUpdate() },
@@ -91,7 +122,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SettingsProvider>
         <PrayerProvider>
-          <Bootstrap />
+          <TrackerProvider>
+            <Bootstrap />
+          </TrackerProvider>
         </PrayerProvider>
       </SettingsProvider>
     </SafeAreaProvider>

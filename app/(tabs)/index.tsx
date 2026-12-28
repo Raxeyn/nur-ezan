@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { CountdownRing } from '@/components/CountdownRing';
 import { GlassCard } from '@/components/GlassCard';
 import { Screen } from '@/components/Screen';
+import { TrackerCard } from '@/components/TrackerCard';
 import { Txt } from '@/components/Txt';
 import { PRAYER_ICONS, PRAYER_LABELS, PRAYER_ORDER } from '@/constants/prayers';
 import { usePrayer } from '@/context/PrayerContext';
@@ -158,6 +159,11 @@ export default function HomeScreen() {
             );
           })}
         </GlassCard>
+      </Animated.View>
+
+      {/* Namaz takibi */}
+      <Animated.View entering={Enter(2)}>
+        <TrackerCard />
       </Animated.View>
 
       {/* Mikro-hedef */}

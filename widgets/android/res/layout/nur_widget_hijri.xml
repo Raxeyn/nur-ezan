@@ -2,9 +2,15 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/nur_root"
   android:layout_width="match_parent"
-  android:layout_height="match_parent">
+  android:layout_height="match_parent"
+  android:background="@drawable/nur_widget_clip"
+  android:clipToOutline="true">
   <ImageView android:id="@+id/nur_bg" android:layout_width="match_parent" android:layout_height="match_parent"
     android:scaleType="fitXY" android:src="@drawable/nur_widget_shape" />
+  <ImageView android:id="@+id/nur_art_mosque" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitEnd" android:src="@drawable/nur_art_mosque" android:importantForAccessibility="no" />
+  <ImageView android:id="@+id/nur_art_glow" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitEnd" android:src="@drawable/nur_art_glow" android:importantForAccessibility="no" />
   <ImageView android:id="@+id/nur_border" android:layout_width="match_parent" android:layout_height="match_parent"
     android:scaleType="fitXY" android:src="@drawable/nur_widget_border" />
   <LinearLayout

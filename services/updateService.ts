@@ -1,6 +1,10 @@
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
+import { File, Paths } from 'expo-file-system';
+import * as IntentLauncher from 'expo-intent-launcher';
 import * as Updates from 'expo-updates';
+import { Linking, Platform } from 'react-native';
+import { notifyUpdate } from './notificationService';
 import { KEYS, readJSON, writeJSON } from './storage';
 
 /** APK sürüm kontrolü en fazla bu sıklıkta yapılır (elle kontrolde atlanır). */
@@ -105,4 +109,48 @@ export async function checkForOtaUpdate(): Promise<boolean> {
 
 export function applyOtaUpdate() {
   return Updates.reloadAsync();
+}
+
+const FLAG_GRANT_READ_URI_PERMISSION = 1;
+
+/**
+ * Yeni APK'yı uygulama içinde indirir ve Android'in kurulum ekranını açar (son onayı sistem ister).
+ * İndirme ya da kurulum ekranı açılamazsa tarayıcıda indirmeye düşer. Android, APK'yı yalnızca kurulu
+ * uygulamayla aynı imzayı taşıyorsa üstüne kurar.
+ */
+export async function downloadAndInstallApk(release: ApkRelease, onProgress?: (ratio: number) => void): Promise<void> {
+  if (Platform.OS !== 'android') {
+    await Linking.openURL(release.pageUrl);
+    return;
+  }
+  try {
+    const dest = new File(Paths.cache, 'nur-guncelleme.apk');
+    if (dest.exists) dest.delete();
+    const file = await File.downloadFileAsync(release.downloadUrl, dest, {
+      onProgress: ({ bytesWritten, totalBytes }) => {
+        if (totalBytes > 0) onProgress?.(Math.min(1, bytesWritten / totalBytes));
+      },
+    });
+    await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
+      data: file.contentUri,
+      type: 'application/vnd.android.package-archive',
+      flags: FLAG_GRANT_READ_URI_PERMISSION,
+    });
+  } catch {
+    await Linking.openURL(release.downloadUrl);
+  }
+}
+
+/**
+ * Arka plan kontrolü (uygulama kapalıyken günde 1-2 kez): arayüz güncellemesini indirir, yeni APK varsa bakar
+ * ve her sürüm için yalnızca bir kez bildirim gösterir.
+ */
+export async function checkUpdatesInBackground(): Promise<void> {
+  if (await checkForOtaUpdate()) {
+    await notifyUpdate('ota');
+    return;
+  }
+  const release = await checkForApkUpdate({ force: true });
+  if (!release || (await readJSON<string>(KEYS.notifiedUpdate)) === release.version) return;
+  if (await notifyUpdate('apk', release.version)) await writeJSON(KEYS.notifiedUpdate, release.version);
 }

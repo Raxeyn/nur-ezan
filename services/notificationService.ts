@@ -7,14 +7,19 @@ import { ACCENTS, CUSTOM_THEMES } from '@/constants/theme';
 import { ayetOfDay } from '@/data/ayetler';
 import { getUpcomingEvents } from './eventsService';
 import { flattenMoments, getCurrentAndNext, getTodayTimes, toDate, type DayTimes } from './prayerTimeService';
+import { loadTracker, NAMAZ_LABELS, type TrackedPrayer } from './prayerTracker';
 import type { PrayerNotif, Settings } from './settings';
 import { KEYS, readJSON, writeJSON } from './storage';
 
-export type NotificationKind = 'adhan' | 'vakit' | 'pre' | 'sticky' | 'kabul' | 'special';
+export type NotificationKind = 'adhan' | 'vakit' | 'pre' | 'sticky' | 'kabul' | 'special' | 'update';
 
 export interface NurNotificationData extends Record<string, unknown> {
   kind: NotificationKind;
   prayer?: PrayerKey;
+  /** Vaktin ait olduğu gün (YYYY-MM-DD) — bildirimden namaz işaretlemek için */
+  date?: string;
+  /** Güncelleme bildirimi: yeni APK mı, hazır indirilmiş arayüz güncellemesi mi */
+  update?: 'apk' | 'ota';
   /** Özel (kullanıcının eklediği) MP3 ezan: ön planda uygulama içinden çalınır */
   custom?: boolean;
 }
@@ -28,6 +33,41 @@ const VAKIT_VISUAL_CHANNEL_ID = 'vakit-gorsel-v1';
 const STICKY_CHANNEL_ID = 'nur-sabit-vakit-v1';
 const NOTIFICATION_DEFAULT_CHANNEL_ID = 'nur-bildirim-varsayilan-v1';
 const STICKY_NOTIFICATION_ID = 'nur-sticky-prayer-bar';
+const UPDATE_CHANNEL_ID = 'nur-guncelleme-v1';
+const UPDATE_NOTIFICATION_ID = 'nur-guncelleme';
+
+/** Namaz sonrası bildirimdeki "Kıldım" düğmesi (kategori kimliğinde ':' ve '-' kullanılamaz) */
+const TRACK_CATEGORY_ID = 'namaz_takip';
+export const ACTION_PRAYED = 'kildim';
+const kabulId = (date: string, prayer: PrayerKey) => `nur-kabul-${date}-${prayer}`;
+
+/** Vakit zaten işaretlendiyse namaz sonrası hatırlatmayı kaldırır (kurulmuş ya da gösterilmiş olabilir). */
+export async function cancelKabulReminder(date: string, prayer: TrackedPrayer): Promise<void> {
+  const id = kabulId(date, prayer);
+  await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+  await Notifications.dismissNotificationAsync(id).catch(() => {});
+}
+
+/** "Yeni sürüm" bildirimi; dokununca uygulama açılır ve güncelleme başlatılır. İzin yoksa false. */
+export async function notifyUpdate(kind: 'apk' | 'ota', version?: string): Promise<boolean> {
+  try {
+    if (!(await Notifications.getPermissionsAsync()).granted) return false;
+    await ensureChannels();
+    await Notifications.scheduleNotificationAsync({
+      identifier: UPDATE_NOTIFICATION_ID,
+      content: {
+        title: kind === 'apk' ? `NÛR ${version ?? ''} yayınlandı 🎉`.replace('  ', ' ') : 'NÛR güncellendi 🎉',
+        body: kind === 'apk' ? 'Yeni sürümü indirip kurmak için dokun.' : 'Yenilikler indirildi. Görmek için dokun.',
+        color: '#F5C26B',
+        data: { kind: 'update', update: kind } satisfies NurNotificationData,
+      },
+      trigger: Platform.OS === 'android' ? { channelId: UPDATE_CHANNEL_ID } : null,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const GENTLE_LINES: Record<PrayerKey, string> = {
   imsak: '“Bana dua edin, size icabet edeyim.” (Mü’min 40:60) · Güne bir secdeyle başla.',
@@ -43,7 +83,9 @@ function getNotificationAccent(settings: Pick<Settings, 'accent' | 'appTheme'>):
     return ACCENTS[settings.accent].dark.accent;
   }
   if (settings.appTheme && settings.appTheme !== 'vakit') {
-    return CUSTOM_THEMES[settings.appTheme]?.accent ?? '#F5C26B';
+    const t = CUSTOM_THEMES[settings.appTheme];
+    // Bildirim kartının zemini koyu: açık temaların koyu vurgusu okunmaz
+    return t && t.mode === 'dark' ? t.accent : '#F5C26B';
   }
   return '#F5C26B';
 }
@@ -169,6 +211,17 @@ async function createChannels(): Promise<void> {
     vibrationPattern: [0, 300, 200, 300],
     lightColor: '#B9A6FF',
   });
+  await Notifications.setNotificationChannelAsync(UPDATE_CHANNEL_ID, {
+    name: 'Uygulama Güncellemeleri',
+    description: 'Yeni NÛR sürümü yayınlandığında haber verir',
+    importance: Notifications.AndroidImportance.DEFAULT,
+    sound: null,
+    enableVibrate: false,
+    lightColor: '#F5C26B',
+  });
+  await Notifications.setNotificationCategoryAsync(TRACK_CATEGORY_ID, [
+    { identifier: ACTION_PRAYED, buttonTitle: 'Kıldım ✓', options: { opensAppToForeground: true } },
+  ]).catch(() => {});
   await Notifications.setNotificationChannelAsync(STICKY_CHANNEL_ID, {
     name: 'Sabit Vakit Çubuğu',
     description: 'Bildirim panelinde günün tüm namaz vakitlerini sabit gösterir',
@@ -446,20 +499,27 @@ async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<num
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: m.at, channelId: plan.channelId, delivery: CRITICAL_DELIVERY },
       });
       if (ok) count++;
+    }
 
-      // Namaz bitimi tahmini (~18 dk sonra) sessiz "Allah kabul etsin" mesajı — ezanlardan sonra, kalan kotayla
+    // Namaz bitimi tahmini (~18 dk sonra) sessiz "Allah kabul etsin" + "Kıldım" düğmesi — ezanlardan sonra, kalan kotayla.
+    // Vakti az önce giren namaz da dahildir; takipte zaten işaretlenmiş vakitler için kurulmaz.
+    const tracker = await loadTracker();
+    for (const m of flattenMoments(days)) {
+      if (m.key === 'gunes') continue;
+      const cfg = settings.prayerNotifs[m.key];
       const postAt = m.at.getTime() + 18 * 60000;
-      if (!isSunrise && postAt < horizon) {
-        later.push({
-          content: {
-            title: `${label} namazı · Allah kabul etsin 🤍`,
-            body: 'Namazını eda ettiysen Allah kabul etsin, gönlün huzurla dolsun.',
-            color: '#F5C26B',
-            data: { kind: 'kabul', prayer: m.key } satisfies NurNotificationData,
-          },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: postAt, channelId: SILENT_CHANNEL_ID },
-        });
-      }
+      if (!cfg.enabled || !cfg.atTime || postAt <= minAt || postAt >= horizon || tracker.days[m.day.date]?.[m.key]) continue;
+      later.push({
+        identifier: kabulId(m.day.date, m.key),
+        content: {
+          title: `${NAMAZ_LABELS[m.key]} namazı · Allah kabul etsin 🤍`,
+          body: 'Namazını kıldıysan "Kıldım" diyerek takibine ekle.',
+          color: '#F5C26B',
+          categoryIdentifier: TRACK_CATEGORY_ID,
+          data: { kind: 'kabul', prayer: m.key, date: m.day.date } satisfies NurNotificationData,
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: postAt, channelId: SILENT_CHANNEL_ID },
+      });
     }
   }
 

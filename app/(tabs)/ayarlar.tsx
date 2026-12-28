@@ -137,7 +137,7 @@ export default function AyarlarScreen() {
           placeholder="NÛR"
           placeholderTextColor={theme.textMuted}
           className="rounded-2xl px-4 py-3 text-base"
-          style={{ color: theme.text, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: theme.glassBorder }}
+          style={{ color: theme.text, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
           returnKeyType="done"
         />
         <SettingRow icon="leaf-outline" title="Hafif Mod" subtitle="Animasyonları ve bulanıklığı kapatır; düşük donanımlı telefonlarda akıcılık ve pil tasarrufu sağlar." value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />
@@ -213,8 +213,8 @@ export default function AyarlarScreen() {
         ) : null}
       </Section>
 
-      <Section title="Ana Ekran Widget'ı">
-        <SettingRow icon="grid-outline" title="Widget'ı düzenle" subtitle="Renk, saydamlık, yazı boyutu, sayaç, kompakt/geniş ve gösterilecek vakitler" onPress={() => router.push('/widget-ayar')} />
+      <Section title="Widget'lar">
+        <SettingRow icon="grid-outline" title="Widget'ı düzenle" subtitle="Camili veya sade görünüm, renk, saydamlık, sayaç · kilit ekranı" onPress={() => router.push('/widget-ayar')} />
       </Section>
 
       <Section title="Ortak Ses Ayarları" hint="Tek bir ses seçin; seçilen ses hem ezan hem de vakit bildirimlerinde kullanılır.">
@@ -290,7 +290,7 @@ export default function AyarlarScreen() {
       ) : null}
 
       <Section title="Güncellemeler">
-        <SettingRow icon="sync-outline" title="Güncelleme bildirimleri" subtitle="Yeni arayüz sessizce indirilir; yeni APK gerekirse haber verilir" value={settings.autoUpdateCheck} onValueChange={(v) => update({ autoUpdateCheck: v })} />
+        <SettingRow icon="sync-outline" title="Otomatik güncelleme" subtitle="Yenilikler kendiliğinden iner ve uygulanır; yeni APK çıkınca bildirim gelir" value={settings.autoUpdateCheck} onValueChange={(v) => update({ autoUpdateCheck: v })} />
         {isUpdatePending ? <SettingRow icon="refresh-circle-outline" title="Güncelleme indirildi" subtitle="Yeniden başlatarak şimdi uygula" onPress={() => void applyOtaUpdate()} /> : null}
         <View className="flex-row items-center justify-between py-2">
           <Txt variant="small">

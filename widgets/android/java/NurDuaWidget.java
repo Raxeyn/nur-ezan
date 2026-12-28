@@ -18,6 +18,7 @@ public class NurDuaWidget extends AppWidgetProvider {
     for (int id : ids) {
       RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.nur_widget_dua);
       st.applyBackground(views);
+      st.applyArt(views, 0.45f);
       st.text(views, R.id.nur_dua_title, dua != null ? dua.optString("title", "Günlük Dua") : null, 11f, st.accent);
       st.text(views, R.id.nur_dua_arabic, dua != null ? dua.optString("arabic") : null, 19f, st.text);
       st.text(views, R.id.nur_dua_meaning, dua != null ? "“" + dua.optString("meaning") + "”" : null, 13f, st.text);
