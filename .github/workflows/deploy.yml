@@ -1,7 +1,9 @@
 name: Yayınla (OTA veya APK)
 
 # main'e her push'ta:
-#  - Sadece JS/TS/asset değiştiyse  → sadece OTA güncellemesi (expo-updates / EAS Update) yayınlanır.
+#  - Sadece JS/TS/asset değiştiyse  → OTA güncellemesi (expo-updates / EAS Update) hemen yayınlanır, ardından aynı arayüzü
+#    içeren APK da derlenir (Releases'tan ilk kez kuranlar eski arayüzü görmesin). Kurulu uygulamalara APK önerilmez:
+#    runtimeVersion aynıdır.
 #  - package.json, app.json, plugins/widgets gibi YEREL (native) bir şey değiştiyse → yeni APK derlenip GitHub Releases'a yüklenir.
 #
 # Karar "runtimeVersion" (fingerprint) ile verilir: bu hash native'i etkileyen her şeyden (package.json bağımlılıkları,
@@ -74,7 +76,7 @@ jobs:
           if [ "$FORCE_APK" = "true" ] || [ "$RUNTIME" != "$LATEST_RUNTIME" ]; then BUILD=true; else BUILD=false; fi
           echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
           echo "build_apk=$BUILD" >> "$GITHUB_OUTPUT"
-          echo "### Karar: $([ "$BUILD" = true ] && echo 'yeni APK derlenecek' || echo 'sadece OTA yayınlanacak')" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Karar: $([ "$BUILD" = true ] && echo 'yeni APK derlenecek' || echo 'OTA yayınlanacak, ardından güncel APK derlenecek')" >> "$GITHUB_STEP_SUMMARY"
 
   ota:
     name: OTA güncellemesi
@@ -105,6 +107,7 @@ jobs:
         run: npm ci
 
       - name: OTA güncellemesini yayınla
+        id: ota
         run: |
           MSG=$(printf '%s' "${COMMIT_MESSAGE:-Manuel güncelleme}" | head -n1 | cut -c1-120)
           OUT=$(npx eas-cli@latest update --channel production --environment production --platform android --message "$MSG" --json --non-interactive)
@@ -114,11 +117,32 @@ jobs:
             echo "::error::OTA beklenen runtimeVersion ($EXPECTED_RUNTIME) ile yayınlanmadı; cihazlar bu güncellemeyi almaz."
             exit 1
           fi
+          echo "update_id=$(printf '%s' "$OUT" | grep -o 'u.expo.dev/update/[0-9a-f-]*' | head -1 | cut -d/ -f3)" >> "$GITHUB_OUTPUT"
+
+      # Kurulu bir telefonun attığı isteğin aynısı: sunucu gerçekten bu güncellemeyi veriyor mu?
+      - name: Telefon gibi iste ve doğrula
+        env:
+          UPDATE_ID: ${{ steps.ota.outputs.update_id }}
+        run: |
+          if [ -z "$UPDATE_ID" ]; then echo "::error::Güncelleme kimliği okunamadı"; exit 1; fi
+          URL=$(node -p "require('./app.json').expo.updates.url")
+          for i in 1 2 3 4 5 6; do
+            curl -sS -o cevap.txt -w 'HTTP %{http_code}\n' "$URL" \
+              -H 'accept: multipart/mixed,application/expo+json,application/json' -H 'expo-platform: android' \
+              -H 'expo-protocol-version: 1' -H 'expo-api-version: 1' -H 'expo-updates-environment: BARE' \
+              -H "expo-runtime-version: $EXPECTED_RUNTIME" -H 'expo-channel-name: production' || true
+            if grep -q "$UPDATE_ID" cevap.txt; then echo "Sunucu yeni güncellemeyi veriyor: $UPDATE_ID"; exit 0; fi
+            sleep 10
+          done
+          head -c 600 cevap.txt
+          echo "::error::Sunucu telefonlara bu güncellemeyi ($UPDATE_ID) vermiyor"
+          exit 1
 
   apk:
     name: APK derle ve yayınla
-    needs: kontrol
-    if: needs.kontrol.outputs.build_apk == 'true'
+    needs: [kontrol, ota]
+    # Yerel değişiklikte OTA atlanır ve yalnızca APK çıkar; diğer durumda OTA başarıyla yayınlandıktan sonra derlenir
+    if: ${{ !cancelled() && needs.kontrol.result == 'success' && (needs.kontrol.outputs.build_apk == 'true' || needs.ota.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:

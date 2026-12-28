@@ -90,19 +90,28 @@ export async function checkForApkUpdate(opts: { force?: boolean } = {}): Promise
 }
 
 /**
- * expo-updates (OTA): yeni JS paketi varsa indirir. true dönerse indirildi; bir sonraki açılışta kendiliğinden
- * uygulanır, istenirse hemen applyOtaUpdate() ile uygulanır. (Açılıştaki sessiz indirmeyi expo-updates yapar.)
+ * expo-updates (OTA): yeni arayüz varsa indirir; true ise applyOtaUpdate() ile ya da bir sonraki açılışta uygulanır.
+ * Ağ / sunucu hatasını FIRLATIR: "güncelsiniz" ile "bakılamadı" birbirine karışmasın.
  */
-export async function checkForOtaUpdate(): Promise<boolean> {
+export async function fetchOtaUpdate(): Promise<boolean> {
   if (__DEV__ || !Updates.isEnabled) return false;
-  try {
-    const res = await Updates.checkForUpdateAsync();
-    if (!res.isAvailable) return false;
-    const fetched = await Updates.fetchUpdateAsync();
-    return fetched.isNew;
-  } catch {
-    return false;
-  }
+  const res = await Updates.checkForUpdateAsync();
+  if (!res.isAvailable) return false;
+  await Updates.fetchUpdateAsync();
+  // Açılışta zaten inmiş olabilir: denetim "var" dediyse uygulanacak bir paket bekliyordur
+  return true;
+}
+
+const UI_DATE = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+/** Çalışan arayüzün yayın zamanı. APK sürümü OTA ile değişmediği için ayrıca gösterilir. */
+export function interfaceDate(): string | null {
+  return Updates.isEnabled && Updates.createdAt ? UI_DATE.format(Updates.createdAt) : null;
+}
+
+/** Yeni arayüz açılamayıp öncekine dönüldüyse nedeni. */
+export function rollbackReason(): string | null {
+  return Updates.isEmergencyLaunch ? (Updates.emergencyLaunchReason ?? 'bilinmiyor') : null;
 }
 
 export function applyOtaUpdate() {
@@ -144,7 +153,7 @@ export async function downloadAndInstallApk(release: ApkRelease, onProgress?: (r
  * ve her sürüm için yalnızca bir kez bildirim gösterir.
  */
 export async function checkUpdatesInBackground(): Promise<void> {
-  if (await checkForOtaUpdate()) {
+  if (await fetchOtaUpdate().catch(() => false)) {
     await notifyUpdate('ota');
     return;
   }

@@ -19,7 +19,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { getBrandTip, openAutoStart, openBatteryOptimization, openExactAlarmSettings } from '@/services/batteryService';
 import { isExactAlarmGranted, requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
-import { applyOtaUpdate, checkForApkUpdate, checkForOtaUpdate, currentVersion, type ApkRelease } from '@/services/updateService';
+import { applyOtaUpdate, checkForApkUpdate, currentVersion, fetchOtaUpdate, interfaceDate, rollbackReason, type ApkRelease } from '@/services/updateService';
 
 const NAME_SUGGESTIONS = ['Kardeşim', 'Efendim', 'Hocam', 'Canım'];
 
@@ -56,21 +56,20 @@ export default function AyarlarScreen() {
     return () => sub.remove();
   }, []);
 
+  const uiDate = interfaceDate();
+  const rollback = rollbackReason();
   const checkUpdates = async () => {
     setChecking(true);
     try {
-      if (await checkForOtaUpdate()) {
-        Alert.alert('Güncelleme hazır', 'Arayüz güncellemesi indirildi.', [
-          { text: 'Sonra', style: 'cancel' },
-          { text: 'Yeniden başlat', onPress: () => void applyOtaUpdate() },
-        ]);
+      if (isUpdatePending || (await fetchOtaUpdate())) {
+        Alert.alert('Yeni sürüm indi', 'NÛR yeniden açılınca kullanmaya başlayacaksın.', [{ text: 'Yeniden aç', onPress: () => void applyOtaUpdate() }], { cancelable: false });
         return;
       }
       const r = await checkForApkUpdate({ force: true });
       if (r) setRelease(r);
-      else Alert.alert('Güncelsiniz', `NÛR ${currentVersion()} en son sürüm.`);
-    } catch {
-      Alert.alert('Kontrol edilemedi', 'İnternet bağlantınızı kontrol edin.');
+      else Alert.alert('Güncelsiniz', `Sürüm ${currentVersion()}${uiDate ? `, arayüz ${uiDate}` : ''}. Daha yenisi yok.`);
+    } catch (e) {
+      Alert.alert('Kontrol edilemedi', `İnternet bağlantını denetleyip yeniden dene.\n\nAyrıntı: ${e instanceof Error ? e.message.slice(0, 200) : 'bilinmiyor'}`);
     } finally {
       setChecking(false);
     }
@@ -212,9 +211,15 @@ export default function AyarlarScreen() {
         <View className="flex-row items-center justify-between py-2">
           <Txt variant="small">
             Sürüm {currentVersion()}
+            {uiDate ? `, arayüz ${uiDate}` : ''}
           </Txt>
           {checking ? <ActivityIndicator color={theme.accent} /> : null}
         </View>
+        {rollback ? (
+          <Txt variant="small" className="mb-3" style={{ color: theme.danger }}>
+            Son güncelleme açılamadı, önceki arayüze dönüldü. Neden: {rollback.slice(0, 200)}
+          </Txt>
+        ) : null}
         <Button variant="ghost" icon="cloud-download-outline" label="Şimdi kontrol et" onPress={() => void checkUpdates()} disabled={checking} />
       </Section>
 
