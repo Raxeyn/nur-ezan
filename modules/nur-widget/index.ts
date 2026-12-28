@@ -2,8 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 
 interface NurWidgetNative {
   refresh(): number;
-  showPrayerNotification(payload: string): boolean;
-  hidePrayerNotification(): boolean;
+  refreshPrayerNotification(): boolean;
 }
 
 // Yalnızca Android'de ve modülü içeren bir derlemede vardır (Expo Go / iOS / web'de null).
@@ -20,12 +19,11 @@ export function refreshWidgets(): number {
   }
 }
 
-export function showPrayerNotification(prayer: string, time: string, remainingMs: number, location: string, hijri: string, timesCsv: string, nextIndex: number, progress: number, accent: string): boolean {
+/** Bildirim panelindeki vakit kartını kayıtlı veriyle günceller / kaldırır. Yerel modül yoksa false. */
+export function refreshPrayerNotification(): boolean {
   try {
-    return native?.showPrayerNotification(JSON.stringify({ prayer, time, remainingMs, location, hijri, times: timesCsv, nextIndex, progress, accent })) ?? false;
-  } catch { return false; }
-}
-
-export function hidePrayerNotification(): boolean {
-  try { return native?.hidePrayerNotification() ?? false; } catch { return false; }
+    return native?.refreshPrayerNotification() ?? false;
+  } catch {
+    return false;
+  }
 }

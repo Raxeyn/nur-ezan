@@ -53,18 +53,23 @@ function Bootstrap() {
     return () => sub.remove();
   }, []);
 
-  // Bildirime dokunma: "Kıldım" düğmesi vakti işaretler, namaz sonrası bildirim Takip'i, güncelleme bildirimi güncellemeyi açar.
+  // Bildirime dokunma: "Kıldım" düğmesi vakti işaretler, namaz sonrası bildirim Takip'i, vakit bildirimleri ana ekranı,
+  // hicrî gün bildirimi takvimi, güncelleme bildirimi güncellemeyi açar.
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
     if (!ready || !response) return;
     const data = response.notification.request.content.data as Partial<NurNotificationData>;
-    if (data?.kind !== 'kabul' && data?.kind !== 'update') return;
+    if (!data?.kind) return;
     Notifications.clearLastNotificationResponse();
     if (data.kind === 'kabul') {
       if (response.actionIdentifier === ACTION_PRAYED && data.prayer && data.prayer !== 'gunes' && data.date) {
         mark(data.date, data.prayer as TrackedPrayer, 'kilindi');
       }
       router.navigate('/takip');
+    } else if (data.kind === 'hijri') {
+      router.navigate('/dualar-ramazan');
+    } else if (data.kind !== 'update') {
+      router.navigate('/');
     } else if (data.update === 'apk') {
       void checkForApkUpdate({ force: true })
         .then((r) => r && setRelease(r))

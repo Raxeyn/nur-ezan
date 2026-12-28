@@ -1,6 +1,6 @@
 export type ThemePeriod = 'imsak' | 'ogle' | 'ikindi' | 'aksam' | 'yatsi';
 export type ThemeMode = 'dark' | 'light';
-export type DarkThemeId = 'koyu' | 'amoled' | 'gece' | 'yesil' | 'ravza' | 'kehribar' | 'zumrut' | 'cini' | 'lacivert' | 'bogaz' | 'safak' | 'gunbatimi' | 'bordo' | 'gulkurusu' | 'erguvan' | 'sumbul' | 'kandil' | 'orman' | 'zeytin' | 'kahve' | 'bakir' | 'antrasit' | 'buz';
+export type DarkThemeId = 'nur' | 'koyu' | 'amoled' | 'gece' | 'yesil' | 'ravza' | 'kehribar' | 'zumrut' | 'cini' | 'lacivert' | 'bogaz' | 'safak' | 'gunbatimi' | 'bordo' | 'gulkurusu' | 'erguvan' | 'sumbul' | 'kandil' | 'orman' | 'zeytin' | 'kahve' | 'bakir' | 'antrasit' | 'buz';
 export type LightThemeId = 'acik' | 'sedef' | 'kum' | 'nane' | 'gokyuzu' | 'lavanta' | 'gulyapragi' | 'limon';
 /** vakit = vakte göre otomatik; diğerleri sabit */
 export type AppThemeId = 'vakit' | DarkThemeId | LightThemeId;
@@ -77,6 +77,22 @@ export const PALETTES: Record<ThemePeriod, Palette> = {
 };
 
 export const CUSTOM_THEMES: Record<Exclude<AppThemeId, 'vakit'>, Palette> = {
+  /** NÛR marka teması: siyah zemin, lila vurgu */
+  nur: make({
+    ...DARK,
+    period: 'yatsi',
+    label: 'NÛR Siyah-Lila',
+    gradient: ['#08080C', '#0A090F', '#0D0B14'],
+    onAccent: '#140D26',
+    text: '#FFFFFF',
+    textMuted: '#A3A1AE',
+    glass: '#17151F',
+    glassBorder: 'rgba(191,168,255,0.12)',
+    fill: 'rgba(255,255,255,0.05)',
+    surface: 'rgba(15,13,22,0.96)',
+    accent: '#BFA8FF',
+    accentSoft: '#C4B5FD',
+  }),
   koyu: make({ ...DARK, period: 'yatsi', label: 'Koyu', gradient: ['#0D1017', '#141A26', '#1B2433'], accent: '#F5C26B', accentSoft: '#FFE1A6' }),
   acik: make({
     ...LIGHT,
@@ -161,6 +177,14 @@ export const FONT_SCALES: { id: FontScaleId; label: string; scale: number }[] = 
 
 export function fontScaleValue(id: FontScaleId | undefined): number {
   return FONT_SCALES.find((f) => f.id === id)?.scale ?? 1;
+}
+
+/** Koyu zeminli yüzeylerde (bildirim kartı) kullanılacak vurgu: seçilen vurgu > koyu temanın vurgusu > marka lilası. */
+export const BRAND_ACCENT = '#BFA8FF';
+export function notificationAccent(accent: AccentId | undefined, appTheme: AppThemeId | undefined): string {
+  if (accent && accent !== 'otomatik' && ACCENTS[accent]) return ACCENTS[accent].dark.accent;
+  const t = appTheme && appTheme !== 'vakit' ? CUSTOM_THEMES[appTheme] : undefined;
+  return t && t.mode === 'dark' ? t.accent : BRAND_ACCENT;
 }
 
 /** Seçilen vurgu rengini paletin üstüne uygular ('otomatik' ise palet olduğu gibi kalır). */

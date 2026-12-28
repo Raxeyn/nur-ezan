@@ -5,6 +5,7 @@ import Svg, { Circle, Line, Rect } from 'react-native-svg';
 import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
+import { addZikir } from '@/services/dailyProgress';
 import { KEYS, readJSON, writeJSON } from '@/services/storage';
 import { GlassCard } from './GlassCard';
 import { Segmented } from './Segmented';
@@ -76,6 +77,7 @@ export function Zikirmatik() {
     else h.tap();
     if (!settings.liteMode) scale.value = withSequence(withTiming(0.94, { duration: 55 }), withTiming(1, { duration: 110 }));
     setS({ ...s, count, total: s.total + 1 });
+    addZikir();
   };
 
   const resetCount = () => {

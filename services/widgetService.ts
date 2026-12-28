@@ -1,8 +1,8 @@
-import { refreshWidgets } from '@/modules/nur-widget';
+import { refreshPrayerNotification, refreshWidgets } from '@/modules/nur-widget';
 import { ayetOfDay } from '@/data/ayetler';
-import { DUALAR } from '@/data/dualar';
+import { duaOfDay } from '@/data/dualar';
 import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
-import { ACCENTS } from '@/constants/theme';
+import { ACCENTS, notificationAccent } from '@/constants/theme';
 import { flattenMoments, type DayTimes, ymd } from './prayerTimeService';
 import type { Settings } from './settings';
 import { KEYS, writeJSON } from './storage';
@@ -27,6 +27,8 @@ export interface WidgetPayload {
   appName: string;
   location: string;
   moments: { key: string; label: string; at: number }[];
+  /** Bildirim panelindeki vakit kartı (NurPrayerNotification.java okur) */
+  sticky: { enabled: boolean; accent: string; showHijri: boolean; style: Settings['stickyBarStyle'] };
   /** Widget görünümü (Widget Düzenleme ekranı) */
   style: WidgetStylePayload;
   ayet: { arabic: string; meaning: string; ref: string };
@@ -39,11 +41,12 @@ export interface WidgetPayload {
   daily: WidgetDayContent[];
 }
 
-const DAILY_COUNT = 7;
+/** Uygulama uzun süre açılmasa da widget ve bildirim kartı bu kadar gün doğru kalır */
+const DAILY_COUNT = 14;
 const GREGORIAN_FMT = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
 
 function dayContent(date: Date, day: DayTimes | undefined, location: string): WidgetDayContent {
-  const d = DUALAR[Math.floor(date.getTime() / 86400000) % DUALAR.length];
+  const d = duaOfDay(date);
   return {
     date: ymd(date),
     times: day?.times,
@@ -77,7 +80,7 @@ export async function syncWidgetData(days: DayTimes[], settings: Settings, locat
   const now = Date.now();
   const moments = flattenMoments(days)
     .filter((m) => m.key !== 'gunes' && m.at.getTime() > now - 3600000)
-    .slice(0, 36)
+    .slice(0, 70)
     .map((m) => ({ key: m.key, label: PRAYER_LABELS[m.key], at: m.at.getTime() }));
 
   const daily = Array.from({ length: DAILY_COUNT }, (_, i) => {
@@ -93,6 +96,12 @@ export async function syncWidgetData(days: DayTimes[], settings: Settings, locat
     appName: settings.appName,
     location,
     moments,
+    sticky: {
+      enabled: settings.stickyBarEnabled,
+      accent: notificationAccent(settings.accent, settings.appTheme),
+      showHijri: settings.stickyShowHijri,
+      style: settings.stickyBarStyle,
+    },
     style: resolveWidgetStyle(settings.widget, widgetAccent(settings)),
     ayet: todayContent.ayet,
     hijri: todayContent.hijri,
@@ -101,4 +110,6 @@ export async function syncWidgetData(days: DayTimes[], settings: Settings, locat
   };
   await writeJSON(KEYS.widget, payload);
   if (refresh) refreshWidgets();
+  // Yazma bitmeden çağrılmaz: bildirim aynı kaydı okur
+  refreshPrayerNotification();
 }

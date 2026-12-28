@@ -5,6 +5,8 @@ export const KEYS = {
   prayerCache: 'nur.prayer.cache.v1',
   zikir: 'nur.zikir.v1',
   tracker: 'nur.tracker.v1',
+  progress: 'nur.progress.v1',
+  weather: 'nur.weather.v1',
   events: 'nur.events.v1',
   widget: 'nur.widget',
   lastApkCheck: 'nur.update.lastApkCheck',

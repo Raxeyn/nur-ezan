@@ -78,7 +78,7 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#F5C26B",
+          "color": "#BFA8FF",
           "defaultChannel": "ezan-istanbul-v3",
           "sounds": [
             "./assets/audio/ezan/istanbul.mp3",

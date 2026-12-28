@@ -34,6 +34,9 @@ const DUA_AUDIO_SOURCES: Record<string, AudioSource | null> = {
   'sifa-3': require('../assets/audio/dualar/sifa-3.mp3') as AudioSource,
 };
 
+/** Günün duası (ana ekran, Dualar sayfası ve widget aynı duayı gösterir) */
+export const duaOfDay = (date = new Date()): Dua => DUALAR[Math.floor(date.getTime() / 86400000) % DUALAR.length];
+
 export const DUALAR: Dua[] = (quranDuas as Omit<Dua, 'audioSource'>[]).map((d) => ({
   ...d,
   audioSource: DUA_AUDIO_SOURCES[d.id] ?? null,

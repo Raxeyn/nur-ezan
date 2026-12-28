@@ -60,6 +60,17 @@ const withWidgetManifest = (config) =>
         'meta-data': [{ $: { 'android:name': 'android.appwidget.provider', 'android:resource': `@xml/${w.info}` } }],
       });
     }
+    // Bildirim panelindeki vakit kartı: uygulama kapalıyken ve yeniden başlatınca güncellenir
+    const receiver = '.widget.NurNotificationReceiver';
+    app.receiver = app.receiver.filter((r) => r.$['android:name'] !== receiver);
+    app.receiver.push({
+      $: { 'android:name': receiver, 'android:exported': 'false' },
+      'intent-filter': [
+        {
+          action: ['BOOT_COMPLETED', 'MY_PACKAGE_REPLACED', 'TIMEZONE_CHANGED', 'TIME_SET'].map((a) => ({ $: { 'android:name': `android.intent.action.${a}` } })),
+        },
+      ],
+    });
     return cfg;
   });
 

@@ -6,13 +6,19 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
 import { CountdownRing } from '@/components/CountdownRing';
 import { GlassCard } from '@/components/GlassCard';
+import { PrayerTimesCard } from '@/components/home/PrayerTimesCard';
+import { ProgressGrid } from '@/components/home/ProgressGrid';
+import { QuickActions } from '@/components/home/QuickActions';
+import { SpiritualCard } from '@/components/home/SpiritualCard';
 import { Screen } from '@/components/Screen';
 import { TrackerCard } from '@/components/TrackerCard';
 import { Txt } from '@/components/Txt';
-import { PRAYER_ICONS, PRAYER_LABELS, PRAYER_ORDER } from '@/constants/prayers';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { ayetOfDay } from '@/data/ayetler';
+import { duaOfDay } from '@/data/dualar';
+import { hadisOfDay } from '@/data/hadisler';
+import { useWeather } from '@/services/weatherService';
 import { formatGreeting, greetingFor, specialDayFor } from '@/services/greeting';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useNow } from '@/hooks/useNow';
@@ -45,6 +51,9 @@ export default function HomeScreen() {
     return specialDayFor(minute, todayDay?.hijri, tomorrowDay?.hijri);
   }, [days, minute.toDateString(), settings.specialDayMessages]); // eslint-disable-line react-hooks/exhaustive-deps
   const ayet = useMemo(() => ayetOfDay(minute), [minute.toDateString()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dua = duaOfDay(minute);
+  const hadis = hadisOfDay(minute);
+  const weather = useWeather(location, minute.getHours());
   const todayKey = ymd(minute);
   const goalDone = settings.microGoalDone.includes(todayKey);
   const streak = settings.microGoalDone.length;
@@ -53,37 +62,42 @@ export default function HomeScreen() {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh({ force: true, relocate: true })} tintColor={theme.accent} />}>
-      {/* Akıllı karşılama */}
-      {settings.greetingEnabled ? (
-        <Animated.View entering={Enter(0)} className="mb-4">
-          <Txt variant="h2" accessibilityRole="header">
-            {formatGreeting(greeting, settings.userName)}
-          </Txt>
-          <Txt variant="muted" className="mt-0.5">
-            {greeting.sub}
-          </Txt>
-        </Animated.View>
-      ) : null}
-
-      {/* Başlık */}
-      <View className="mb-4 flex-row items-start justify-between">
-        <View className="flex-1">
-          <Txt variant="title" style={{ color: theme.accent, letterSpacing: 2 }}>
+      {/* Karşılama ve marka */}
+      <View className="mb-5">
+        <View className="flex-row items-center justify-between">
+          <Txt numberOfLines={1} style={{ flexShrink: 1, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: 2, color: theme.accent }}>
             {settings.appName}
           </Txt>
-          <Pressable className="mt-1 flex-row items-center" onPress={() => refresh({ force: true, relocate: true })}>
-            <Ionicons name="location-outline" size={14} color={theme.textMuted} />
-            <Txt variant="muted" className="ml-1">
+          {weather ? (
+            <View className="ml-3 flex-row items-center" accessible accessibilityLabel={`Hava ${weather.temp} derece, ${weather.label}`}>
+              <Ionicons name={weather.icon} size={18} color={theme.textMuted} />
+              <Txt className="ml-1.5 text-base font-semibold">{weather.temp}°</Txt>
+              <Txt variant="small" className="ml-1.5">
+                {weather.label}
+              </Txt>
+            </View>
+          ) : null}
+        </View>
+        {settings.greetingEnabled ? (
+          <>
+            <Txt accessibilityRole="header" className="mt-3" style={{ fontSize: 22, lineHeight: 30, fontWeight: '700' }}>
+              {formatGreeting(greeting, settings.userName)}
+            </Txt>
+            <Txt variant="muted" className="mt-0.5">
+              {greeting.sub}
+            </Txt>
+          </>
+        ) : null}
+        <View className="mt-3 flex-row flex-wrap items-center" style={{ columnGap: 14, rowGap: 6 }}>
+          <Pressable className="flex-row items-center" hitSlop={8} onPress={() => refresh({ force: true, relocate: true })} accessibilityRole="button" accessibilityLabel={`Konum ${location.label}, yenile`}>
+            <Ionicons name="location-outline" size={14} color={theme.accent} />
+            <Txt variant="small" className="ml-1" numberOfLines={1} style={{ color: theme.text }}>
               {location.label}
             </Txt>
           </Pressable>
-        </View>
-        <View className="items-end">
-          <Txt variant="small" className="capitalize">
-            {DATE_FMT.format(minute)}
-          </Txt>
+          <Txt variant="small">{DATE_FMT.format(minute)}</Txt>
           {today ? (
-            <Txt variant="accent" className="mt-0.5">
+            <Txt variant="small" style={{ color: theme.accent }}>
               {today.hijri.day} {today.hijri.monthName} {today.hijri.year}
             </Txt>
           ) : null}
@@ -91,7 +105,7 @@ export default function HomeScreen() {
       </View>
 
       {special ? (
-        <Animated.View entering={Enter(0)} className="mb-4">
+        <Animated.View entering={Enter(0)} style={{ marginBottom: 16 }}>
           <GlassCard highlight>
             <View className="flex-row items-center">
               <Txt className="text-2xl">{special.emoji}</Txt>
@@ -123,46 +137,22 @@ export default function HomeScreen() {
       ) : null}
 
       {/* Geri sayım */}
-      <Animated.View entering={Enter(0)} className="my-2 items-center">
+      <Animated.View entering={Enter(0)} style={{ marginVertical: 8, alignItems: 'center' }}>
         <CountdownRing current={current} next={next} lite={lite} onTick={onTick} />
       </Animated.View>
 
       {/* Günlük vakitler */}
-      <Animated.View entering={Enter(1)}>
-        <GlassCard className="mt-4">
-          {PRAYER_ORDER.map((key, i) => {
-            const isCurrent = current?.key === key && current.day.date === todayKey;
-            const isNext = next?.key === key && next.day.date === todayKey;
-            return (
-              <View
-                key={key}
-                className="flex-row items-center rounded-2xl px-3 py-2.5"
-                style={{
-                  backgroundColor: isCurrent ? theme.accent + '26' : 'transparent',
-                  borderTopWidth: i === 0 || isCurrent ? 0 : 1,
-                  borderTopColor: theme.line,
-                }}
-              >
-                <Ionicons name={PRAYER_ICONS[key] as keyof typeof Ionicons.glyphMap} size={18} color={isCurrent || isNext ? theme.accent : theme.textMuted} />
-                <Txt className="ml-3 flex-1 text-base" style={{ fontWeight: isCurrent ? '700' : '500' }}>
-                  {PRAYER_LABELS[key]}
-                </Txt>
-                {isNext ? (
-                  <Txt variant="small" className="mr-2" style={{ color: theme.accent }}>
-                    sıradaki
-                  </Txt>
-                ) : null}
-                <Txt className="text-base" style={{ fontVariant: ['tabular-nums'], fontWeight: isCurrent ? '700' : '500', color: isCurrent ? theme.accent : theme.text }}>
-                  {today?.times[key] ?? '--:--'}
-                </Txt>
-              </View>
-            );
-          })}
-        </GlassCard>
+      <Animated.View entering={Enter(1)} style={{ marginTop: 16 }}>
+        <PrayerTimesCard today={today} current={current} next={next} />
       </Animated.View>
 
-      {/* Namaz takibi */}
-      <Animated.View entering={Enter(2)}>
+      <Animated.View entering={Enter(2)} style={{ marginTop: 12 }}>
+        <QuickActions hijri={today?.hijri} />
+      </Animated.View>
+
+      {/* Günlük ilerleme */}
+      <Animated.View entering={Enter(3)} style={{ marginTop: 28 }}>
+        <ProgressGrid date={todayKey} />
         <TrackerCard />
       </Animated.View>
 
@@ -201,19 +191,19 @@ export default function HomeScreen() {
         </GlassCard>
       </Animated.View>
 
-      {/* Günün ayeti */}
-      <Animated.View entering={Enter(3)}>
-        <GlassCard className="mt-4">
-          <Txt variant="accent">GÜNÜN AYETİ</Txt>
-          <Txt variant="arabic" className="mt-3">
-            {ayet.arabic}
-          </Txt>
-          <Txt className="mt-2 text-base italic">“{ayet.meaning}”</Txt>
-          <Txt variant="small" className="mt-1">
-            {ayet.ref}
-          </Txt>
-        </GlassCard>
+      {/* Manevî içerik */}
+      <Animated.View entering={Enter(4)} style={{ marginTop: 28 }}>
+        <Txt variant="h2">Günün manevî köşesi</Txt>
+        <SpiritualCard icon="book-outline" title="Günün Ayeti" arabic={ayet.arabic} meaning={ayet.meaning} source={ayet.ref} />
+        <SpiritualCard icon="heart-outline" title="Günün Duası" arabic={dua.arabic} meaning={dua.anlam} source={`${dua.baslik} · ${dua.kaynak ?? 'Kaynak belirtilmemiş'}`} />
+        <SpiritualCard icon="chatbubble-ellipses-outline" title="Günün Hadisi" arabic={hadis.arabic} meaning={hadis.meaning} source={hadis.ref} />
       </Animated.View>
+
+      {weather ? (
+        <Txt variant="small" className="mt-6 text-center">
+          Hava durumu: Open-Meteo.com (CC BY 4.0)
+        </Txt>
+      ) : null}
     </Screen>
   );
 }

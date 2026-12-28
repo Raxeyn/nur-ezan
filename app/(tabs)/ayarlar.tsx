@@ -194,7 +194,7 @@ export default function AyarlarScreen() {
             <SettingRow
               icon="options-outline"
               title="Bildirimleri düzenle"
-              subtitle={`Her vakit için ses, 5 dk uyarı, titreşim · ${enabledPrayers}/6 vakit açık`}
+              subtitle={`Akıllı bildirimler, ses, ön uyarı, titreşim · ${enabledPrayers}/6 vakit açık`}
               onPress={() => router.push('/bildirim-ayar')}
             />
             <SettingRow

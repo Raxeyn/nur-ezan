@@ -10,6 +10,8 @@ import { ELIFBA_PAGES, type ElifbaCell } from '@/data/elifba';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { playSound, stopSound } from '@/services/audioService';
+import { progressOf, setAyahsRead, useProgress } from '@/services/dailyProgress';
+import { ymd } from '@/services/prayerTimeService';
 import { fetchAllSurahs, fetchSurah, type SurahDetail, type SurahMeta } from '@/services/quranService';
 
 type KuranMode = 'elifba' | 'mushaf';
@@ -176,6 +178,7 @@ function MushafView() {
   const [error, setError] = useState(false);
   const [playingKey, setPlayingKey] = useState<string | null>(null);
   const [audioError, setAudioError] = useState(false);
+  const readToday = progressOf(useProgress(), ymd(new Date())).ayahs;
 
   useEffect(() => {
     void fetchAllSurahs().then(setSurahs);
@@ -376,12 +379,30 @@ function MushafView() {
           {surah.ayahs.map((a, idx) => {
             const key = `ayah-${a.numberInSurah}`;
             const isPlaying = playingKey === key;
+            const readKey = `${surah.meta.number}:${a.numberInSurah}`;
+            const isRead = readToday.includes(readKey);
             return (
               <GlassCard key={a.numberInSurah} className="mt-3" highlight={isPlaying}>
                 <View className="flex-row items-center justify-between">
                   <View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: theme.accent + '28' }}>
                     <Txt variant="accent">{a.numberInSurah}. Ayet</Txt>
                   </View>
+                  <Pressable
+                    onPress={() => {
+                      h.select();
+                      setAyahsRead([readKey], !isRead);
+                    }}
+                    hitSlop={8}
+                    className="ml-auto mr-4 flex-row items-center"
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: isRead }}
+                    accessibilityLabel={`${a.numberInSurah}. ayeti okudum`}
+                  >
+                    <Ionicons name={isRead ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={isRead ? theme.accent : theme.textMuted} />
+                    <Txt variant="small" className="ml-1.5" style={{ color: isRead ? theme.accent : theme.textMuted }}>
+                      Okudum
+                    </Txt>
+                  </Pressable>
                   <Pressable
                     onPress={() => void togglePlay(key, a.audioUrl, `${surah.meta.turkishName} · ${a.numberInSurah}. Ayet`, idx)}
                     hitSlop={10}

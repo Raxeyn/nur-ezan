@@ -8,7 +8,7 @@ import { Segmented } from '@/components/Segmented';
 import { Txt } from '@/components/Txt';
 import { Zikirmatik } from '@/components/Zikirmatik';
 import { usePrayer } from '@/context/PrayerContext';
-import { DUA_KATEGORILERI, DUALAR, type Dua, type DuaKategori } from '@/data/dualar';
+import { DUA_KATEGORILERI, DUALAR, duaOfDay, type Dua, type DuaKategori } from '@/data/dualar';
 import { ramazanItemOfDay } from '@/data/ramazan';
 import { useNow } from '@/hooks/useNow';
 import { useSettings } from '@/context/SettingsContext';
@@ -105,7 +105,7 @@ function DualarSection() {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [missingId, setMissingId] = useState<string | null>(null);
   const list = kat === 'tumu' ? DUALAR : DUALAR.filter((d) => d.kategori === kat);
-  const dailyDua = DUALAR[Math.floor(Date.now() / 86400000) % DUALAR.length];
+  const dailyDua = duaOfDay();
 
   useEffect(() => () => stopSound(), []);
 

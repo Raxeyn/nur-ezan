@@ -8,7 +8,8 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 > Not: `expo-av` SDK 58'de artık yok. Ses için onun yerini alan `expo-audio` kullanılıyor.
 
 ## Özellikler
-- **Vakitler:** Dairesel geri sayım halkası, günlük vakitler, günün ayeti ve "3 rekat akşam farzı" mikro-hedefi.
+- **Vakitler (ana ekran):** Siyah-lila marka teması, dairesel geri sayım, altı vakit, günlük ilerleme (namaz, Kur’an, zikir, seri), günün ayeti / duası / hadisi, kıble, hicrî takvim ve hava durumu (Open-Meteo).
+- **Bildirim paneli:** Küçük ve genişletilmiş vakit kartı; `NurPrayerNotification.java` uygulama kapalıyken ve telefon yeniden başlayınca da günceller. 5–30 dk ön uyarı, ezan, hicrî gün ve hatırlatmalar Ayarlar → Bildirimleri düzenle ekranından yönetilir.
 - **Benimle Kıl:** Erkek veya kadın hoca seçimi, rekat takibi ve Kıyam → Rükû → Secde → Ka'de postür akışı. Arapça metin, okunuş ve anlam birlikte gösterilir. Karaoke vurgusu, gerçek insan sesi MP3 anlatım (yapay ses/TTS yok) ve titreşim var. Geçiş otomatik ya da manuel olabilir.
 - **Dualar & Ramazan:** İftar ve sahur sayacı, günün Ramazan ayeti veya hadisi, Sabah / Huzur / Şifa duaları, titreşimli zikirmatik ve mübarek günler takvimi.
 - **Takip:** Beş vakit namaz takibi (kılındı / cemaatle / kaza / kılınmadı / muaf), haftalık görünüm, seri, kaza borcu hesabı. Namaz sonrası bildirimdeki "Kıldım" düğmesiyle de işaretlenir. Veri yalnızca cihazda (`nur.tracker.v1`).

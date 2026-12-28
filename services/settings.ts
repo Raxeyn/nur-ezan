@@ -19,10 +19,16 @@ export interface PrayerNotif {
   notificationSound?: AlertSoundId | 'varsayilan';
   /** Tam vaktinde bildirim / ezan */
   atTime: boolean;
-  /** Vakitten 5 dk önce uyarı */
+  /** Vakitten önce uyarı */
   preAlert: boolean;
+  /** Uyarının vakitten kaç dakika önce geleceği */
+  preAlertMin: PreAlertMin;
   vibrate: boolean;
 }
+
+/** Vakit öncesi uyarı seçenekleri (dk) */
+export const PRE_ALERT_MINUTES = [5, 10, 15, 30] as const;
+export type PreAlertMin = (typeof PRE_ALERT_MINUTES)[number];
 
 export type PrayerNotifs = Record<PrayerKey, PrayerNotif>;
 
@@ -68,6 +74,14 @@ export interface Settings {
   stickyShowHijri: boolean;
   /** İlk açılış / hoş geldiniz ekranı tamamlandı mı */
   onboardingDone: boolean;
+  /** Hicrî gün değişince (akşam ezanıyla) sessiz bildirim */
+  hijriDayNotif: boolean;
+  /** Namaz sonrası "Kıldım" düğmeli sessiz hatırlatma */
+  prayedReminder: boolean;
+  /** Cuma, kandil, bayram ve Ramazan sessiz tebrikleri */
+  specialNotifs: boolean;
+  /** Tek seferlik geçişler için görünüm sürümü (2 = siyah-lila marka teması) */
+  uiVersion: number;
   adhanSound: UnifiedSoundId;
   /** Vakitten 5 dk önce ön uyarı sesi ('sistem' veya uyarı sesi) */
   preAlertSound: AlertSoundId;
@@ -94,6 +108,7 @@ export const DEFAULT_PRAYER_NOTIF: PrayerNotif = {
   notificationSound: 'varsayilan',
   atTime: true,
   preAlert: false,
+  preAlertMin: 15,
   vibrate: true,
 };
 
@@ -119,7 +134,7 @@ export const DEFAULT_WIDGET: WidgetSettings = {
 
 export const DEFAULT_SETTINGS: Settings = {
   appName: 'NÛR',
-  appTheme: 'vakit',
+  appTheme: 'nur',
   accent: 'otomatik',
   fontScale: 'normal',
   liteMode: false,
@@ -131,6 +146,10 @@ export const DEFAULT_SETTINGS: Settings = {
   stickyBarStyle: 'detailed',
   stickyShowHijri: true,
   onboardingDone: false,
+  hijriDayNotif: false,
+  prayedReminder: true,
+  specialNotifs: true,
+  uiVersion: 2,
   adhanSound: 'istanbul',
   preAlertSound: 'sistem',
   hoca: 'erkek',
@@ -153,6 +172,8 @@ function normalizePrayerNotif(raw: Partial<PrayerNotif> | undefined, base: Praye
     sound: r.sound === 'varsayilan' || r.sound === 'custom' || ADHAN_SOUNDS.some((s) => s.id === r.sound) || r.sound === 'sistem' || ALERT_SOUNDS.some((a) => a.id === r.sound) ? (r.sound as PrayerNotif['sound']) : (r.mode === 'bildirim' && r.notificationSound && r.notificationSound !== 'varsayilan' ? r.notificationSound : base.sound),
     atTime: typeof r.atTime === 'boolean' ? r.atTime : base.atTime,
     preAlert: typeof r.preAlert === 'boolean' ? r.preAlert : base.preAlert,
+    // Süre seçimi gelmeden önce uyarıyı açanlar 5 dk ile kullanıyordu: aynen korunur
+    preAlertMin: PRE_ALERT_MINUTES.includes(r.preAlertMin as PreAlertMin) ? (r.preAlertMin as PreAlertMin) : r.preAlert === true ? 5 : base.preAlertMin,
     vibrate: typeof r.vibrate === 'boolean' ? r.vibrate : base.vibrate,
   };
   // Güneş vaktinde ezan okunmaz
@@ -224,6 +245,12 @@ export function normalizeSettings(saved?: unknown): Settings {
   if (merged.stickyBarStyle !== 'detailed' && merged.stickyBarStyle !== 'compact' && merged.stickyBarStyle !== 'spiritual') {
     merged.stickyBarStyle = DEFAULT_SETTINGS.stickyBarStyle;
   }
+  for (const k of ['hijriDayNotif', 'prayedReminder', 'specialNotifs'] as const) {
+    if (typeof merged[k] !== 'boolean') merged[k] = DEFAULT_SETTINGS[k];
+  }
+  // Siyah-lila marka temasına tek seferlik geçiş: yalnızca tema seçmemiş (otomatik) kullanıcılar; seçilmiş tema korunur
+  if (Object.keys(stored).length > 0 && stored.uiVersion !== DEFAULT_SETTINGS.uiVersion && merged.appTheme === 'vakit') merged.appTheme = 'nur';
+  merged.uiVersion = DEFAULT_SETTINGS.uiVersion;
   if (typeof merged.stickyShowHijri !== 'boolean') merged.stickyShowHijri = DEFAULT_SETTINGS.stickyShowHijri;
   return merged;
 }
