@@ -109,7 +109,7 @@ export function radioKind(st: RadioStation): RadioKind {
 }
 
 const API = 'https://de1.api.radio-browser.info/json/stations/search';
-const HEADERS = { 'User-Agent': 'NUR-EzanApp/1.0' };
+const HEADERS = { 'User-Agent': 'Taha-EzanApp/1.0' };
 
 /** Yerleşik kanallara Radio Browser'daki çalışan HTTPS kanalları ekler. Liste alınamazsa son kayda, o da yoksa yerleşiklere düşer. */
 export async function fetchIslamicRadios(): Promise<RadioStation[]> {

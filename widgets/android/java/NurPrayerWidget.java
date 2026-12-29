@@ -67,7 +67,7 @@ public class NurPrayerWidget extends AppWidgetProvider {
     // Küçük alanda cami yazının arkasında kalır: silikleştir
     st.applyArt(v, small ? 0.5f : 0.9f);
     st.text(v, R.id.nur_label, next.known() ? "SIRADAKİ VAKİT" : "VAKİTLERİ YÜKLEMEK İÇİN", small ? 10f : 12f, st.accent);
-    st.text(v, R.id.nur_name, next.known() ? next.label : "NÛR'u açın", small ? 20f : 23f, st.text);
+    st.text(v, R.id.nur_name, next.known() ? next.label : "Taha'yı açın", small ? 20f : 23f, st.text);
     st.text(v, R.id.nur_time, next.hhmm, small ? 22f : 23f, st.accent);
     st.text(v, R.id.nur_countdown, null, small ? 12f : 14f, st.text);
     v.setInt(R.id.nur_countdown, "setBackgroundResource", st.pill());
@@ -93,7 +93,7 @@ public class NurPrayerWidget extends AppWidgetProvider {
     long now = System.currentTimeMillis();
     long nextAt = 0;
     String nextKey = "";
-    String label = "NÛR";
+    String label = "Taha";
     String location = "";
     if (data != null) {
       location = data.optString("location", "");

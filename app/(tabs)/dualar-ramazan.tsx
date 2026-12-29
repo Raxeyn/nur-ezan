@@ -106,7 +106,7 @@ function DuaCard({ dua, today }: { dua: Dua; today?: boolean }) {
           <Txt className="font-semibold">{dua.baslik}</Txt>
           {today || dua.tekrar ? <Txt variant="small">{[today ? 'Günün duası' : '', dua.tekrar ? `${dua.tekrar} kez okunur` : ''].filter(Boolean).join(' · ')}</Txt> : null}
         </View>
-        {dua.audioSource ? <PlayButton audioKey={`dua:${dua.id}`} label={dua.baslik} onPress={() => void toggleSound(dua.audioSource, { key: `dua:${dua.id}`, title: dua.baslik, artist: 'NÛR · Dualar' })} /> : null}
+        {dua.audioSource ? <PlayButton audioKey={`dua:${dua.id}`} label={dua.baslik} onPress={() => void toggleSound(dua.audioSource, { key: `dua:${dua.id}`, title: dua.baslik, artist: 'Taha · Dualar' })} /> : null}
       </View>
       <Txt variant="arabic" className="mt-2">
         {dua.arabic}

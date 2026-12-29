@@ -64,7 +64,7 @@ function dayContent(date: Date, day: DayTimes | undefined, location: string): Wi
       title: `GÜNÜN DUASI · ${d.baslik.toLocaleUpperCase('tr-TR')}`,
       arabic: d.arabic,
       meaning: d.anlam,
-      ref: d.kaynak ?? 'NÛR',
+      ref: d.kaynak ?? 'Taha',
     },
   };
 }

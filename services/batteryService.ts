@@ -9,16 +9,16 @@ export interface BrandTip {
 }
 
 const BRAND_TIPS: Record<string, string> = {
-  xiaomi: 'Ayarlar → Uygulamalar → NÛR → Pil tasarrufu: "Kısıtlama yok" seçin ve "Otomatik başlat"ı açın.',
-  redmi: 'Ayarlar → Uygulamalar → NÛR → Pil tasarrufu: "Kısıtlama yok" seçin ve "Otomatik başlat"ı açın.',
-  poco: 'Ayarlar → Uygulamalar → NÛR → Pil tasarrufu: "Kısıtlama yok" seçin ve "Otomatik başlat"ı açın.',
-  samsung: 'Ayarlar → Pil → Arka plan kullanım sınırları → "Hiç uyumayan uygulamalar" listesine NÛR’u ekleyin.',
-  huawei: 'Ayarlar → Pil → Uygulama başlatma → NÛR → "Manuel yönet" ve tüm anahtarları açın.',
-  honor: 'Ayarlar → Pil → Uygulama başlatma → NÛR → "Manuel yönet" ve tüm anahtarları açın.',
-  oppo: 'Ayarlar → Pil → NÛR → "Arka planda çalışmaya izin ver" ve "Otomatik başlat"ı açın.',
-  realme: 'Ayarlar → Pil → NÛR → "Arka planda çalışmaya izin ver" ve "Otomatik başlat"ı açın.',
-  oneplus: 'Ayarlar → Pil → Pil optimizasyonu → NÛR → "Optimize etme".',
-  vivo: 'Ayarlar → Pil → Arka planda yüksek güç tüketimi → NÛR’a izin verin.',
+  xiaomi: 'Ayarlar → Uygulamalar → Taha → Pil tasarrufu: "Kısıtlama yok" seçin ve "Otomatik başlat"ı açın.',
+  redmi: 'Ayarlar → Uygulamalar → Taha → Pil tasarrufu: "Kısıtlama yok" seçin ve "Otomatik başlat"ı açın.',
+  poco: 'Ayarlar → Uygulamalar → Taha → Pil tasarrufu: "Kısıtlama yok" seçin ve "Otomatik başlat"ı açın.',
+  samsung: 'Ayarlar → Pil → Arka plan kullanım sınırları → "Hiç uyumayan uygulamalar" listesine Taha’yı ekleyin.',
+  huawei: 'Ayarlar → Pil → Uygulama başlatma → Taha → "Manuel yönet" ve tüm anahtarları açın.',
+  honor: 'Ayarlar → Pil → Uygulama başlatma → Taha → "Manuel yönet" ve tüm anahtarları açın.',
+  oppo: 'Ayarlar → Pil → Taha → "Arka planda çalışmaya izin ver" ve "Otomatik başlat"ı açın.',
+  realme: 'Ayarlar → Pil → Taha → "Arka planda çalışmaya izin ver" ve "Otomatik başlat"ı açın.',
+  oneplus: 'Ayarlar → Pil → Pil optimizasyonu → Taha → "Optimize etme".',
+  vivo: 'Ayarlar → Pil → Arka planda yüksek güç tüketimi → Taha’ya izin verin.',
 };
 
 export function getBrandTip(): BrandTip {
@@ -26,7 +26,7 @@ export function getBrandTip(): BrandTip {
   const key = Object.keys(BRAND_TIPS).find((k) => brand.includes(k));
   return {
     brand: Device.manufacturer ?? 'Android',
-    steps: key ? BRAND_TIPS[key] : 'Ayarlar → Pil → Pil optimizasyonu → NÛR → "Optimize etme" seçin.',
+    steps: key ? BRAND_TIPS[key] : 'Ayarlar → Pil → Pil optimizasyonu → Taha → "Optimize etme" seçin.',
   };
 }
 
@@ -85,7 +85,7 @@ export async function openAppDetails(): Promise<void> {
   }
 }
 
-/** Telefonun erişilebilirlik ayarları (NÛR kilit ekranı hizmeti buradan açılır). */
+/** Telefonun erişilebilirlik ayarları (Taha kilit ekranı hizmeti buradan açılır). */
 export async function openAccessibilitySettings(): Promise<void> {
   try {
     await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.ACCESSIBILITY_SETTINGS);

@@ -170,7 +170,7 @@ export default function WidgetAyarScreen() {
           <Txt variant="accent">Varsayılan görünüme dön</Txt>
         </Pressable>
         <Txt variant="small" className="mt-1">
-          {Platform.OS === 'android' ? "Widget eklemek için ana ekranda boş bir yere uzun basın → Widget'lar → NÛR." : ''}
+          {Platform.OS === 'android' ? "Widget eklemek için ana ekranda boş bir yere uzun basın → Widget'lar → Taha." : ''}
         </Txt>
       </Section>
     </SubScreen>

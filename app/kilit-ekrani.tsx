@@ -62,7 +62,7 @@ export default function KilitEkraniScreen() {
   const askPermission = () =>
     Alert.alert(
       'Erişilebilirlik izni gerekiyor',
-      'Android, kilit ekranının üstüne çizmeye yalnızca bu izinle izin veriyor. NÛR bu izni sadece vakit çubuğunu göstermek için kullanır: ekranındaki yazıları okumaz, dokunuşlarını ve şifreni görmez, hiçbir veri göndermez. İstediğin zaman kapatabilirsin.',
+      'Android, kilit ekranının üstüne çizmeye yalnızca bu izinle izin veriyor. Taha bu izni sadece vakit çubuğunu göstermek için kullanır: ekranındaki yazıları okumaz, dokunuşlarını ve şifreni görmez, hiçbir veri göndermez. İstediğin zaman kapatabilirsin.',
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Kabul et ve aç', onPress: () => void openAccessibilitySettings() },
@@ -96,7 +96,7 @@ export default function KilitEkraniScreen() {
 
       {lock.enabled && !granted ? (
         <Section title="İzni aç">
-          <Step n={1} title="Erişilebilirlik ayarını aç" text="“Yüklü uygulamalar” ya da “İndirilen uygulamalar” bölümünde NÛR kilit ekranı vakti’ni bulup aç." />
+          <Step n={1} title="Erişilebilirlik ayarını aç" text="“Yüklü uygulamalar” ya da “İndirilen uygulamalar” bölümünde Taha kilit ekranı vakti’ni bulup aç." />
           <Step n={2} title="“Kısıtlanmış ayar” uyarısı çıkarsa" text="Uygulama bilgisi sayfasını aç, sağ üstteki üç noktaya dokun, “Kısıtlanmış ayarlara izin ver”i seç. Sonra 1. adımı tekrarla." />
           <Button icon="settings-outline" label="Erişilebilirlik ayarını aç" onPress={askPermission} />
           <Button className="mt-2" variant="ghost" icon="information-circle-outline" label="Uygulama bilgisini aç" onPress={() => void openAppDetails()} />

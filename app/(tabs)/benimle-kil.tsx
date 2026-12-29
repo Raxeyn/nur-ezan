@@ -106,7 +106,7 @@ export default function BenimleKilScreen() {
           key: 'namaz',
           title: `${plan.label} · ${step.title}`,
           artist: settings.hoca === 'erkek' ? 'Erkek Hoca · Benimle Kıl' : 'Kadın Hoca · Benimle Kıl',
-          album: 'NÛR Namaz Rehberi',
+          album: 'Taha Namaz Rehberi',
         },
         (progress) => {
           if (progress.duration > 0 && wordsLenRef.current > 0) {

@@ -9,6 +9,8 @@ import { HomeHero } from '@/components/home/HomeHero';
 import { ProgressGrid } from '@/components/home/ProgressGrid';
 import { QuickActions } from '@/components/home/QuickActions';
 import { SpiritualCard } from '@/components/home/SpiritualCard';
+import { TahaCard } from '@/components/taha/TahaCard';
+import { TahaMark } from '@/components/taha/TahaMark';
 import { Screen } from '@/components/Screen';
 import { TrackerCard } from '@/components/TrackerCard';
 import { Txt } from '@/components/Txt';
@@ -65,7 +67,8 @@ export default function HomeScreen() {
       {/* Karşılama ve marka */}
       <View className="mb-5">
         <View className="flex-row items-center">
-          <Txt numberOfLines={1} style={{ flexShrink: 1, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: 2, color: theme.accent }}>
+          <TahaMark size={38} />
+          <Txt className="ml-1.5" numberOfLines={1} style={{ flexShrink: 1, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: 0.5, color: theme.accent }}>
             {settings.appName}
           </Txt>
           {weather ? (
@@ -153,6 +156,7 @@ export default function HomeScreen() {
 
       <Animated.View entering={Enter(2)} style={{ marginTop: 16 }}>
         <QuickActions hijri={today?.hijri} />
+        <TahaCard current={current?.key} />
       </Animated.View>
 
       {/* Günlük ilerleme */}

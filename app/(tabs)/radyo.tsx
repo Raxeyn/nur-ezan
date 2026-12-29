@@ -78,7 +78,7 @@ export default function RadyoScreen() {
                   size={44}
                   onPress={() => {
                     h.select();
-                    void toggleSound(st.url, { key, title: st.name, artist: `${st.country} · Canlı yayın`, album: 'NÛR Radyo' });
+                    void toggleSound(st.url, { key, title: st.name, artist: `${st.country} · Canlı yayın`, album: 'Taha Radyo' });
                   }}
                 />
                 <View className="ml-3 flex-1">

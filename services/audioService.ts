@@ -86,7 +86,7 @@ function release() {
 
 export async function playSound(source: AudioSource | string | null | undefined, meta: AudioMeta, onStatus?: (progress: PlaybackProgress) => void): Promise<PlayResult> {
   release();
-  const info = { key: meta.key ?? null, title: meta.title, subtitle: meta.artist ?? 'NÛR' };
+  const info = { key: meta.key ?? null, title: meta.title, subtitle: meta.artist ?? 'Taha' };
   if (!source) {
     setState(IDLE);
     return { ok: false, reason: 'missing' };
@@ -123,7 +123,7 @@ export async function playSound(source: AudioSource | string | null | undefined,
       }
     });
     try {
-      current.setActiveForLockScreen(true, { title: meta.title, artist: info.subtitle, albumTitle: meta.album ?? 'NÛR' }, { showSeekBackward: false, showSeekForward: false });
+      current.setActiveForLockScreen(true, { title: meta.title, artist: info.subtitle, albumTitle: meta.album ?? 'Taha' }, { showSeekBackward: false, showSeekForward: false });
     } catch (e) {
       logWarn('ses', e);
     }
@@ -172,7 +172,7 @@ export function playAdhan(settings: Pick<Settings, 'adhanSound' | 'customSound'>
     return playSound(settings.customSound?.uri ?? null, {
       key: 'ses:custom',
       title: settings.customSound?.name ?? 'Özel Ezan',
-      artist: 'NÛR Ezan Vakti',
+      artist: 'Taha Ezan Vakti',
       album: 'Ezan',
     });
   }
@@ -184,15 +184,15 @@ export function playAdhan(settings: Pick<Settings, 'adhanSound' | 'customSound'>
     return playSound(alert.source, {
       key: `ses:${id}`,
       title: alert.label,
-      artist: 'NÛR · Ortak Ses',
-      album: 'NÛR',
+      artist: 'Taha · Ortak Ses',
+      album: 'Taha',
     });
   }
   const sound = getSound(id as AdhanSoundId);
   return playSound(sound.source, {
     key: `ses:${id}`,
     title: sound.label,
-    artist: 'NÛR Ezan Vakti',
+    artist: 'Taha Ezan Vakti',
     album: 'Ezan',
   });
 }

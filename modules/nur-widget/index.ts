@@ -12,7 +12,7 @@ const native = requireOptionalNativeModule<NurWidgetNative>('NurWidget');
 
 export const isWidgetModuleAvailable = native != null;
 
-/** Ana ekrandaki tüm NÛR widget'larını yeniden çizer. Yerleştirilmiş widget sayısını döndürür. */
+/** Ana ekrandaki tüm Taha widget'larını yeniden çizer. Yerleştirilmiş widget sayısını döndürür. */
 export function refreshWidgets(): number {
   try {
     return native?.refresh() ?? 0;

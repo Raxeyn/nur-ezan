@@ -209,7 +209,7 @@ jobs:
       - name: APK'yı yeniden adlandır
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/NUR-v${APP_VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/Taha-v${APP_VERSION}.apk"
           cp android/app/build/outputs/apk/release/app-release.apk dist/app-release.apk
           ls -lh dist
 
@@ -217,22 +217,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APP_VERSION }}
-          name: NÛR v${{ env.APP_VERSION }}
+          name: Taha v${{ env.APP_VERSION }}
           body: |
-            📲 **Kurulum:** Telefonunuzdan `NUR-v${{ env.APP_VERSION }}.apk` dosyasını indirip açın.
+            📲 **Kurulum:** Telefonunuzdan `Taha-v${{ env.APP_VERSION }}.apk` dosyasını indirip açın.
             Gerekirse "Bilinmeyen kaynaklardan yüklemeye izin ver" seçeneğini açın.
 
             Değişiklik: ${{ github.event.head_commit.message || 'Manuel derleme' }}
 
             <!-- nur:runtimeVersion=${{ needs.kontrol.outputs.runtime }} -->
           files: |
-            dist/NUR-v${{ env.APP_VERSION }}.apk
+            dist/Taha-v${{ env.APP_VERSION }}.apk
             dist/app-release.apk
           make_latest: true
 
       - name: APK'yı artifact olarak da sakla
         uses: actions/upload-artifact@v4
         with:
-          name: NUR-v${{ env.APP_VERSION }}
+          name: Taha-v${{ env.APP_VERSION }}
           path: dist/app-release.apk
           retention-days: 14

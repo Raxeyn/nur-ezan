@@ -1,4 +1,4 @@
-# NÛR · Ezan & Namaz Rehberi
+# Taha · Ezan & Namaz Rehberi
 
 Koyu cam (glassmorphism) tasarımlı, pil dostu ve tamamen **ücretsiz** bir ezan ve namaz rehberi. Reklam ve abonelik yok.
 Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alıştırmak için tasarlandı.
@@ -49,7 +49,7 @@ Kontrol: `npm run check:assets` (kırık asset bağlantısı, bildirim sesi/kana
 ## Otomatik yayın (GitHub Actions)
 `main` dalına her `git push` yaptığınızda `.github/workflows/deploy.yml` çalışır ve önce `tsc` + asset kontrolü yapar. Sonra:
 - **Sadece JS/TS/asset değiştiyse** → yalnızca OTA güncellemesi yayınlanır (APK derlenmez, kullanıcılar uygulamayı açınca sessizce alır).
-- **Yerel (native) bir şey değiştiyse** (`package.json`, `app.json`, config plugin'leri, `widgets/`, bildirim sesleri, ikonlar…) → yeni APK derlenip **Releases**'a `NUR-v1.0.<n>.apk` olarak yüklenir.
+- **Yerel (native) bir şey değiştiyse** (`package.json`, `app.json`, config plugin'leri, `widgets/`, bildirim sesleri, ikonlar…) → yeni APK derlenip **Releases**'a `Taha-v1.0.<n>.apk` olarak yüklenir.
 
 Karar `runtimeVersion` ile verilir (`app.json` → `runtimeVersion.policy = "fingerprint"`): bu hash native'i etkileyen her şeyden hesaplanır
 ve son release'inkiyle karşılaştırılır. Uygulama yalnızca release'in `runtimeVersion`'ı kendisininkinden farklıysa "Yeni APK" bildirimi gösterir.

@@ -123,7 +123,7 @@ export default function MushafScreen() {
       setSelected(id);
       void setLastRead(r);
       goPage(pageOf(r));
-      void playSound(ayahAudio(r), { key: KEY + id, title: `${SURAHS[r.surah - 1].turkishName} ${r.ayah}`, artist: RECITER, album: 'NÛR Kur’an-ı Kerim' }, (p) => {
+      void playSound(ayahAudio(r), { key: KEY + id, title: `${SURAHS[r.surah - 1].turkishName} ${r.ayah}`, artist: RECITER, album: 'Taha Kur’an-ı Kerim' }, (p) => {
         if (p.didJustFinish && id < AYAH_COUNT) playFrom(id + 1);
       });
     },

@@ -1,4 +1,4 @@
-// NÛR — iOS WidgetKit şablonu: "Vakte Kalan Süre" + "Günün Ayeti"
+// Taha — iOS WidgetKit şablonu: "Vakte Kalan Süre" + "Günün Ayeti"
 // Kurulum adımları için widgets/ios/README.md dosyasına bakın.
 import SwiftUI
 import WidgetKit
@@ -45,7 +45,7 @@ struct NurProvider: TimelineProvider {
     let now = Date()
     let upcoming = (payload?.moments ?? []).map { ($0.label, Date(timeIntervalSince1970: $0.at / 1000)) }.filter { $0.1 > now }
     // Her vakit için bir kayıt: sayaç (Text(timerInterval:)) sistem tarafından canlı güncellenir, pil harcamaz.
-    var entries: [NurEntry] = [NurEntry(date: now, nextLabel: upcoming.first?.0 ?? "NÛR", nextAt: upcoming.first?.1,
+    var entries: [NurEntry] = [NurEntry(date: now, nextLabel: upcoming.first?.0 ?? "Taha", nextAt: upcoming.first?.1,
                                         location: payload?.location ?? "", ayet: payload?.ayet)]
     for (i, m) in upcoming.enumerated() where i + 1 < upcoming.count {
       entries.append(NurEntry(date: m.1, nextLabel: upcoming[i + 1].0, nextAt: upcoming[i + 1].1, location: payload?.location ?? "", ayet: payload?.ayet))

@@ -9,6 +9,9 @@ import { makeQuiz } from '@/services/elifbaQuiz';
 import { AYAH_COUNT, ayahAudio, ayahId, ayahText, basmalaOf, fetchMeal, juzOf, juzStart, PAGE_COUNT, pageGroups, pageOf, pageStart, parseRef, refOf, searchQuran, SURAHS, surahReading, surahText } from '@/services/quranService';
 import { ayahMark, bare } from '@/services/quranText';
 import { okunus } from '../scripts/okunus.mjs';
+import { PRAYER_ORDER } from '@/constants/prayers';
+import { TAHA, TAHA_STOPS, tahaStop } from '@/data/taha';
+import { normalizeSettings } from '@/services/settings';
 import { files } from './stubs/file-system';
 
 test('Kur’an metni Tanzil’den alındığı gibi: 114 sure, 6236 ayet, içerik özeti değişmedi', () => {
@@ -102,4 +105,15 @@ test('okunuş: bütün ayetler var, metinle güncel, bilinen sureler doğru', ()
   expect(surahReading(108)).toEqual(['İnnâ a’taynâke’l-kevser', 'Fesalli lirabbike ve’nhar', 'İnne şânieke hüve’l-ebter']);
   expect([surahReading(2)[0], surahReading(36)[0], surahReading(68)[0]]).toEqual(['Elif lâm mîm', 'Yâ sîn', 'Nûn ve’l-kalemi ve mâ yesturûn']);
   expect(surahReading(93)[4]).toBe('Ve lesevfe yü’tîke rabbüke feterdâ');
+});
+
+test('Tâhâ durakları: her vakte bir durak, ayetler sûrenin içinde', () => {
+  expect(TAHA_STOPS.map((s) => s.key)).toEqual(PRAYER_ORDER);
+  for (const s of TAHA_STOPS) for (const n of s.ayahs) expect(surahText(TAHA)[n - 1]).toBeTruthy();
+  expect(surahReading(TAHA)[13]).toContain('ekımi’s-salâte');
+  expect(tahaStop(undefined).key).toBe('yatsi');
+});
+
+test('eski ad "NÛR" yeni ada geçer, kullanıcının yazdığı başlık korunur', () => {
+  expect([normalizeSettings({ appName: 'NÛR' }).appName, normalizeSettings({}).appName, normalizeSettings({ appName: 'Evim' }).appName]).toEqual(['Taha', 'Taha', 'Evim']);
 });

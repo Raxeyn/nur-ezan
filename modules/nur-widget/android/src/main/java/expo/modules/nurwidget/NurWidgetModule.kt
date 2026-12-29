@@ -8,7 +8,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * NÛR ana ekran widget'larını anında yeniler (widget ayarları değişince).
+ * Taha ana ekran widget'larını anında yeniler (widget ayarları değişince).
  * Widget sınıfları plugins/withAndroidWidget.js ile `<paket>.widget` altına eklenir; bu modül onlara
  * sistemin kendi APPWIDGET_UPDATE yayınını gönderir, böylece widget en güncel "nur.widget" verisini yeniden okur.
  */
@@ -16,7 +16,7 @@ class NurWidgetModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("NurWidget")
 
-    // Yerleştirilmiş widget sayısını döndürür (0 = ana ekranda NÛR widget'ı yok).
+    // Yerleştirilmiş widget sayısını döndürür (0 = ana ekranda Taha widget'ı yok).
     Function("refresh") {
       val context = appContext.reactContext ?: return@Function 0
       val manager = AppWidgetManager.getInstance(context)
@@ -50,7 +50,7 @@ class NurWidgetModule : Module() {
       true
     }
 
-    // Kullanıcı erişilebilirlik ayarından NÛR kilit ekranı hizmetini açtı mı?
+    // Kullanıcı erişilebilirlik ayarından Taha kilit ekranı hizmetini açtı mı?
     Function("isLockServiceEnabled") {
       val context = appContext.reactContext ?: return@Function false
       val list = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""

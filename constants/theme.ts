@@ -1,6 +1,6 @@
 export type ThemePeriod = 'imsak' | 'ogle' | 'ikindi' | 'aksam' | 'yatsi';
 export type ThemeMode = 'dark' | 'light';
-export type DarkThemeId = 'nur' | 'koyu' | 'amoled' | 'gece' | 'yesil' | 'ravza' | 'kehribar' | 'zumrut' | 'cini' | 'lacivert' | 'bogaz' | 'safak' | 'gunbatimi' | 'bordo' | 'gulkurusu' | 'erguvan' | 'sumbul' | 'kandil' | 'orman' | 'zeytin' | 'kahve' | 'bakir' | 'antrasit' | 'buz';
+export type DarkThemeId = 'tuva' | 'nur' | 'koyu' | 'amoled' | 'gece' | 'yesil' | 'ravza' | 'kehribar' | 'zumrut' | 'cini' | 'lacivert' | 'bogaz' | 'safak' | 'gunbatimi' | 'bordo' | 'gulkurusu' | 'erguvan' | 'sumbul' | 'kandil' | 'orman' | 'zeytin' | 'kahve' | 'bakir' | 'antrasit' | 'buz';
 export type LightThemeId = 'acik' | 'sedef' | 'kum' | 'nane' | 'gokyuzu' | 'lavanta' | 'gulyapragi' | 'limon';
 /** vakit = vakte göre otomatik; diğerleri sabit */
 export type AppThemeId = 'vakit' | DarkThemeId | LightThemeId;
@@ -85,11 +85,13 @@ export const PALETTES: Record<ThemePeriod, Palette> = {
 };
 
 export const CUSTOM_THEMES: Record<Exclude<AppThemeId, 'vakit'>, Palette> = {
-  /** NÛR marka teması: siyah zemin, lila vurgu */
+  /** Taha simgesinin renkleri: gece vadisi ve ateş */
+  tuva: make({ ...DARK, period: 'yatsi', label: 'Tuvâ Ateşi', gradient: ['#0A0A1A', '#17133A', '#2E1B40'], accent: '#FFB547', accentSoft: '#FFDDA0', text: '#FFF6E2' }),
+  /** Siyah-lila tema: siyah zemin, lila vurgu */
   nur: make({
     ...DARK,
     period: 'yatsi',
-    label: 'NÛR Siyah-Lila',
+    label: 'Siyah-Lila',
     gradient: ['#08080C', '#0A090F', '#0D0B14'],
     onAccent: '#140D26',
     text: '#FFFFFF',

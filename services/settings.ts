@@ -66,6 +66,10 @@ export const LOCK_POSITION = { min: 10, max: 85, step: 5 };
 export interface Settings {
   appName: string;
   appTheme: AppThemeId;
+  /** Kur'an sayfası: meal gizli mi */
+  quranHideMeal: boolean;
+  /** Kur'an sayfası: ayetler birleşik ve sureler peş peşe mi */
+  quranJoined: boolean;
   /** Ana ekranın üst bölümünün görünümü */
   homeView: HomeViewId;
   /** Vurgu rengi ('otomatik' = tema/vakit rengi) */
@@ -148,8 +152,10 @@ export const DEFAULT_WIDGET: WidgetSettings = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  appName: 'NÛR',
+  appName: 'Taha',
   appTheme: 'nur',
+  quranHideMeal: false,
+  quranJoined: false,
   homeView: DEFAULT_HOME_VIEW,
   accent: 'otomatik',
   fontScale: 'normal',
@@ -249,7 +255,8 @@ export function normalizeSettings(saved?: unknown): Settings {
   }
 
   const name = typeof merged.appName === 'string' ? merged.appName.trim().slice(0, 24) : '';
-  merged.appName = name || DEFAULT_SETTINGS.appName;
+  // Uygulamanın eski adı "NÛR" idi; kullanıcının kendi yazdığı başlık korunur
+  merged.appName = !name || name === 'NÛR' ? DEFAULT_SETTINGS.appName : name;
   merged.userName = typeof merged.userName === 'string' ? merged.userName.trim().slice(0, 24) : '';
   if (merged.hoca !== 'erkek' && merged.hoca !== 'kadin') merged.hoca = DEFAULT_SETTINGS.hoca;
   if (!HOME_VIEWS.some((v) => v.id === merged.homeView)) merged.homeView = DEFAULT_HOME_VIEW;
@@ -263,7 +270,7 @@ export function normalizeSettings(saved?: unknown): Settings {
   if (merged.stickyBarStyle !== 'detailed' && merged.stickyBarStyle !== 'compact' && merged.stickyBarStyle !== 'spiritual') {
     merged.stickyBarStyle = DEFAULT_SETTINGS.stickyBarStyle;
   }
-  for (const k of ['hijriDayNotif', 'prayedReminder', 'specialNotifs'] as const) {
+  for (const k of ['hijriDayNotif', 'prayedReminder', 'specialNotifs', 'quranHideMeal', 'quranJoined'] as const) {
     if (typeof merged[k] !== 'boolean') merged[k] = DEFAULT_SETTINGS[k];
   }
   // Siyah-lila marka temasına tek seferlik geçiş: yalnızca tema seçmemiş (otomatik) kullanıcılar; seçilmiş tema korunur

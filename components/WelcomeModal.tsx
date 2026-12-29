@@ -42,10 +42,10 @@ export function WelcomeModal({ visible, onDone }: { visible: boolean; onDone: ()
               بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
             </Txt>
             <Txt variant="title" className="mt-2 text-center">
-              NÛR’a Hoş Geldiniz
+              Taha’ya Hoş Geldiniz
             </Txt>
             <Txt variant="muted" className="mt-1 text-center">
-              Tamamen ücretsiz, reklamsız ve kalbe dokunan günlük ibadet rehberiniz.
+              Adını Tâhâ sûresinden alan, ücretsiz ve reklamsız ibadet rehberiniz.
             </Txt>
           </View>
 

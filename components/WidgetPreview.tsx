@@ -179,7 +179,7 @@ export function LockBar({ settings, now, times }: { settings: Settings; now: Dat
   return (
     <View testID="widget-lock" style={{ alignItems: 'center' }} accessibilityLabel="Kilit ekranı önizlemesi">
       <View style={[DARK_PILL, { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6 }]}>
-        <Text style={{ fontSize: 17 * sc, fontWeight: '700', color: '#FFFFFF' }}>{next ? PRAYER_LABELS[next.key] : 'NÛR'}</Text>
+        <Text style={{ fontSize: 17 * sc, fontWeight: '700', color: '#FFFFFF' }}>{next ? PRAYER_LABELS[next.key] : 'Taha'}</Text>
         <Text style={{ marginLeft: 6, fontSize: 17 * sc, fontWeight: '700', color: accent }}>{next ? `${pad(next.at.getHours())}:${pad(next.at.getMinutes())}` : ''}</Text>
         {st.countdown && next ? <Text style={{ marginLeft: 10, fontSize: 14 * sc, color: 'rgba(255,255,255,0.9)', fontVariant: ['tabular-nums'] }}>{chrono(next.at.getTime() - now.getTime())} kaldı</Text> : null}
       </View>
@@ -201,7 +201,7 @@ function CamiiPreview({ settings, now }: { settings: Settings; now: Date }) {
   const lightBg = st.text === '#1F1B14';
   const pill = { backgroundColor: lightBg ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.62)', borderWidth: 1, borderColor: lightBg ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.2)', borderRadius: 16 };
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const name = next ? PRAYER_LABELS[next.key] : "NÛR'u açın";
+  const name = next ? PRAYER_LABELS[next.key] : "Taha'yı açın";
   const hhmm = next ? `${pad(next.at.getHours())}:${pad(next.at.getMinutes())}` : '';
   const left = next ? `${chrono(next.at.getTime() - now.getTime())} kaldı` : '';
 

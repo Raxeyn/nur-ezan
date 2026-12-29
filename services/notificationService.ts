@@ -57,7 +57,7 @@ export async function notifyUpdate(kind: 'apk' | 'ota', version?: string): Promi
     await Notifications.scheduleNotificationAsync({
       identifier: UPDATE_NOTIFICATION_ID,
       content: {
-        title: kind === 'apk' ? `NÛR ${version ?? ''} yayınlandı 🎉`.replace('  ', ' ') : 'NÛR güncellendi 🎉',
+        title: kind === 'apk' ? `Taha ${version ?? ''} yayınlandı 🎉`.replace('  ', ' ') : 'Taha güncellendi 🎉',
         body: kind === 'apk' ? 'Yeni sürümü indirip kurmak için dokun.' : 'Yenilikler indirildi. Görmek için dokun.',
         color: BRAND_ACCENT,
         data: { kind: 'update', update: kind } satisfies NurNotificationData,
@@ -202,7 +202,7 @@ async function createChannels(): Promise<void> {
   });
   await Notifications.setNotificationChannelAsync(UPDATE_CHANNEL_ID, {
     name: 'Uygulama Güncellemeleri',
-    description: 'Yeni NÛR sürümü yayınlandığında haber verir',
+    description: 'Yeni Taha sürümü yayınlandığında haber verir',
     importance: Notifications.AndroidImportance.DEFAULT,
     sound: null,
     enableVibrate: false,
@@ -247,7 +247,7 @@ export async function promptExactAlarmIfNeeded(): Promise<void> {
   await writeJSON(KEYS.lastExactAlarmPrompt, Date.now());
   Alert.alert(
     'Ezan tam vaktinde okunsun',
-    'Telefonunuz tam zamanlı alarm iznini kapalı tutuyor; bu yüzden ezan birkaç dakika gecikebilir ya da hiç okunmayabilir. Açılan ekranda NÛR için izni açın.',
+    'Telefonunuz tam zamanlı alarm iznini kapalı tutuyor; bu yüzden ezan birkaç dakika gecikebilir ya da hiç okunmayabilir. Açılan ekranda Taha için izni açın.',
     [
       { text: 'Sonra', style: 'cancel' },
       { text: 'İzni aç', onPress: () => void Notifications.requestExactAlarmPermissionsAsync().catch(() => {}) },

@@ -17,7 +17,10 @@ const VARIANT_SIZE: Record<TextVariant, string> = { title: '3xl', h2: 'lg', body
 
 /** Arapça harekeler satır arasında kesilmesin */
 export const ARABIC_LINE = 2.05;
-/** Son satırın altındaki esre ve tenvinler Android'de kesilmesin diye bırakılan pay (yazı boyutunun katı) */
+/**
+ * Son satırın altındaki esre ve tenvinler için boş satır yüksekliği (yazı boyutunun katı). Android yazıyı son satırın
+ * bittiği yerde keser; paddingBottom bunu önlemez, bu yüzden pay metnin içine satır olarak eklenir.
+ */
 export const ARABIC_TAIL = 0.4;
 export const ARABIC_FONT = 'AmiriQuran';
 

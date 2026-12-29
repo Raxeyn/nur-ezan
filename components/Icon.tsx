@@ -31,6 +31,9 @@ import Compass from 'lucide-react-native/icons/compass';
 import Copy from 'lucide-react-native/icons/copy';
 import Download from 'lucide-react-native/icons/download';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
+import Eye from 'lucide-react-native/icons/eye';
+import EyeOff from 'lucide-react-native/icons/eye-off';
+import Layers from 'lucide-react-native/icons/layers';
 import Flame from 'lucide-react-native/icons/flame';
 import Gem from 'lucide-react-native/icons/gem';
 import Gift from 'lucide-react-native/icons/gift';
@@ -122,6 +125,9 @@ const ICONS = {
   'book-text': { icon: BookOpenText },
   'calendar-outline': { icon: CalendarDays },
   'flame-outline': { icon: Flame },
+  'eye-outline': { icon: Eye },
+  'eye-off-outline': { icon: EyeOff },
+  'layers-outline': { icon: Layers },
   'gift-outline': { icon: Gift },
   'hand-left-outline': { icon: Hand },
   'hand-right-outline': { icon: Hand },

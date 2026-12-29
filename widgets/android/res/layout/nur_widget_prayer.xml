@@ -14,7 +14,7 @@
     android:orientation="vertical"
     android:padding="12dp">
     <TextView android:id="@+id/nur_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:text="NÛR" android:textColor="#B3F7F1E3" android:textSize="13sp" />
+      android:text="Taha" android:textColor="#B3F7F1E3" android:textSize="13sp" />
     <Chronometer android:id="@+id/nur_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content"
       android:textColor="#FFF7F1E3" android:textSize="30sp" android:textStyle="bold" />
     <TextView android:id="@+id/nur_time" android:layout_width="wrap_content" android:layout_height="wrap_content"

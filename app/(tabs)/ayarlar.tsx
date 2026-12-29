@@ -40,7 +40,7 @@ export default function AyarlarScreen() {
   const savedNameRef = useRef(settings.appName);
   savedNameRef.current = settings.appName;
   const commitName = useCallback(() => {
-    const v = nameRef.current.trim() || 'NÛR';
+    const v = nameRef.current.trim() || 'Taha';
     if (v !== savedNameRef.current) update({ appName: v });
   }, [update]);
   useEffect(() => () => commitName(), [commitName]);
@@ -62,7 +62,7 @@ export default function AyarlarScreen() {
     setChecking(true);
     try {
       if (isUpdatePending || (await fetchOtaUpdate())) {
-        Alert.alert('Yeni sürüm indi', 'NÛR yeniden açılınca kullanmaya başlayacaksın.', [{ text: 'Yeniden aç', onPress: () => void applyOtaUpdate() }], { cancelable: false });
+        Alert.alert('Yeni sürüm indi', 'Taha yeniden açılınca kullanmaya başlayacaksın.', [{ text: 'Yeniden aç', onPress: () => void applyOtaUpdate() }], { cancelable: false });
         return;
       }
       const r = await checkForApkUpdate({ force: true });
@@ -81,7 +81,7 @@ export default function AyarlarScreen() {
 
   return (
     <Screen>
-      <PageHeader title="Ayarlar" subtitle="NÛR ücretsizdir; reklam ve abonelik yok." />
+      <PageHeader title="Ayarlar" subtitle="Taha ücretsizdir; reklam ve abonelik yok." />
 
       <Section title="Görünüm">
         <Txt variant="small" className="mb-1">
@@ -93,7 +93,7 @@ export default function AyarlarScreen() {
           onEndEditing={commitName}
           onSubmitEditing={commitName}
           maxLength={24}
-          placeholder="NÛR"
+          placeholder="Taha"
           placeholderTextColor={theme.textMuted}
           className="rounded-2xl px-4 py-3 text-base"
           style={{ color: theme.text, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
@@ -224,7 +224,7 @@ export default function AyarlarScreen() {
       </Section>
 
       <Txt variant="small" className="mt-6 text-center">
-        NÛR · Ezan & Namaz Rehberi · Allah kabul etsin
+        Taha · Ezan & Namaz Rehberi · Allah kabul etsin
       </Txt>
       <UpdateModal release={release} onClose={() => setRelease(null)} />
     </Screen>

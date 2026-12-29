@@ -35,7 +35,7 @@ export function UpdateModal({ release, onClose }: { release: ApkRelease | null; 
           </View>
           <Txt variant="h2">Yeni Sürüm Var – Güncelle</Txt>
           <Txt variant="muted" className="mt-1">
-            NÛR {release?.version} yayınlandı.
+            Taha {release?.version} yayınlandı.
           </Txt>
           {release?.notes ? (
             <Txt variant="small" className="mt-3" numberOfLines={8}>

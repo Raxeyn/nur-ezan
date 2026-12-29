@@ -1,4 +1,4 @@
-"""NÛR widget çizimi (özgün): iki renklendirilebilir katman üretir, widget'ta temaya göre boyanır.
+"""Taha widget çizimi (özgün): iki renklendirilebilir katman üretir, widget'ta temaya göre boyanır.
   nur_art_mosque.png : cami silueti (beyaz + alfa)     nur_art_glow.png : hilal, yıldız, alem, pencere ışıkları (beyaz + alfa)
 Çalıştırma: pip install cairocffi && python scripts/widget-art.py"""
 import math, os, random

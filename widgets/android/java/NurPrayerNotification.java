@@ -140,7 +140,7 @@ final class NurPrayerNotification {
     }
     String location = data.optString("location", "");
     big.setInt(R.id.nur_nb_logo, "setColorFilter", accent);
-    big.setTextViewText(R.id.nur_nb_brand, data.optString("appName", "NÛR"));
+    big.setTextViewText(R.id.nur_nb_brand, data.optString("appName", "Taha"));
     big.setTextViewText(R.id.nur_nb_meta, hijri.isEmpty() || location.isEmpty() ? hijri + location : hijri + " · " + location);
     big.setTextViewText(R.id.nur_nb_title, name + " " + next.hhmm);
     big.setTextViewText(R.id.nur_nb_sub, next.index == 1 ? "Güneşin doğuşuna kalan" : "Sıradaki vakte kalan");

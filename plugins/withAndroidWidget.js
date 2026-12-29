@@ -1,5 +1,5 @@
 /**
- * NÛR Android ana ekran widget'larını (Namaz Vakitleri, Kilit Ekranı, Günün Ayeti, Hicrî Takvim, Günlük Dua) prebuild sırasında
+ * Taha Android ana ekran widget'larını (Namaz Vakitleri, Kilit Ekranı, Günün Ayeti, Hicrî Takvim, Günlük Dua) prebuild sırasında
  * native projeye ekleyen Expo config plugin'i. Şablonlar: widgets/android/
  */
 const fs = require('fs');
@@ -46,7 +46,7 @@ const withWidgetStrings = (config) =>
     cfg.modResults = add('nur_widget_hijri_desc', 'Hicrî tarih, kalan gün sayısı ve özel günler');
     cfg.modResults = add('nur_widget_dua_desc', 'Her gün yeni bir dua ile manevi destek');
     cfg.modResults = add('nur_widget_lock_desc', 'Ana ekran için sıradaki vakit ve geri sayım');
-    cfg.modResults = add('nur_lock_service_label', 'NÛR kilit ekranı vakti');
+    cfg.modResults = add('nur_lock_service_label', 'Taha kilit ekranı vakti');
     cfg.modResults = add('nur_lock_service_desc', 'Sıradaki namaz vaktini kilit ekranında gösterir. Ekranınızdaki yazıları okumaz, dokunuşlarınızı ve şifrenizi görmez; yalnızca vakit çubuğunu kilit ekranının üstüne çizer.');
     return cfg;
   });

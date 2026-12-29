@@ -113,7 +113,18 @@ interface OldSurah {
 }
 
 /** Surenin meali: açılan sure telefonda saklanır, sonra internetsiz de okunur. */
-export async function fetchMeal(surah: number): Promise<string[]> {
+export function fetchMeal(surah: number): Promise<string[]> {
+  let p = pendingMeal.get(surah);
+  if (!p) {
+    p = loadMeal(surah).finally(() => pendingMeal.delete(surah));
+    pendingMeal.set(surah, p);
+  }
+  return p;
+}
+/** Aynı sureyi birden çok kart isterse tek indirme yapılır */
+const pendingMeal = new Map<number, Promise<string[]>>();
+
+async function loadMeal(surah: number): Promise<string[]> {
   const saved = await savedMeal(surah);
   if (saved) return saved;
   const json = await fetchJson<{ code: number; data: { ayahs: { text: string }[] } }>(`https://api.alquran.cloud/v1/surah/${surah}/tr.diyanet`, { timeoutMs: 30000 });

@@ -41,7 +41,7 @@ public class NurLockWidget extends AppWidgetProvider {
     int accent = st.light ? 0xFFF5C26B : st.accent;
     RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.nur_widget_lock);
     v.setInt(R.id.nur_lock_logo, "setColorFilter", accent | 0xFF000000);
-    st.text(v, R.id.nur_name, next.known() ? next.label : "NÛR", 17f, WHITE);
+    st.text(v, R.id.nur_name, next.known() ? next.label : "Taha", 17f, WHITE);
     st.text(v, R.id.nur_time, next.known() ? next.hhmm : "uygulamayı açın", next.known() ? 17f : 13f, accent);
     st.text(v, R.id.nur_countdown, null, 14f, 0xE6FFFFFF);
     next.countdown(v, st.countdown && (w == 0 || w >= 200));
