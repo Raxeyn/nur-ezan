@@ -34,17 +34,18 @@ public class NurLockWidget extends AppWidgetProvider {
   private static RemoteViews forHost(Context context, JSONObject data, Bundle options) {
     boolean keyguard = options != null
         && options.getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, -1) == AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD;
-    if (keyguard && NurNextPrayer.from(data).known()) return buildPlain(context, data, false);
+    if (keyguard && NurNextPrayer.from(data).known()) return buildPlain(context, data, false, true);
     return build(context, data, NurPrayerWidget.width(options), NurPrayerWidget.height(options));
   }
 
-  /** Zeminsiz görünüm: solda günün ayeti, sağda sıradaki vakit ve büyük geri sayım. Duvar kâğıdı olduğu gibi görünür. */
-  static RemoteViews buildPlain(Context context, JSONObject data, boolean times) {
+  /** Sade görünüm: solda günün ayeti, sağda sıradaki vakit ve büyük geri sayım. Duvar kâğıdı olduğu gibi görünür. */
+  static RemoteViews buildPlain(Context context, JSONObject data, boolean times, boolean backdrop) {
     NurWidgetStyle st = NurWidgetStyle.from(data);
     NurNextPrayer next = NurNextPrayer.from(data);
     JSONObject day = NurWidgetScheduler.today(data);
     JSONObject ayet = day != null ? day.optJSONObject("ayet") : (data != null ? data.optJSONObject("ayet") : null);
     RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.nur_lock_screen);
+    v.setInt(R.id.nur_root, "setBackgroundResource", backdrop ? R.drawable.nur_lock_backdrop : 0);
     boolean sun = next.key.equals("ogle") || next.key.equals("ikindi");
     v.setImageViewResource(R.id.nur_lock_logo, sun ? R.drawable.nur_ic_sun : R.drawable.nur_ic_moon);
     v.setInt(R.id.nur_lock_logo, "setColorFilter", WHITE);

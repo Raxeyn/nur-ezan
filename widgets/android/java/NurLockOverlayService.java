@@ -15,6 +15,7 @@ import android.os.PowerManager;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -30,6 +31,7 @@ import org.json.JSONObject;
  * türü erişilebilirlik katmanıdır; bu hizmet yalnızca onu kullanmak için vardır:
  *  - Ekran içeriğini OKUMAZ (res/xml/nur_lock_service.xml → canRetrieveWindowContent=false).
  *  - Dokunuşları ALMAZ (FLAG_NOT_TOUCHABLE): şifre, desen, parmak izi ve bildirimler olduğu gibi çalışır.
+ *    Yalnızca ekrana dokunulduğunu öğrenir, yerini değil; o anda çekilir.
  *  - Ekran kapanınca katmanı kaldırır; geri sayımı sistem yürütür, arka planda iş yapmaz.
  * Yöntem için kaynak: github.com/zacharee/LockscreenWidgets (MIT) — kod buradan alınmamıştır.
  */
@@ -48,6 +50,8 @@ public class NurLockOverlayService extends AccessibilityService {
   private long shownFor;
   private long screenOnAt;
   private boolean covered;
+  /** Kullanıcı kilit ekranına dokundu: şifre ekranı ya da başka bir sayfa açılıyor olabilir; ekran yeniden açılana kadar gizli */
+  private boolean dismissed;
   private boolean registered;
 
   private final Runnable refresh = this::refresh;
@@ -66,12 +70,14 @@ public class NurLockOverlayService extends AccessibilityService {
       String action = intent.getAction();
       if (Intent.ACTION_SCREEN_ON.equals(action)) {
         covered = false;
+        dismissed = false;
         screenOnAt = System.currentTimeMillis();
         refresh();
         // Bazı telefonlar kilidi ekran açıldıktan biraz sonra bildirir
         handler.postDelayed(refresh, 400);
       } else if (Intent.ACTION_SCREEN_OFF.equals(action)) {
         previewUntil = 0;
+        dismissed = false;
         hide();
       } else if (Intent.ACTION_USER_PRESENT.equals(action)) {
         if (System.currentTimeMillis() >= previewUntil) hide();
@@ -153,7 +159,7 @@ public class NurLockOverlayService extends AccessibilityService {
     KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
     AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
     boolean call = am != null && am.getMode() != AudioManager.MODE_NORMAL && am.getMode() != AudioManager.MODE_CALL_SCREENING;
-    return pm != null && pm.isInteractive() && km != null && km.isKeyguardLocked() && !covered && !call;
+    return pm != null && pm.isInteractive() && km != null && km.isKeyguardLocked() && !covered && !dismissed && !call;
   }
 
   /** Durumu baştan değerlendirir: göster, güncelle ya da kaldır. */
@@ -194,8 +200,17 @@ public class NurLockOverlayService extends AccessibilityService {
       boolean times = cfg.optBoolean("times", false);
       RemoteViews views = "kutu".equals(cfg.optString("style"))
           ? NurLockWidget.build(this, data, Math.round(width / dm.density), times ? 120 : 48)
-          : NurLockWidget.buildPlain(this, data, times);
+          : NurLockWidget.buildPlain(this, data, times, cfg.optBoolean("backdrop", true));
       View content = views.apply(this, root);
+      // Şifre ekranı uygulamalara haber verilmez. Katman dokunuşu almaz, yalnızca "dışarıya dokunuldu" bilgisini alır
+      // (nereye dokunulduğu gelmez): ilk dokunuşta çekilir, böylece şifrenin ve diğer sayfaların üstünde kalmaz.
+      root.setOnTouchListener((view, event) -> {
+        if (event.getActionMasked() == MotionEvent.ACTION_OUTSIDE && System.currentTimeMillis() >= previewUntil) {
+          dismissed = true;
+          handler.post(this::hide);
+        }
+        return false;
+      });
       root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
       WindowManager.LayoutParams p = new WindowManager.LayoutParams(
@@ -204,6 +219,7 @@ public class NurLockOverlayService extends AccessibilityService {
           WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
           WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
               | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+              | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
               | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
               | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
               | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,

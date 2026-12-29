@@ -62,6 +62,8 @@ export interface LockScreenSettings {
   times: boolean;
   /** sade: zeminsiz ayet + büyük geri sayım; kutu: koyu çubuk */
   style: LockStyle;
+  /** Sade görünümün arkasında hafif koyu zemin */
+  backdrop: boolean;
 }
 
 export const LOCK_POSITION = { min: 10, max: 85, step: 5 };
@@ -166,7 +168,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adhanEnabled: true,
   prayerNotifs: DEFAULT_PRAYER_NOTIFS,
   widget: DEFAULT_WIDGET,
-  lockScreen: { enabled: false, position: 45, times: false, style: 'sade' },
+  lockScreen: { enabled: false, position: 45, times: false, style: 'sade', backdrop: true },
   showHadithInNotifications: true,
   stickyBarEnabled: true,
   stickyBarStyle: 'detailed',
@@ -286,6 +288,7 @@ export function normalizeSettings(saved?: unknown): Settings {
     // Sade görünüm öncesindeki kayıtlar yeni görünüme geçer; vakit satırı istenirse yeniden açılır
     times: lock.style !== undefined && lock.times === true,
     style: lock.style === 'kutu' ? 'kutu' : 'sade',
+    backdrop: lock.backdrop !== false,
   };
   if (typeof merged.stickyShowHijri !== 'boolean') merged.stickyShowHijri = DEFAULT_SETTINGS.stickyShowHijri;
   return merged;

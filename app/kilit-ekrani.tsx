@@ -63,7 +63,7 @@ export default function KilitEkraniScreen() {
   const askPermission = () =>
     Alert.alert(
       'Erişilebilirlik izni gerekiyor',
-      'Android, kilit ekranının üstüne çizmeye yalnızca bu izinle izin veriyor. Taha bu izni sadece vakit çubuğunu göstermek için kullanır: ekranındaki yazıları okumaz, dokunuşlarını ve şifreni görmez, hiçbir veri göndermez. İstediğin zaman kapatabilirsin.',
+      'Android, kilit ekranının üstüne çizmeye yalnızca bu izinle izin veriyor. Taha bu izni sadece vakit çubuğunu göstermek için kullanır: ekranındaki yazıları okumaz, şifreni ve nereye dokunduğunu görmez, hiçbir veri göndermez. Yalnızca ekrana dokunulduğunu fark edip çekilir. İstediğin zaman kapatabilirsin.',
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Kabul et ve aç', onPress: () => void openAccessibilitySettings() },
@@ -143,8 +143,9 @@ export default function KilitEkraniScreen() {
         </Txt>
         <Stepper value={lock.position} {...LOCK_POSITION} unit="%" onChange={(position) => set({ position })} />
         <Txt variant="muted" className="mb-2 mt-2">
-          Çubuk şifre tuşlarının üstüne gelirse yukarı al. Tuşlar çubuğun altında kalsa da çalışır.
+          Ekrana dokununca kaybolur: şifre girerken önünde durmaz. Ekranı kapatıp açınca yeniden gelir.
         </Txt>
+        {lock.style === 'sade' ? <SettingRow icon="moon-star" title="Koyu zemin" subtitle="Yazılar her duvar kâğıdında rahat okunur" value={lock.backdrop} onValueChange={(backdrop) => set({ backdrop })} /> : null}
         <SettingRow icon="list" title="Beş vaktin saatleri" subtitle="Altına beş vaktin saatlerini ekler" value={lock.times} onValueChange={(times) => set({ times })} />
         {granted ? <Button variant="ghost" icon="play" label="Ekranda 5 saniye göster" onPress={() => refreshLockOverlay(true)} /> : null}
       </Section>

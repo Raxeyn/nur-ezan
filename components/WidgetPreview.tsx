@@ -185,21 +185,21 @@ export function LockBar({ settings, now, times }: { settings: Settings; now: Dat
     const ayet = ayetOfDay(now);
     const sun = next?.key === 'ogle' || next?.key === 'ikindi';
     return (
-      <View testID="widget-lock" style={{ padding: 4 }} accessibilityLabel="Kilit ekranı önizlemesi">
+      <View testID="widget-lock" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 13, borderRadius: 24, backgroundColor: settings.lockScreen.backdrop ? 'rgba(0,0,0,0.4)' : 'transparent' }} accessibilityLabel="Kilit ekranı önizlemesi">
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1, marginRight: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Icon name="book-outline" size={13} color="#FFFFFF" />
-              <Text style={[ON_WALL, { marginLeft: 5, fontSize: 12, fontWeight: '700' }]}>Günün ayeti</Text>
+              <Text style={[ON_WALL, { marginLeft: 5, fontSize: 13, fontWeight: '700' }]}>Günün ayeti</Text>
             </View>
-            <Text numberOfLines={4} style={[ON_WALL, { marginTop: 2, fontSize: 13.5, lineHeight: 18 }]}>“{ayet.meaning}”</Text>
-            <Text style={[ON_WALL, { marginTop: 1, fontSize: 12, color: 'rgba(255,255,255,0.85)' }]}>{ayet.ref}</Text>
+            <Text numberOfLines={4} style={[ON_WALL, { marginTop: 2, fontSize: 15, lineHeight: 20, fontWeight: '500' }]}>“{ayet.meaning}”</Text>
+            <Text style={[ON_WALL, { marginTop: 1, fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.95)' }]}>{ayet.ref}</Text>
           </View>
           <Icon name={sun ? 'sunny-outline' : 'moon-star'} size={28} color="#FFFFFF" />
           <View style={{ marginLeft: 10 }}>
-            <Text style={[ON_WALL, { fontSize: 14 }]}>{next ? `${PRAYER_LABELS[next.key]} vaktine` : 'Taha'}</Text>
-            <Text style={[ON_WALL, { fontSize: 27, lineHeight: 33, fontWeight: '700', fontVariant: ['tabular-nums'] }]}>{next ? chrono(next.at.getTime() - now.getTime()) : ''}</Text>
-            <Text style={[ON_WALL, { fontSize: 12, color: 'rgba(255,255,255,0.85)' }]}>{next ? `Vakit ${pad(next.at.getHours())}:${pad(next.at.getMinutes())}` : ''}</Text>
+            <Text style={[ON_WALL, { fontSize: 15, fontWeight: '700' }]}>{next ? `${PRAYER_LABELS[next.key]} vaktine` : 'Taha'}</Text>
+            <Text style={[ON_WALL, { fontSize: 28, lineHeight: 34, fontWeight: '900', fontVariant: ['tabular-nums'] }]}>{next ? chrono(next.at.getTime() - now.getTime()) : ''}</Text>
+            <Text style={[ON_WALL, { fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.95)' }]}>{next ? `Vakit ${pad(next.at.getHours())}:${pad(next.at.getMinutes())}` : ''}</Text>
           </View>
         </View>
         {times ? <View style={{ marginTop: 10 }}><FiveTimes next={next} now={now} text="#FFFFFF" muted="rgba(255,255,255,0.7)" accent="#FFFFFF" scale={1} /></View> : null}

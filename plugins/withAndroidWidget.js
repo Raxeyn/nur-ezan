@@ -47,7 +47,7 @@ const withWidgetStrings = (config) =>
     cfg.modResults = add('nur_widget_dua_desc', 'Her gün yeni bir dua ile manevi destek');
     cfg.modResults = add('nur_widget_lock_desc', 'Ana ekran için sıradaki vakit ve geri sayım');
     cfg.modResults = add('nur_lock_service_label', 'Taha kilit ekranı vakti');
-    cfg.modResults = add('nur_lock_service_desc', 'Sıradaki namaz vaktini kilit ekranında gösterir. Ekranınızdaki yazıları okumaz, dokunuşlarınızı ve şifrenizi görmez; yalnızca vakit çubuğunu kilit ekranının üstüne çizer.');
+    cfg.modResults = add('nur_lock_service_desc', 'Sıradaki namaz vaktini kilit ekranında gösterir. Ekranınızdaki yazıları okumaz, şifrenizi ve nereye dokunduğunuzu görmez; vakti kilit ekranının üstüne çizer, ekrana dokunulunca çekilir.');
     return cfg;
   });
 
