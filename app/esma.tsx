@@ -13,7 +13,7 @@ import { ESMA_SES } from '@/data/esmaSes';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { foldTr } from '@/services/quranText';
-import { stopSound, toggleSound, useAudio } from '@/services/audioService';
+import { playSound, stopSound, toggleSound, useAudio } from '@/services/audioService';
 import { KEYS, readJSON, writeJSON } from '@/services/storage';
 
 const Cell = memo(function Cell({ e, known, onOpen }: { e: Esma; known: boolean; onOpen: (e: Esma) => void }) {
@@ -50,11 +50,25 @@ export default function EsmaScreen() {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<Esma | null>(null);
   const [known, setKnown] = useState<number[]>([]);
+  /** Baştan dinlemede sıradaki isim */
+  const [listening, setListening] = useState<number | null>(null);
 
   useEffect(() => {
     void readJSON<number[]>(KEYS.esma).then((v) => Array.isArray(v) && setKnown(v));
     return () => stopSound('esma:');
   }, []);
+
+  /** Bütün isimleri sırayla okur */
+  const playAll = (no: number) => {
+    const e = ESMA[no - 1];
+    setListening(no);
+    void playSound(ESMA_SES[no], { key: `esma:${no}`, title: e.name, artist: 'Esmaül Hüsna' }, (p) => {
+      if (!p.didJustFinish) return;
+      if (no < ESMA.length) playAll(no + 1);
+      else setListening(null);
+    });
+  };
+  const running = listening !== null && audio.key === `esma:${listening}` && audio.status !== 'error';
 
   const toggleKnown = (no: number) => {
     h.select();
@@ -104,6 +118,17 @@ export default function EsmaScreen() {
         </LinearGradient>
       </Pressable>
 
+      <Button
+        className="mt-4"
+        icon={running ? 'stop' : 'play'}
+        label={running ? `Durdur (${listening}. ${ESMA[(listening ?? 1) - 1].name})` : '99 ismi baştan dinle'}
+        onPress={() => {
+          h.tap();
+          if (running) stopSound('esma:');
+          else playAll(1);
+        }}
+      />
+
       <View className="mt-5">
         <View className="mb-2 flex-row justify-between">
           <Txt className="font-semibold">Öğrendiklerin</Txt>
@@ -128,7 +153,7 @@ export default function EsmaScreen() {
         </Txt>
       ) : null}
       <Txt variant="small" className="mt-2 text-center">
-        Sıralama Tirmizî’deki rivayete göredir. Anlamlar kısa açıklamadır.
+        Sıralama Tirmizî’deki rivayete göredir. Anlamlar kısa açıklamadır. Ses yapay zekâ ile üretildi: ElevenLabs (elevenlabs.io).
       </Txt>
 
       <BottomSheet visible={open !== null} title={open ? `${open.no}. isim` : ''} onClose={close}>

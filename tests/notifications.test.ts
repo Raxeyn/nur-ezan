@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { scheduleAll, updateStickyPrayerBar } from '@/services/notificationService';
+import { ESMA_SES } from '@/data/esmaSes';
 import { ESMA, esmaOfDay } from '@/data/esma';
 import { planFor } from '@/services/notificationService';
 import { DEFAULT_SETTINGS, normalizeSettings, type PrayerNotifs, type Settings } from '@/services/settings';
@@ -71,6 +72,7 @@ test('vakit öncesi uyarı hiçbir ezan sesini çalmaz', () => {
 
 test('esmaül hüsna: 99 ayrı isim, günün ismi sırayla döner', () => {
   expect([ESMA.length, new Set(ESMA.map((e) => e.name)).size, new Set(ESMA.map((e) => e.arabic)).size]).toEqual([99, 99, 99]);
+  expect(Object.keys(ESMA_SES).map(Number)).toEqual(ESMA.map((e) => e.no));
   const daily = Array.from({ length: 99 }, (_, i) => esmaOfDay(new Date(2026, 0, i + 1)).name);
   expect(new Set(daily).size).toBe(92);
   expect(daily).not.toContain('El-Müzil');
