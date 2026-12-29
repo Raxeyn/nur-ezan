@@ -1,6 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from 'expo-audio';
 import { getAlertSound, getSound, type AdhanSoundId, type AlertSoundId, type UnifiedSoundId } from '@/constants/sounds';
 import { useSyncExternalStore } from 'react';
+import { coverFile, coverFor } from './coverArt';
 import { logWarn } from './http';
 import type { Settings } from './settings';
 
@@ -93,7 +94,8 @@ export async function playSound(source: AudioSource | string | null | undefined,
   }
   setState({ ...info, status: 'loading' });
   try {
-    await ensureMode();
+    // Kapak hazır değilse ses bekletilmez
+    const [, artworkUrl] = await Promise.all([ensureMode(), Promise.race([coverFile(coverFor(info.key)), new Promise<undefined>((r) => setTimeout(() => r(undefined), 700))])]);
     // Beklerken başka bir ses başlatıldıysa ya da durdurulduysa bu istek geçersizdir
     if (state.key !== info.key || state.status !== 'loading') return { ok: false, reason: 'error' };
     release();
@@ -123,7 +125,7 @@ export async function playSound(source: AudioSource | string | null | undefined,
       }
     });
     try {
-      current.setActiveForLockScreen(true, { title: meta.title, artist: info.subtitle, albumTitle: meta.album ?? 'Taha' }, { showSeekBackward: false, showSeekForward: false });
+      current.setActiveForLockScreen(true, { title: meta.title, artist: info.subtitle, albumTitle: meta.album ?? 'Taha', artworkUrl }, { showSeekBackward: false, showSeekForward: false });
     } catch (e) {
       logWarn('ses', e);
     }

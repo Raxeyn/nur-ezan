@@ -62,7 +62,7 @@ export default function EsmaScreen() {
   const playAll = (no: number) => {
     const e = ESMA[no - 1];
     setListening(no);
-    void playSound(ESMA_SES[no], { key: `esma:${no}`, title: e.name, artist: 'Esmaül Hüsna' }, (p) => {
+    void playSound(ESMA_SES[no], { key: `esma:${no}`, title: `${no}. ${e.name}`, artist: e.meaning, album: 'Esmaül Hüsna' }, (p) => {
       if (!p.didJustFinish) return;
       if (no < ESMA.length) playAll(no + 1);
       else setListening(null);
@@ -165,7 +165,7 @@ export default function EsmaScreen() {
             <Txt className="text-center text-2xl font-bold">{open.name}</Txt>
             <Txt className="mt-2 text-center">{open.meaning}</Txt>
             <View className="mt-5 w-full flex-row" style={{ gap: 10 }}>
-              {ESMA_SES[open.no] ? <Button className="flex-1" icon={reading ? 'stop' : 'volume-high-outline'} label={reading ? 'Durdur' : 'Dinle'} onPress={() => void toggleSound(ESMA_SES[open.no], { key: `esma:${open.no}`, title: open.name, artist: 'Esmaül Hüsna' })} /> : null}
+              {ESMA_SES[open.no] ? <Button className="flex-1" icon={reading ? 'stop' : 'volume-high-outline'} label={reading ? 'Durdur' : 'Dinle'} onPress={() => void toggleSound(ESMA_SES[open.no], { key: `esma:${open.no}`, title: `${open.no}. ${open.name}`, artist: open.meaning, album: 'Esmaül Hüsna' })} /> : null}
               <Button className="flex-1" variant="ghost" icon={isKnown ? 'checkmark-circle' : 'checkmark-circle-outline'} label={isKnown ? 'Öğrenildi' : 'Öğrendim'} onPress={() => toggleKnown(open.no)} />
             </View>
             <View className="mt-3 w-full flex-row" style={{ gap: 10 }}>
