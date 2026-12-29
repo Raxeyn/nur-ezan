@@ -9,10 +9,11 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
 import { ESMA, esmaOfDay, type Esma } from '@/data/esma';
+import { ESMA_SES } from '@/data/esmaSes';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { foldTr } from '@/services/quranText';
-import { speakArabic, stopSpeaking, useSpeaking } from '@/services/speech';
+import { stopSound, toggleSound, useAudio } from '@/services/audioService';
 import { KEYS, readJSON, writeJSON } from '@/services/storage';
 
 const Cell = memo(function Cell({ e, known, onOpen }: { e: Esma; known: boolean; onOpen: (e: Esma) => void }) {
@@ -40,11 +41,11 @@ const Cell = memo(function Cell({ e, known, onOpen }: { e: Esma; known: boolean;
   );
 });
 
-/** Esmaül Hüsna: 99 isim, anlamı, telefonun Arapça sesiyle okunuşu ve öğrenme takibi. */
+/** Esmaül Hüsna: 99 isim, anlamı, sesli okunuşu ve öğrenme takibi. */
 export default function EsmaScreen() {
   const theme = useTheme();
   const h = useHaptics();
-  const speaking = useSpeaking();
+  const audio = useAudio();
   const today = useMemo(() => esmaOfDay(), []);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<Esma | null>(null);
@@ -52,7 +53,7 @@ export default function EsmaScreen() {
 
   useEffect(() => {
     void readJSON<number[]>(KEYS.esma).then((v) => Array.isArray(v) && setKnown(v));
-    return stopSpeaking;
+    return () => stopSound('esma:');
   }, []);
 
   const toggleKnown = (no: number) => {
@@ -64,11 +65,11 @@ export default function EsmaScreen() {
   const go = (step: number) => {
     if (!open) return;
     h.tap();
-    stopSpeaking();
+    stopSound('esma:');
     setOpen(ESMA[(open.no - 1 + step + ESMA.length) % ESMA.length]);
   };
   const close = () => {
-    stopSpeaking();
+    stopSound('esma:');
     setOpen(null);
   };
   const onOpen = useCallback(
@@ -82,7 +83,7 @@ export default function EsmaScreen() {
   const q = foldTr(query.trim());
   const list = useMemo(() => (q ? ESMA.filter((e) => String(e.no) === q || foldTr(`${e.name} ${e.meaning}`).includes(q)) : ESMA), [q]);
   const isKnown = open ? known.includes(open.no) : false;
-  const reading = open ? speaking === `esma:${open.no}` : false;
+  const reading = open ? audio.key === `esma:${open.no}` && audio.status !== 'error' : false;
 
   return (
     <SubScreen back="Geri" title="Esmaül Hüsna" subtitle="Allah’ın 99 güzel ismi">
@@ -139,7 +140,7 @@ export default function EsmaScreen() {
             <Txt className="text-center text-2xl font-bold">{open.name}</Txt>
             <Txt className="mt-2 text-center">{open.meaning}</Txt>
             <View className="mt-5 w-full flex-row" style={{ gap: 10 }}>
-              <Button className="flex-1" icon={reading ? 'stop' : 'volume-high-outline'} label={reading ? 'Durdur' : 'Dinle'} onPress={() => (reading ? stopSpeaking() : speakArabic(`esma:${open.no}`, open.arabic))} />
+              {ESMA_SES[open.no] ? <Button className="flex-1" icon={reading ? 'stop' : 'volume-high-outline'} label={reading ? 'Durdur' : 'Dinle'} onPress={() => void toggleSound(ESMA_SES[open.no], { key: `esma:${open.no}`, title: open.name, artist: 'Esmaül Hüsna' })} /> : null}
               <Button className="flex-1" variant="ghost" icon={isKnown ? 'checkmark-circle' : 'checkmark-circle-outline'} label={isKnown ? 'Öğrenildi' : 'Öğrendim'} onPress={() => toggleKnown(open.no)} />
             </View>
             <View className="mt-3 w-full flex-row" style={{ gap: 10 }}>
@@ -152,9 +153,6 @@ export default function EsmaScreen() {
                 Paylaş
               </Txt>
             </Pressable>
-            <Txt variant="small" className="text-center">
-              Ses, telefonunun Arapça okuma sesidir; hoca kaydı değildir.
-            </Txt>
           </View>
         ) : null}
       </BottomSheet>
