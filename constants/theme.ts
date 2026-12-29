@@ -87,7 +87,7 @@ export const PALETTES: Record<ThemePeriod, Palette> = {
 export const CUSTOM_THEMES: Record<Exclude<AppThemeId, 'vakit'>, Palette> = {
   /** Uygulama simgesinin renkleri: koyu yeşil gece ve altın */
   cami: make({ ...DARK, period: 'yatsi', label: 'Yeşil Altın', gradient: ['#020B09', '#041A15', '#07291F'], accent: '#E9C88A', accentSoft: '#F6E3BC', onAccent: '#1A1406', text: '#FBF6EA' }),
-  /** Tâhâ yazısındaki ateşin renkleri: gece vadisi ve alev */
+  /** Tuvâ vadisindeki ateşin renkleri: gece ve alev */
   tuva: make({ ...DARK, period: 'yatsi', label: 'Tuvâ Ateşi', gradient: ['#0A0A1A', '#17133A', '#2E1B40'], accent: '#FFB547', accentSoft: '#FFDDA0', text: '#FFF6E2' }),
   /** Siyah-lila tema: siyah zemin, lila vurgu */
   nur: make({

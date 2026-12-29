@@ -8,7 +8,7 @@ import type { PrayerKey } from '@/constants/prayers';
 import { ayahRange, TAHA, tahaStop } from '@/data/taha';
 import { useHaptics } from '@/hooks/useHaptics';
 import { surahReading } from '@/services/quranService';
-import { TahaMark } from './TahaMark';
+import { MarkaCami } from './Marka';
 
 /** Ana ekran: içinde bulunulan vaktin Tâhâ durağı. Renkleri sabittir, temaya göre değişmez. */
 export function TahaCard({ current }: { current?: PrayerKey }) {
@@ -25,7 +25,7 @@ export function TahaCard({ current }: { current?: PrayerKey }) {
       accessibilityRole="button"
       accessibilityLabel={`Vaktin ışığı: ${stop.title}, Tâhâ ${ayahRange(stop)}. ayet. Aç`}
     >
-      <LinearGradient colors={['#15122F', '#2B1C4C', '#5A3148']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 16, flexDirection: 'row', alignItems: 'center' }}>
+      <LinearGradient colors={['#031A15', '#08302A', '#17493A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 16, flexDirection: 'row', alignItems: 'center' }}>
         <View className="flex-1 pr-3">
           <Txt className="text-sm font-semibold" style={{ color: '#FFC56B' }}>
             Vaktin ışığı
@@ -33,7 +33,7 @@ export function TahaCard({ current }: { current?: PrayerKey }) {
           <Txt className="mt-1 text-lg font-bold" style={{ color: '#FFF6E2' }}>
             {stop.title}
           </Txt>
-          <Txt className="mt-1 text-sm" numberOfLines={2} style={{ color: '#E6D7D6' }}>
+          <Txt className="mt-1 text-sm" numberOfLines={2} style={{ color: '#D5DDCF' }}>
             {reading}
           </Txt>
           <View className="mt-2 flex-row items-center">
@@ -43,7 +43,7 @@ export function TahaCard({ current }: { current?: PrayerKey }) {
             <Icon name="chevron-forward" size={14} color="#FFC56B" />
           </View>
         </View>
-        <TahaMark size={92} ink="#FFF0D2" />
+        <MarkaCami size={112} />
       </LinearGradient>
     </Springy>
   );

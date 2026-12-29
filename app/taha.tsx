@@ -5,7 +5,7 @@ import { GlassCard } from '@/components/GlassCard';
 import { Icon } from '@/components/Icon';
 import { PlayButton } from '@/components/PlayButton';
 import { SubScreen } from '@/components/SubScreen';
-import { TahaMark } from '@/components/taha/TahaMark';
+import { MarkaCami } from '@/components/taha/Marka';
 import { Txt } from '@/components/Txt';
 import { PRAYER_ICONS, PRAYER_LABELS } from '@/constants/prayers';
 import { usePrayer } from '@/context/PrayerContext';
@@ -44,13 +44,13 @@ export default function TahaScreen() {
 
   return (
     <SubScreen back="Geri" title="Tâhâ" subtitle="Günün altı vaktine sûreden altı durak">
-      <LinearGradient colors={['#15122F', '#2B1C4C', '#5A3148']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ marginTop: 16, borderRadius: 28, paddingVertical: 26, paddingHorizontal: 20, alignItems: 'center' }}>
-        <TahaMark size={190} ink="#FFF0D2" />
+      <LinearGradient colors={['#031A15', '#08302A', '#17493A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ marginTop: 16, borderRadius: 28, paddingVertical: 26, paddingHorizontal: 20, alignItems: 'center' }}>
+        <MarkaCami size={220} />
         <Txt className="mt-4 text-center" style={{ color: '#FFF6E2' }}>
           Uygulama adını Kur’an’ın 20. sûresinden alır. Sûre, adını ilk ayetindeki iki harften alır: tâ ve hâ.
         </Txt>
-        <Txt className="mt-2 text-center text-sm" style={{ color: '#E6D7D6' }}>
-          Yazıdaki alev, sûrede anlatılan ateştir: Hz. Mûsâ onu uzaktan görür, yanına varınca Tuvâ vadisinde kendisine seslenilir (10–14. ayetler).
+        <Txt className="mt-2 text-center text-sm" style={{ color: '#D5DDCF' }}>
+          Sûrede Hz. Mûsâ uzakta bir ateş görür; yanına varınca Tuvâ vadisinde kendisine seslenilir ve namaz emredilir (10–14. ayetler).
         </Txt>
       </LinearGradient>
 

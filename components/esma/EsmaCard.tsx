@@ -7,8 +7,8 @@ import { Txt } from '@/components/Txt';
 import { esmaOfDay } from '@/data/esma';
 import { useHaptics } from '@/hooks/useHaptics';
 
-/** Koyu yeşil ve altın: uygulama simgesinin renkleri, temaya göre değişmez */
-export const ESMA_COLORS = { gradient: ['#031A15', '#083228', '#1D4A36'], gold: '#EBCB8B', text: '#FFF8E8', soft: '#D5DDCF' } as const;
+/** Gece mavisi ve altın; temaya göre değişmez */
+export const ESMA_COLORS = { gradient: ['#0A1030', '#142150', '#2A3C74'], gold: '#EBCB8B', text: '#FFF8E8', soft: '#D3D8EA' } as const;
 
 /** Esmaül Hüsna'ya giriş: günün ismi. */
 export function EsmaCard() {

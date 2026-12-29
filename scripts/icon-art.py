@@ -73,6 +73,21 @@ if __name__ == '__main__':
     save(gold(*C, 1660), 'android-icon-monochrome.png')
     # Bildirim çubuğu: küçük alanda okunsun diye kenar payı az
     save(gold(*C, 1010).resize((256, 256), Image.LANCZOS), 'bildirim.png')
+    # Uygulama içi işaret: başlıkta küçük simge, kartlarda zeminsiz hilal ve cami
+    view(*C, 1010, 192).save(os.path.join(OUT, 'images', 'marka-simge.png'), optimize=True)
+    im = np.asarray(view(*C, 1000, 640)).astype(np.float32)
+    k = 640 / 1000
+    a = np.clip((im[..., 0] - im[..., 1] * 0.55 - 14) / 24, 0, 1) * np.clip((im[..., 0] - 34) / 22, 0, 1)
+    solid = cv2.morphologyEx((a > 0.45).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9)))
+    for x0, y0, x1, y1 in ((431, 800, 741, 935), (342, 660, 432, 850)):
+        cv2.rectangle(solid, (int((x0 - C[0]) * k + 320), int((y0 - C[1]) * k + 320)), (int((x1 - C[0]) * k + 320), int((y1 - C[1]) * k + 320)), 1, -1)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(solid)
+    solid = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 90]).astype(np.float32)
+    solid[:, 558:] = 0  # tepe çizgisi hilale bağlı kalmasın
+    solid[380:470, 500:] *= cv2.erode(solid[380:470, 500:], np.ones((5, 5)))
+    alpha = np.clip(cv2.GaussianBlur(solid, (0, 0), 1.1), 0, 1)
+    im[alpha < 0.01] = 0
+    Image.fromarray(np.dstack([im, alpha * 255]).astype(np.uint8)).save(os.path.join(OUT, 'images', 'marka-cami.png'), optimize=True)
     # Açılış: yuvarlak kesim, kenarı açılış zeminine karışır
     sp = np.dstack([np.asarray(view(*C, 1180, 512)), np.zeros((512, 512), np.uint8)])
     yy, xx = np.mgrid[0:512, 0:512]

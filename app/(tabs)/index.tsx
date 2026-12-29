@@ -11,7 +11,7 @@ import { QuickActions } from '@/components/home/QuickActions';
 import { SpiritualCard } from '@/components/home/SpiritualCard';
 import { EsmaCard } from '@/components/esma/EsmaCard';
 import { TahaCard } from '@/components/taha/TahaCard';
-import { TahaMark } from '@/components/taha/TahaMark';
+import { MarkaSimge } from '@/components/taha/Marka';
 import { Screen } from '@/components/Screen';
 import { TrackerCard } from '@/components/TrackerCard';
 import { Txt } from '@/components/Txt';
@@ -68,8 +68,8 @@ export default function HomeScreen() {
       {/* Karşılama ve marka */}
       <View className="mb-5">
         <View className="flex-row items-center">
-          <TahaMark size={38} />
-          <Txt className="ml-1.5" numberOfLines={1} style={{ flexShrink: 1, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: 0.5, color: theme.accent }}>
+          <MarkaSimge size={38} />
+          <Txt className="ml-2.5" numberOfLines={1} style={{ flexShrink: 1, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: 0.5, color: theme.accent }}>
             {settings.appName}
           </Txt>
           {weather ? (
