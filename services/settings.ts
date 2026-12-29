@@ -53,10 +53,15 @@ export interface WidgetSettings {
 }
 
 /** Gerçek kilit ekranında vakit çubuğu (yerel erişilebilirlik katmanı) */
+export type LockPlace = 'alt' | 'elle';
+/** Alta sabit kartın alt kenarı, ekran yüksekliğinin yüzdesi (NurLockOverlayService.java ile aynı) */
+export const LOCK_BOTTOM_EDGE = 82;
 export type LockStyle = 'sade' | 'kutu';
 export interface LockScreenSettings {
   enabled: boolean;
-  /** Ekranın üstünden uzaklık, yüzde */
+  /** alt: müzik çalar ve bildirimlerin altına sabit; elle: position kadar yukarıdan */
+  place: LockPlace;
+  /** Ekranın üstünden uzaklık, yüzde (yalnızca elle) */
   position: number;
   /** Beş vaktin saatlerini de göster */
   times: boolean;
@@ -168,7 +173,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adhanEnabled: true,
   prayerNotifs: DEFAULT_PRAYER_NOTIFS,
   widget: DEFAULT_WIDGET,
-  lockScreen: { enabled: false, position: 45, times: false, style: 'sade', backdrop: true },
+  lockScreen: { enabled: false, place: 'alt', position: 45, times: false, style: 'sade', backdrop: true },
   showHadithInNotifications: true,
   stickyBarEnabled: true,
   stickyBarStyle: 'detailed',
@@ -284,6 +289,7 @@ export function normalizeSettings(saved?: unknown): Settings {
   const lock = (merged.lockScreen ?? {}) as Partial<LockScreenSettings>;
   merged.lockScreen = {
     enabled: lock.enabled === true,
+    place: lock.place === 'elle' ? 'elle' : 'alt',
     position: typeof lock.position === 'number' && Number.isFinite(lock.position) ? Math.min(LOCK_POSITION.max, Math.max(LOCK_POSITION.min, Math.round(lock.position))) : DEFAULT_SETTINGS.lockScreen.position,
     // Sade görünüm öncesindeki kayıtlar yeni görünüme geçer; vakit satırı istenirse yeniden açılır
     times: lock.style !== undefined && lock.times === true,

@@ -33,7 +33,7 @@ test('bildirim kartı ana ekranla aynı vakitleri 14 gün için yazar', async ()
   await updateStickyPrayerBar(makeDays(20), full, 'Üsküdar');
   const w = JSON.parse(memory.get('nur.widget')!);
   expect(w.sticky).toEqual({ enabled: true, accent: '#BFA8FF', showHijri: true, style: 'detailed' });
-  expect(w.lock).toEqual({ enabled: false, position: 45, times: false, style: 'sade', backdrop: true });
+  expect(w.lock).toEqual({ enabled: false, place: 'alt', position: 45, times: false, style: 'sade', backdrop: true });
   expect(w.daily).toHaveLength(14);
   expect(w.daily.every((d: { times?: object }) => d.times)).toBe(true);
 });
@@ -41,7 +41,7 @@ test('bildirim kartı ana ekranla aynı vakitleri 14 gün için yazar', async ()
 test('eski ayarlar kayıpsız taşınır', () => {
   const s = normalizeSettings({ appTheme: 'vakit', prayerNotifs: { ogle: { preAlert: true } } });
   expect([s.appTheme, s.prayerNotifs.ogle.preAlertMin, s.prayerNotifs.aksam.preAlertMin]).toEqual(['nur', 5, 15]);
-  expect(normalizeSettings({ lockScreen: { enabled: true, position: 400 } }).lockScreen).toEqual({ enabled: true, position: 85, times: false, style: 'sade', backdrop: true });
+  expect(normalizeSettings({ lockScreen: { enabled: true, position: 400 } }).lockScreen).toEqual({ enabled: true, place: 'alt', position: 85, times: false, style: 'sade', backdrop: true });
   expect(normalizeSettings({ appTheme: 'zumrut' }).appTheme).toBe('zumrut');
   expect(normalizeSettings({ appTheme: 'vakit', uiVersion: 2 }).appTheme).toBe('vakit');
 });

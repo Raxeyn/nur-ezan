@@ -16,7 +16,7 @@ import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { isLockServiceEnabled, refreshLockOverlay } from '@/modules/nur-widget';
 import { getBrandTip, openAccessibilitySettings, openAppDetails, openBatteryOptimization } from '@/services/batteryService';
-import { LOCK_POSITION, type LockScreenSettings, type LockStyle } from '@/services/settings';
+import { LOCK_BOTTOM_EDGE, LOCK_POSITION, type LockPlace, type LockScreenSettings, type LockStyle } from '@/services/settings';
 
 const PREVIEW_HEIGHT = 460;
 /** Çoğu telefonda saat, tarih ve hava bu yüzdenin üstünde kalır */
@@ -127,22 +127,41 @@ export default function KilitEkraniScreen() {
                 </Text>
               ))}
             </View>
-            <View style={{ position: 'absolute', alignSelf: 'center', width: Math.min(screen.width - 24, 420), padding: 4, top: (screen.height * lock.position) / 100 }}>
+            <View style={{ position: 'absolute', alignSelf: 'center', width: screen.width - 28, height: '19%', top: '44%', borderRadius: 26, backgroundColor: 'rgba(24,24,26,0.85)', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 17, color: 'rgba(255,255,255,0.75)' }}>Müzik çalar ve bildirimler</Text>
+            </View>
+            <View style={{ position: 'absolute', alignSelf: 'center', width: Math.min(screen.width - 24, 420), ...(lock.place === 'alt' ? { bottom: (screen.height * (100 - LOCK_BOTTOM_EDGE)) / 100 } : { top: (screen.height * lock.position) / 100 }) }}>
               <LockBar settings={settings} now={now} times={lock.times} />
             </View>
           </LinearGradient>
         </View>
-        {lock.position < CLOCK_BOTTOM ? (
+        {lock.place === 'elle' && lock.position < CLOCK_BOTTOM ? (
           <View className="mt-4">
             <Txt variant="muted">Çubuk bu yükseklikte telefonun saatine binebilir.</Txt>
             <Button className="mt-2" icon="chevron-down" label="Saatin altına al" onPress={() => set({ position: BELOW_CLOCK })} />
           </View>
         ) : null}
         <Txt variant="muted" className="mb-2 mt-5">
-          Yukarıdan uzaklık
+          Yeri
         </Txt>
-        <Stepper value={lock.position} {...LOCK_POSITION} unit="%" onChange={(position) => set({ position })} />
+        <Segmented<LockPlace>
+          options={[
+            { id: 'alt', label: 'Altta sabit' },
+            { id: 'elle', label: 'Elle ayarla' },
+          ]}
+          value={lock.place}
+          onChange={(place) => set({ place })}
+        />
+        {lock.place === 'elle' ? (
+          <View className="mt-4">
+            <Txt variant="muted" className="mb-2">
+              Yukarıdan uzaklık
+            </Txt>
+            <Stepper value={lock.position} {...LOCK_POSITION} unit="%" onChange={(position) => set({ position })} />
+          </View>
+        ) : null}
         <Txt variant="muted" className="mb-2 mt-2">
+          {lock.place === 'alt' ? 'Müzik çaların ve bildirimlerin altındaki boş alanda durur. ' : 'Orta kısma alırsan müzik çalar ve bildirimlerle üst üste gelebilir. '}
           Ekrana dokununca kaybolur: şifre girerken önünde durmaz. Ekranı kapatıp açınca yeniden gelir.
         </Txt>
         {lock.style === 'sade' ? <SettingRow icon="moon-star" title="Koyu zemin" subtitle="Yazılar her duvar kâğıdında rahat okunur" value={lock.backdrop} onValueChange={(backdrop) => set({ backdrop })} /> : null}

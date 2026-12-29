@@ -43,6 +43,8 @@ public class NurLockOverlayService extends AccessibilityService {
   /** Kilit açılınca sistemin haberi animasyondan sonra gelir; çubuk görünürken bu aralıkla bakılır */
   private static final long WATCH_MS = 100;
   private static final long RECHECK_MS = 900;
+  /** Alta sabit kartın alt kenarı: el feneri, kamera ve parmak izi alanının üstünde kalır */
+  private static final float BOTTOM_EDGE = 0.82f;
 
   private final Handler handler = new Handler(Looper.getMainLooper());
   private View overlay;
@@ -225,7 +227,13 @@ public class NurLockOverlayService extends AccessibilityService {
               | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
           PixelFormat.TRANSLUCENT);
       p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-      p.y = Math.round(dm.heightPixels * Math.max(5, Math.min(90, cfg.optInt("position", 45))) / 100f);
+      if ("elle".equals(cfg.optString("place"))) {
+        p.y = Math.round(dm.heightPixels * Math.max(5, Math.min(90, cfg.optInt("position", 45))) / 100f);
+      } else {
+        // Müzik çalar ve bildirimler saatin altından aşağı dizilir: kart onların altındaki boş alana oturur
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        p.y = Math.max(0, Math.round(dm.heightPixels * BOTTOM_EDGE) - root.getMeasuredHeight());
+      }
       p.setTitle("NurKilitEkrani");
       wm.addView(root, p);
       overlay = root;
