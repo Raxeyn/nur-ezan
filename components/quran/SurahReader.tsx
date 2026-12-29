@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { FlatList, Linking, Pressable, View } from 'react-native';
+import { FlatList, Linking, Pressable, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { AppBackground } from '@/components/AppBackground';
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
 import { Icon } from '@/components/Icon';
 import { PlayButton } from '@/components/PlayButton';
-import { usePagePadding } from '@/components/Screen';
+import { StatusBarFade, usePagePadding } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { StateView } from '@/components/StateView';
 import { Txt } from '@/components/Txt';
@@ -15,13 +15,16 @@ import { useTheme } from '@/hooks/useTheme';
 import { playSound, stopSound, useAudio } from '@/services/audioService';
 import { progressOf, setAyahsRead, useProgress } from '@/services/dailyProgress';
 import { ymd } from '@/services/prayerTimeService';
-import { ayahAudio, basmalaOf, fetchMeal, getLastRead, getMushaf, juzOf, pageOf, RECITER, setLastRead, SURAHS, surahText, type AyahRef, type LastRead } from '@/services/quranService';
+import { ayahAudio, basmalaOf, basmalaReading, fetchMeal, getLastRead, getMushaf, juzOf, pageOf, RECITER, setLastRead, SURAHS, surahReading, surahText, type AyahRef, type LastRead } from '@/services/quranService';
 import { QuranNav } from './QuranNav';
 
 type View_ = 'meal' | 'metin';
 interface Ayah {
   n: number;
   arabic: string;
+  /** Türkçe harflerle okunuş */
+  reading: string;
+  /** Meal */
   turkish: string;
 }
 /** Metin görünümünde bir satır grubundaki ayet sayısı (uzun surelerde yalnızca görünen kısım çizilir) */
@@ -46,7 +49,10 @@ const AyahCard = memo(function AyahCard({ ayah, playing, read, audioKey, onPlay,
       <Txt variant="arabic" className="mt-2" style={{ fontSize: 25, color: playing ? theme.accent : theme.text }}>
         {ayah.arabic}
       </Txt>
-      {ayah.turkish ? <Txt className="mt-2">{ayah.turkish}</Txt> : null}
+      <Txt className="mt-1 font-medium" style={{ color: theme.accent }} accessibilityLabel={`Okunuşu: ${ayah.reading}`}>
+        {ayah.reading}
+      </Txt>
+      {ayah.turkish ? <Txt className="mt-3">{ayah.turkish}</Txt> : null}
     </GlassCard>
   );
 });
@@ -59,6 +65,7 @@ export function SurahReader({ header }: { header: ReactElement }) {
   const audio = useAudio();
   const [number, setNumber] = useState<number | null>(null);
   const [meal, setMeal] = useState<{ surah: number; list: string[] | null; failed: boolean }>({ surah: 0, list: null, failed: false });
+  const [scrolled, setScrolled] = useState(false);
   const [nav, setNav] = useState(false);
   const [view, setView] = useState<View_>('meal');
   const [last, setLast] = useState<LastRead | null>(null);
@@ -97,7 +104,8 @@ export function SurahReader({ header }: { header: ReactElement }) {
   const ayahs = useMemo((): Ayah[] => {
     if (!number) return [];
     const tr = meal.surah === number ? meal.list : null;
-    return surahText(number).map((arabic, i) => ({ n: i + 1, arabic, turkish: tr?.[i] ?? '' }));
+    const reading = surahReading(number);
+    return surahText(number).map((arabic, i) => ({ n: i + 1, arabic, reading: reading[i], turkish: tr?.[i] ?? '' }));
   }, [number, meal]);
 
   const keyOf = (n: number) => `kuran:${surah?.meta.number}:${n}`;
@@ -237,6 +245,11 @@ export function SurahReader({ header }: { header: ReactElement }) {
               {basmala}
             </Txt>
           ) : null}
+          {basmala && view === 'meal' ? (
+            <Txt className="text-center font-medium" style={{ color: theme.accent }}>
+              {basmalaReading()}
+            </Txt>
+          ) : null}
         </>
       ) : (
         <StateView kind="loading" title="Sure açılıyor" />
@@ -260,7 +273,7 @@ export function SurahReader({ header }: { header: ReactElement }) {
       {surah.meta.number < 114 ? <Button variant="ghost" icon="chevron-forward" label={`Sonraki: ${SURAHS[surah.meta.number].turkishName}`} onPress={() => goTo(surah.meta.number + 1)} /> : null}
       <Pressable onPress={() => void Linking.openURL('https://tanzil.net')} className="py-2" accessibilityRole="link">
         <Txt variant="small" className="text-center">
-          Kur’an metni: Tanzil Project, tanzil.net. Meal: Diyanet İşleri. Tilavet: {RECITER}, Islamic Network.
+          Kur’an metni: Tanzil Project, tanzil.net. Okunuş bu metinden otomatik çıkarıldı; doğru telaffuz için tilaveti dinle. Meal: Diyanet İşleri. Tilavet: {RECITER}, Islamic Network.
         </Txt>
       </Pressable>
     </View>
@@ -269,6 +282,8 @@ export function SurahReader({ header }: { header: ReactElement }) {
   const common = {
     contentContainerStyle: padding,
     showsVerticalScrollIndicator: false,
+    scrollEventThrottle: 64,
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => setScrolled(e.nativeEvent.contentOffset.y > 10),
     ListHeaderComponent: top,
     ListFooterComponent: footer,
     initialNumToRender: 6,
@@ -303,6 +318,7 @@ export function SurahReader({ header }: { header: ReactElement }) {
           )
         }
       />
+      {scrolled ? <StatusBarFade /> : null}
       <QuranNav
         visible={nav}
         current={{ surah: number ?? 1, ayah: playingN ?? 1 }}

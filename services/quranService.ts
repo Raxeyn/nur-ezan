@@ -57,6 +57,11 @@ const text = () => (book ??= require('../data/kuran/metin.json') as { besmele: s
 export const surahText = (surah: number): string[] => text().sureler[surah - 1];
 /** Sure başındaki besmele; Fâtiha'da ilk ayet olduğu, Tevbe'de bulunmadığı için boş döner. */
 export const basmalaOf = (surah: number): string | null => text().besmele[surah - 1] || null;
+/** Türkçe harflerle okunuş: scripts/okunus.mjs ile yukarıdaki metinden üretilir. */
+let reading: string[][] | null = null;
+export const surahReading = (surah: number): string[] => (reading ??= require('../data/kuran/okunus.json') as string[][])[surah - 1];
+/** Sure başı besmelesinin okunuşu (Fâtiha'nın ilk ayetiyle aynı) */
+export const basmalaReading = () => surahReading(1)[0];
 export const ayahText = (r: AyahRef): string => surahText(r.surah)[r.ayah - 1];
 
 // —— Yerler: sıra numarası (1–6236), sayfa (1–604), cüz (1–30) ——

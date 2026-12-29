@@ -10,7 +10,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { playSound, stopSound, useAudio } from '@/services/audioService';
 import { progressOf, setAyahsRead, useProgress } from '@/services/dailyProgress';
 import { ymd } from '@/services/prayerTimeService';
-import { AYAH_COUNT, ayahAudio, ayahId, ayahText, basmalaOf, fetchMeal, getMushaf, juzOf, PAGE_COUNT, pageGroups, pageOf, pageStart, RECITER, refOf, setLastRead, setMushaf, SURAHS, type AyahRef, type MushafState } from '@/services/quranService';
+import { AYAH_COUNT, ayahAudio, ayahId, ayahText, basmalaOf, fetchMeal, getMushaf, juzOf, PAGE_COUNT, pageGroups, pageOf, pageStart, RECITER, refOf, setLastRead, setMushaf, SURAHS, surahReading, type AyahRef, type MushafState } from '@/services/quranService';
 import { ayahMark } from '@/services/quranText';
 
 interface Ink {
@@ -267,6 +267,9 @@ function AyahPanel({ id, ink, playing, maxHeight, onPlay, onClose }: { id: numbe
         </Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false}>
+        <Txt className="mb-2 font-medium" style={{ color: ink.accent }}>
+          {surahReading(r.surah)[r.ayah - 1]}
+        </Txt>
         <Txt style={{ color: ink.text }}>{text}</Txt>
       </ScrollView>
     </View>

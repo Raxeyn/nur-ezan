@@ -17,6 +17,8 @@ const VARIANT_SIZE: Record<TextVariant, string> = { title: '3xl', h2: 'lg', body
 
 /** Arapça harekeler satır arasında kesilmesin */
 export const ARABIC_LINE = 2.05;
+/** Son satırın altındaki esre ve tenvinler Android'de kesilmesin diye bırakılan pay (yazı boyutunun katı) */
+export const ARABIC_TAIL = 0.4;
 export const ARABIC_FONT = 'AmiriQuran';
 
 /**

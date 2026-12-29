@@ -3,10 +3,12 @@ import { createHash } from 'node:crypto';
 import { expect, test } from 'vitest';
 import { formsOf, LESSONS, LETTERS, ruleSample } from '@/data/elifba';
 import metin from '@/data/kuran/metin.json';
+import okunusData from '@/data/kuran/okunus.json';
 import { SECDE } from '@/data/kuran/yerler';
 import { makeQuiz } from '@/services/elifbaQuiz';
-import { AYAH_COUNT, ayahAudio, ayahId, ayahText, basmalaOf, fetchMeal, juzOf, juzStart, PAGE_COUNT, pageGroups, pageOf, pageStart, parseRef, refOf, searchQuran, SURAHS, surahText } from '@/services/quranService';
+import { AYAH_COUNT, ayahAudio, ayahId, ayahText, basmalaOf, fetchMeal, juzOf, juzStart, PAGE_COUNT, pageGroups, pageOf, pageStart, parseRef, refOf, searchQuran, SURAHS, surahReading, surahText } from '@/services/quranService';
 import { ayahMark, bare } from '@/services/quranText';
+import { okunus } from '../scripts/okunus.mjs';
 import { files } from './stubs/file-system';
 
 test('Kur’an metni Tanzil’den alındığı gibi: 114 sure, 6236 ayet, içerik özeti değişmedi', () => {
@@ -87,3 +89,17 @@ test('harf sınavı: her soruda dört farklı seçenek ve doğru yanıt var', ()
 });
 
 test('ayet işareti', () => expect(ayahMark(255)).toBe('۝٢٥٥'));
+
+test('okunuş: bütün ayetler var, metinle güncel, bilinen sureler doğru', () => {
+  expect(okunusData).toEqual(metin.sureler.map((s) => s.map(okunus)));
+  for (const a of okunusData.flat()) expect(a).toMatch(/^[A-ZÇĞİÖŞÜÂÎÛ][a-zçğıöşüâîû’ -]+$/);
+  expect(surahReading(1)).toEqual([
+    'Bismillâhi’r-rahmâni’r-rahîm', 'Elhamdü lillâhi rabbi’l-âlemîn', 'Er-rahmâni’r-rahîm', 'Mâliki yevmi’d-dîn', 'İyyâke na’büdü ve iyyâke neste’în', 'İhdine’s-sırâta’l-müstakîm',
+    'Sırâta’l-lezîne en’amte aleyhim ğayri’l-mağdûbi aleyhim ve le’d-dâllîn',
+  ]);
+  expect(surahReading(112)).toEqual(['Kul hüvallâhü ehad', 'Allâhü’s-samed', 'Lem yelid ve lem yûled', 'Ve lem yekün lehû küfüven ehad']);
+  expect(surahReading(113)).toEqual(['Kul e’ûzü birabbi’l-felak', 'Min şerri mâ halak', 'Ve min şerri ğâsikın izâ vekab', 'Ve min şerri’n-neffâsâti fi’l-ukad', 'Ve min şerri hâsidin izâ hased']);
+  expect(surahReading(108)).toEqual(['İnnâ a’taynâke’l-kevser', 'Fesalli lirabbike ve’nhar', 'İnne şânieke hüve’l-ebter']);
+  expect([surahReading(2)[0], surahReading(36)[0], surahReading(68)[0]]).toEqual(['Elif lâm mîm', 'Yâ sîn', 'Nûn ve’l-kalemi ve mâ yesturûn']);
+  expect(surahReading(93)[4]).toBe('Ve lesevfe yü’tîke rabbüke feterdâ');
+});
