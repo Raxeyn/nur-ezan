@@ -53,12 +53,15 @@ export interface WidgetSettings {
 }
 
 /** Gerçek kilit ekranında vakit çubuğu (yerel erişilebilirlik katmanı) */
+export type LockStyle = 'sade' | 'kutu';
 export interface LockScreenSettings {
   enabled: boolean;
   /** Ekranın üstünden uzaklık, yüzde */
   position: number;
   /** Beş vaktin saatlerini de göster */
   times: boolean;
+  /** sade: zeminsiz ayet + büyük geri sayım; kutu: koyu çubuk */
+  style: LockStyle;
 }
 
 export const LOCK_POSITION = { min: 10, max: 85, step: 5 };
@@ -163,7 +166,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adhanEnabled: true,
   prayerNotifs: DEFAULT_PRAYER_NOTIFS,
   widget: DEFAULT_WIDGET,
-  lockScreen: { enabled: false, position: 45, times: true },
+  lockScreen: { enabled: false, position: 45, times: false, style: 'sade' },
   showHadithInNotifications: true,
   stickyBarEnabled: true,
   stickyBarStyle: 'detailed',
@@ -280,7 +283,9 @@ export function normalizeSettings(saved?: unknown): Settings {
   merged.lockScreen = {
     enabled: lock.enabled === true,
     position: typeof lock.position === 'number' && Number.isFinite(lock.position) ? Math.min(LOCK_POSITION.max, Math.max(LOCK_POSITION.min, Math.round(lock.position))) : DEFAULT_SETTINGS.lockScreen.position,
-    times: lock.times !== false,
+    // Sade görünüm öncesindeki kayıtlar yeni görünüme geçer; vakit satırı istenirse yeniden açılır
+    times: lock.style !== undefined && lock.times === true,
+    style: lock.style === 'kutu' ? 'kutu' : 'sade',
   };
   if (typeof merged.stickyShowHijri !== 'boolean') merged.stickyShowHijri = DEFAULT_SETTINGS.stickyShowHijri;
   return merged;

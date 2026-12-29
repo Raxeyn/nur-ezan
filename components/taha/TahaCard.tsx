@@ -10,7 +10,7 @@ import { useHaptics } from '@/hooks/useHaptics';
 import { surahReading } from '@/services/quranService';
 import { TahaMark } from './TahaMark';
 
-/** Ana ekran: içinde bulunulan vaktin Tâhâ durağı. Renkleri simgeyle aynıdır, temaya göre değişmez. */
+/** Ana ekran: içinde bulunulan vaktin Tâhâ durağı. Renkleri sabittir, temaya göre değişmez. */
 export function TahaCard({ current }: { current?: PrayerKey }) {
   const h = useHaptics();
   const stop = tahaStop(current);

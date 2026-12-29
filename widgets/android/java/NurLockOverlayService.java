@@ -20,6 +20,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.FrameLayout;
+import android.widget.RemoteViews;
 import org.json.JSONObject;
 
 /**
@@ -190,7 +191,11 @@ public class NurLockOverlayService extends AccessibilityService {
       wm.getDefaultDisplay().getRealMetrics(dm);
       int width = Math.min(dm.widthPixels - Math.round(24 * dm.density), Math.round(420 * dm.density));
       FrameLayout root = new FrameLayout(this);
-      View content = NurLockWidget.build(this, data, Math.round(width / dm.density), cfg.optBoolean("times", true) ? 120 : 48).apply(this, root);
+      boolean times = cfg.optBoolean("times", false);
+      RemoteViews views = "kutu".equals(cfg.optString("style"))
+          ? NurLockWidget.build(this, data, Math.round(width / dm.density), times ? 120 : 48)
+          : NurLockWidget.buildPlain(this, data, times);
+      View content = views.apply(this, root);
       root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
       WindowManager.LayoutParams p = new WindowManager.LayoutParams(

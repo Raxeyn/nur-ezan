@@ -54,11 +54,15 @@ final class NurNextPrayer {
 
   /** Canlı geri sayım ("1:14:05 kaldı"); sistem sayar, pil harcamaz. */
   void countdown(RemoteViews v, boolean show) {
+    countdown(v, show, "%s kaldı");
+  }
+
+  void countdown(RemoteViews v, boolean show, String format) {
     boolean on = show && known();
     v.setViewVisibility(R.id.nur_countdown, on ? View.VISIBLE : View.GONE);
     long base = SystemClock.elapsedRealtime() + (on ? at - System.currentTimeMillis() : 0);
     v.setChronometerCountDown(R.id.nur_countdown, true);
-    v.setChronometer(R.id.nur_countdown, base, "%s kaldı", on);
+    v.setChronometer(R.id.nur_countdown, base, format, on);
   }
 
   /** Beş vaktin saatleri; sıradaki vakit vurgulanır, geçen vakitler soluklaşır. */

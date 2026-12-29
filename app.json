@@ -71,13 +71,13 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#0B0E1A"
+          "backgroundColor": "#06100E"
         }
       ],
       [
         "expo-notifications",
         {
-          "icon": "./assets/android-icon-monochrome.png",
+          "icon": "./assets/bildirim.png",
           "color": "#BFA8FF",
           "defaultChannel": "ezan-istanbul-v3",
           "sounds": [

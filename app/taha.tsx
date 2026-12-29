@@ -50,7 +50,7 @@ export default function TahaScreen() {
           Uygulama adını Kur’an’ın 20. sûresinden alır. Sûre, adını ilk ayetindeki iki harften alır: tâ ve hâ.
         </Txt>
         <Txt className="mt-2 text-center text-sm" style={{ color: '#E6D7D6' }}>
-          Simgedeki alev, sûrede anlatılan ateştir: Hz. Mûsâ onu uzaktan görür, yanına varınca Tuvâ vadisinde kendisine seslenilir (10–14. ayetler).
+          Yazıdaki alev, sûrede anlatılan ateştir: Hz. Mûsâ onu uzaktan görür, yanına varınca Tuvâ vadisinde kendisine seslenilir (10–14. ayetler).
         </Txt>
       </LinearGradient>
 

@@ -349,8 +349,14 @@ export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound' 
     return { channelId: VAKIT_SILENT_VIBRATE_CHANNEL_ID, sound: false, kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
   }
 
-  // Ezan ve bildirim aynı ortak ses seçimini kullanır; vakit öncesi uyarı da aynı sesle çalar.
-  const selected = cfg.sound !== 'varsayilan' ? cfg.sound : settings.adhanSound;
+  const chosen = cfg.sound !== 'varsayilan' ? cfg.sound : settings.adhanSound;
+  // Vakit öncesi uyarı hiçbir zaman ezan okumaz: yoksa ezan önce uyarıda, sonra vaktinde iki kez duyulur.
+  // Seçili ses kısa bir melodiyse uyarı da onu çalar, ezansa telefonun bildirim sesi çalar.
+  const adhanLike = chosen === 'custom' || chosen.startsWith('kisa_ezan') || (chosen !== 'sistem' && !getAlertSound(chosen as Parameters<typeof getAlertSound>[0]));
+  if (stage === 'pre' && adhanLike) {
+    return { channelId: cfg.vibrate ? PRE_ALERT.channelId : PRE_ALERT.noVibrateChannelId, sound: 'default', kind: 'pre', custom: false };
+  }
+  const selected = chosen;
   if (selected === 'sistem') {
     return { channelId: NOTIFICATION_DEFAULT_CHANNEL_ID, sound: 'default', kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
   }
@@ -426,8 +432,22 @@ export function scheduleAll(days: DayTimes[], settings: Settings): Promise<numbe
   return run;
 }
 
+/** Bir vaktin alarm kimliği: her vakit ve gün için tektir; ikinci kurulum öncekinin üzerine yazar, çoğaltmaz. */
+const alarmId = (stage: 'at' | 'pre', m: { key: PrayerKey; day: DayTimes }) => `nur-${stage}-${m.day.date}-${m.key}`;
+/** Çalmasına bu kadar az kalan alarma dokunulmaz (iptal edilip yeniden kurulurken ezan kaçmasın) */
+const HANDS_OFF_MS = 5000;
+
+/** Bu kurulumda yer almayan eski alarmları kaldırır. */
+async function cancelStale(keep: Set<string>): Promise<void> {
+  const old = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
+  for (const r of old) if (!keep.has(r.identifier)) await Notifications.cancelScheduledNotificationAsync(r.identifier).catch(() => {});
+}
+
 async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<number> {
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  if (days.length === 0 || !settings.adhanEnabled) {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    await writeJSON(KEYS.alarms, {});
+  }
   if (days.length === 0) return 0;
   if (!settings.adhanEnabled) {
     // Ana şalter kapalı: ezan, uyarı, hatırlatma ve tebrik — hiçbiri kurulmaz
@@ -439,9 +459,24 @@ async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<num
 
   const now = Date.now();
   // Kurulum birkaç saniye sürebilir: bu süre içinde geçmiş olacak anları atla
-  const minAt = now + 5000;
+  const minAt = now + HANDS_OFF_MS;
   const horizon = now + SCHEDULE_DAYS * 86400000;
   let count = 0;
+  // Daha önce kurulup zamanı gelmiş (okunmuş) ya da okunmak üzere olan alarmlar: vakit sonradan bir iki dakika
+  // kaysa bile aynı vakit ikinci kez okunmaz
+  const before = (await readJSON<Record<string, number>>(KEYS.alarms)) ?? {};
+  const alarms: Record<string, number> = {};
+  for (const [id, at] of Object.entries(before)) if (at <= minAt && at > now - 86400000) alarms[id] = at;
+  const rung = new Set(Object.keys(alarms));
+  const keep = new Set(rung);
+  // Vakit bir iki dakika geri kaydıysa ve yeni an geçtiyse kurulu alarm yerinde kalır (ezan kaçmasın)
+  for (const m of flattenMoments(days)) {
+    const id = alarmId('at', m);
+    if (before[id] > minAt && m.at.getTime() <= minAt && settings.prayerNotifs[m.key].enabled && settings.prayerNotifs[m.key].atTime) {
+      alarms[id] = before[id];
+      keep.add(id);
+    }
+  }
   const later: ScheduleInput[] = [];
 
   if (settings.adhanEnabled) {
@@ -457,9 +492,11 @@ async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<num
 
       if (cfg.preAlert) {
         const pre = m.at.getTime() - cfg.preAlertMin * 60000;
-        if (pre > minAt) {
+        const id = alarmId('pre', m);
+        if (pre > minAt && !rung.has(id)) {
           const plan = planFor(cfg, settings, 'pre');
           const ok = await safeSchedule({
+            identifier: id,
             content: {
               title: isSunrise ? `Güneşin doğmasına ${cfg.preAlertMin} dakika var` : `${label} ezanına ${cfg.preAlertMin} dakika var`,
               body: isSunrise ? 'Sabah namazını henüz kılmadıysan vakit daralıyor.' : 'Abdest almak için güzel bir an. 💧',
@@ -470,13 +507,19 @@ async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<num
             },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: pre, channelId: plan.channelId, delivery: CRITICAL_DELIVERY },
           });
-          if (ok) count++;
+          if (ok) {
+            count++;
+            keep.add(id);
+            alarms[id] = pre;
+          }
         }
       }
 
-      if (!cfg.atTime) continue;
+      const id = alarmId('at', m);
+      if (!cfg.atTime || rung.has(id)) continue;
       const plan = planFor(cfg, settings, 'at');
       const ok = await safeSchedule({
+        identifier: id,
         content: {
           title: isSunrise ? 'Güneş doğdu 🌅' : `${label} vakti 🕌`,
           body: (settings.showHadithInNotifications ?? true) ? GENTLE_LINES[m.key] || `${label} vakti girdi.` : `${label} ${isSunrise ? 'vakti girdi.' : 'namazı vakti girdi.'}`,
@@ -488,8 +531,13 @@ async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<num
         },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: m.at, channelId: plan.channelId, delivery: CRITICAL_DELIVERY },
       });
-      if (ok) count++;
+      if (ok) {
+        count++;
+        keep.add(id);
+        alarms[id] = m.at.getTime();
+      }
     }
+    await writeJSON(KEYS.alarms, alarms);
 
     // Namaz bitimi tahmini (~18 dk sonra) sessiz "Allah kabul etsin" + "Kıldım" düğmesi — ezanlardan sonra, kalan kotayla.
     // Vakti az önce giren namaz da dahildir; takipte zaten işaretlenmiş vakitler için kurulmaz.
@@ -604,8 +652,16 @@ async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<num
   // Özel günler "kabul" mesajlarından önce; kotaya sığmayanlar sonraki yenilemede kurulur
   for (const req of [...special, ...later]) {
     if (count >= MAX_PENDING) break;
-    if (await safeSchedule(req)) count++;
+    // Sessiz tebriklerin de kimliği sabittir: tür + an
+    const kind = (req.content.data as unknown as NurNotificationData).kind;
+    const at = (req.trigger as { date: number }).date;
+    const identifier = req.identifier ?? `nur-${kind}-${at}`;
+    if (await safeSchedule({ ...req, identifier })) {
+      count++;
+      keep.add(identifier);
+    }
   }
+  await cancelStale(keep);
 
   lastSchedule = { at: Date.now(), exact, tz: new Date().getTimezoneOffset() };
   return count;

@@ -1,40 +1,81 @@
-"""Taha simgesi (özgün): "طه" yazısında ط harfinin dikmesi, Tuvâ vadisindeki ateştir (Tâhâ 20:10-14).
-Harf gövdeleri Amiri Quran yazı tipinin (SIL OFL) çizgilerinden; alev elle çizildi.
-  pip install cairosvg pillow && python3 scripts/icon-art.py   → assets/*.png
+"""Uygulama simgesi: assets/kaynak/simge.jpg (kullanıcının verdiği resim) → assets/*.png
+Telefonlar simgeyi kendi biçiminde (yuvarlak, köşeli) keser; bu yüzden resmin altın çerçevesi ve köşeleri kaldırılıp
+zemin dışa doğru sürdürülür, hilal ve cami güvenli alanda kalır.
+  pip install opencv-python-headless pillow numpy && python3 scripts/icon-art.py
 """
-import io, os
-import cairosvg
-from PIL import Image
+import os
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw
 
-OUT = os.path.join(os.path.dirname(__file__), '..', 'assets')
-# Yazı tipi birimleri, y yukarı. ه + ط gövdesi (dikmesiz)
-HE = 'M256 439Q269 457 272 431Q273 421 277 392Q281 363 287 313Q293 264 296.5 234.5Q300 205 301 196Q309 115 335 99Q350 88 379 90L383 90.3L383 .3L379 0Q323 -4 296 28Q268 62 258 147Q230 94 200 82Q178 74 139 81Q97 89 80 103Q61 119 64 138Q67 160 83 192Q100 226 109 235Q162 286 235 325Q232 366 232 386Q232 406 241 418ZM242 264Q164 242 130 197Q126 191 133 187Q153 177 180 175.5Q207 174 241 181Q246 182 252 188Q251 204 248.5 223Q246 242 242 264Z'
-TA = 'M0 90Q21 91 37.5 93Q54 95 66 96L118 146Q136 164 158 180Q303 296 375 316Q413 327 436 318Q472 305 501 250Q507 239 502 221Q484 158 451 107Q427 71 353 53Q262 32 173.5 18.5Q85 5 0 0ZM340 226Q330 226 319 223Q220 192 127 100Q223 108 300 122Q377 136 435 157Q442 159 438 164Q397 224 340 226Z'
-FLAME = 'M134 208C72 236 40 300 50 376C62 462 138 520 132 700C226 610 250 480 226 376C208 296 178 240 134 208Z'
+HERE = os.path.dirname(__file__)
+OUT = os.path.join(HERE, '..', 'assets')
+src = np.asarray(Image.open(os.path.join(HERE, '..', 'assets', 'kaynak', 'simge.jpg')).convert('RGB')).astype(np.float32)
+H, W = src.shape[:2]
 
-DEFS = '''<defs>
-<linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241C4E"/><stop offset="1" stop-color="#100D28"/></linearGradient>
-<linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F59A3E"/><stop offset="1" stop-color="#FFCF70"/></linearGradient>
-</defs>'''
-SKY = '<rect width="1024" height="1024" fill="url(#night)"/>'
+# Çerçevenin içi (altın çizgi hariç)
+inner = Image.new('L', (W, H), 0)
+ImageDraw.Draw(inner).rounded_rectangle((86, 80, 1167, 1172), 262, fill=255)
+inside = np.asarray(inner) > 127
+
+PAD = 260
+big = np.pad(src, ((PAD, PAD), (PAD, PAD), (0, 0)))
+known = np.pad(inside, PAD).astype(np.float32)
+# Zemini dışa sürdür: parlak öğeler sızmasın diye koyu pikseller kullanılır, uzaklaştıkça yumuşar
+dark = known * (big.max(axis=2) < 75)
+fill, done = np.zeros_like(big), np.zeros(known.shape, np.float32)
+for s in (14, 30, 70, 160, 380):
+    w = cv2.GaussianBlur(dark, (0, 0), s)
+    c = cv2.GaussianBlur(big * dark[..., None], (0, 0), s) / np.maximum(w, 1e-6)[..., None]
+    a = np.clip(w * 5, 0, 1) * (1 - done)
+    fill += c * a[..., None]
+    done += a
+fill /= np.maximum(done, 1e-3)[..., None]
+soft = cv2.GaussianBlur(cv2.erode(known, np.ones((15, 15))), (0, 0), 5)[..., None]
+full = np.clip(big * soft + fill * (1 - soft), 0, 255)
 
 
-def word(scale, ink='#FFF7E8', fire='url(#fire)'):
-    """طه yazısı, ortası (yazı birimi 472, 335) tuvalin ortasında."""
-    return f'<g transform="translate(512,512) scale({scale},{-scale}) translate(-472,-335)"><path d="{HE}" fill="{ink}" fill-rule="evenodd"/><g transform="translate(379,0)"><path d="{TA}" fill="{ink}" fill-rule="evenodd"/><path d="{FLAME}" fill="{fire}"/></g></g>'
+def view(cx, cy, side, size=1024):
+    """Kaynak resim koordinatında ortası (cx, cy), kenarı side olan kare"""
+    x, y, h = cx + PAD, cy + PAD, side / 2
+    m = np.float32([[size / side, 0, -(x - h) * size / side], [0, size / side, -(y - h) * size / side]])
+    im = cv2.warpAffine(full, m, (size, size), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+    return Image.fromarray(im.astype(np.uint8))
 
 
-def save(body, name, size=1024):
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">{DEFS}{body}</svg>'
-    data = cairosvg.svg2png(bytestring=svg.encode(), output_width=1024, output_height=1024)
-    Image.open(io.BytesIO(data)).convert('RGBA').resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name), optimize=True)
+def gold(cx, cy, side, size=1024):
+    """Tek renk siluet: altın öğeler (hilal, cami, ses çizgileri)"""
+    im = np.asarray(view(cx, cy, side, size)).astype(np.float32)
+    warm = np.clip((im[..., 0] - im[..., 1] * 0.55 - 26) / 26, 0, 1) * (im[..., 0] > 52)
+    m = cv2.morphologyEx((warm > 0.5).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9)))
+    # Caminin gölgede kalan duvarı ve minarenin altı da siluete dahildir
+    k = size / side
+    for x0, y0, x1, y1 in ((431, 800, 741, 940), (342, 660, 432, 850)):
+        p = [int((x0 - cx) * k + size / 2), int((y0 - cy) * k + size / 2), int((x1 - cx) * k + size / 2), int((y1 - cy) * k + size / 2)]
+        cv2.rectangle(m, (p[0], p[1]), (p[2], p[3]), 1, -1)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = np.isin(lab, [i for i in range(1, n) if st[i, 4] > size * size * 0.00025]).astype(np.float32)
+    a = np.clip(cv2.GaussianBlur(keep, (0, 0), 1.6), 0, 1)
+    out = np.full((size, size, 4), 255, np.uint8)
+    out[..., 3] = (a * 255).astype(np.uint8)
+    return Image.fromarray(out)
+
+
+def save(im, name):
+    im.save(os.path.join(OUT, name), optimize=True)
 
 
 if __name__ == '__main__':
-    save(SKY + word(0.88), 'icon.png')
-    # Uyarlanabilir simge: yazı ortadaki 66/108 güvenli alanın içinde kalır
-    save(SKY, 'android-icon-background.png')
-    save(word(0.6), 'android-icon-foreground.png')
-    save(word(0.6, '#fff', '#fff'), 'android-icon-monochrome.png')
-    save(word(0.98), 'splash-icon.png', 512)
-    save(SKY + word(1.02), 'favicon.png', 48)
+    C = (606, 622)
+    save(view(*C, 1090), 'icon.png')
+    save(view(*C, 1660), 'android-icon-foreground.png')
+    save(Image.new('RGB', (1024, 1024), (4, 26, 22)), 'android-icon-background.png')
+    save(gold(*C, 1660), 'android-icon-monochrome.png')
+    # Bildirim çubuğu: küçük alanda okunsun diye kenar payı az
+    save(gold(*C, 1010).resize((256, 256), Image.LANCZOS), 'bildirim.png')
+    # Açılış: yuvarlak kesim, kenarı açılış zeminine karışır
+    sp = np.dstack([np.asarray(view(*C, 1180, 512)), np.zeros((512, 512), np.uint8)])
+    yy, xx = np.mgrid[0:512, 0:512]
+    sp[..., 3] = (np.clip((254 - np.hypot(xx - 255.5, yy - 255.5)) / 26, 0, 1) * 255).astype(np.uint8)
+    save(Image.fromarray(sp), 'splash-icon.png')
+    save(view(*C, 1000, 48), 'favicon.png')

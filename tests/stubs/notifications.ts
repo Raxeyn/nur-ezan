@@ -8,7 +8,12 @@ export const AndroidAudioContentType = names;
 export const AndroidNotificationVisibility = names;
 export const AndroidNotificationPriority = names;
 export const cancelAllScheduledNotificationsAsync = async () => void (scheduled.length = 0);
-export const scheduleNotificationAsync = async (r: Req) => void scheduled.push(r);
+export const scheduleNotificationAsync = async (r: Req) => {
+  const i = scheduled.findIndex((x) => x.identifier && x.identifier === r.identifier);
+  if (i >= 0) scheduled[i] = r;
+  else scheduled.push(r);
+};
+export const getAllScheduledNotificationsAsync = async () => scheduled.map((r) => ({ identifier: r.identifier ?? '' }));
 export const getPermissionsAsync = async () => ({ granted: true });
 export const getExactAlarmPermissionsAsync = async () => ({ granted: true });
 const noop = async () => {};
@@ -16,4 +21,7 @@ export const setNotificationChannelAsync = noop;
 export const deleteNotificationChannelAsync = noop;
 export const setNotificationCategoryAsync = noop;
 export const dismissNotificationAsync = noop;
-export const cancelScheduledNotificationAsync = noop;
+export const cancelScheduledNotificationAsync = async (id: string) => {
+  const i = scheduled.findIndex((x) => x.identifier === id);
+  if (i >= 0) scheduled.splice(i, 1);
+};

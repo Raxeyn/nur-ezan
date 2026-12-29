@@ -9,6 +9,7 @@ import { HomeHero } from '@/components/home/HomeHero';
 import { ProgressGrid } from '@/components/home/ProgressGrid';
 import { QuickActions } from '@/components/home/QuickActions';
 import { SpiritualCard } from '@/components/home/SpiritualCard';
+import { EsmaCard } from '@/components/esma/EsmaCard';
 import { TahaCard } from '@/components/taha/TahaCard';
 import { TahaMark } from '@/components/taha/TahaMark';
 import { Screen } from '@/components/Screen';
@@ -157,6 +158,7 @@ export default function HomeScreen() {
       <Animated.View entering={Enter(2)} style={{ marginTop: 16 }}>
         <QuickActions hijri={today?.hijri} />
         <TahaCard current={current?.key} />
+        <EsmaCard />
       </Animated.View>
 
       {/* Günlük ilerleme */}

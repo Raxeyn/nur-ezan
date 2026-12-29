@@ -1,10 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { Alert, AppState, Dimensions, Platform, Text, View } from 'react-native';
+import { Alert, AppState, Dimensions, Image, Platform, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
 import { Icon } from '@/components/Icon';
 import { Section } from '@/components/Section';
+import { Segmented } from '@/components/Segmented';
 import { SettingRow } from '@/components/SettingRow';
 import { Stepper } from '@/components/Stepper';
 import { SubScreen } from '@/components/SubScreen';
@@ -15,7 +16,7 @@ import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { isLockServiceEnabled, refreshLockOverlay } from '@/modules/nur-widget';
 import { getBrandTip, openAccessibilitySettings, openAppDetails, openBatteryOptimization } from '@/services/batteryService';
-import { LOCK_POSITION, type LockScreenSettings } from '@/services/settings';
+import { LOCK_POSITION, type LockScreenSettings, type LockStyle } from '@/services/settings';
 
 const PREVIEW_HEIGHT = 460;
 /** Çoğu telefonda saat, tarih ve hava bu yüzdenin üstünde kalır */
@@ -80,7 +81,7 @@ export default function KilitEkraniScreen() {
   }
 
   return (
-    <SubScreen title="Kilit ekranı" subtitle="Telefonu açtığında, şifre girmeden önce sıradaki vakti gör. Samsung, Xiaomi ve diğer Android telefonlar için.">
+    <SubScreen title="Kilit ekranı" subtitle="Telefonuna her baktığında günün ayetini ve sıradaki vakte kalan süreyi gör. Samsung, Xiaomi ve diğer Android telefonlarda çalışır.">
       <GlassCard className="mt-5" dense>
         <SettingRow
           icon="lock-screen"
@@ -104,9 +105,20 @@ export default function KilitEkraniScreen() {
       ) : null}
 
       <Section title="Görünüm">
+        <Segmented<LockStyle>
+          options={[
+            { id: 'sade', label: 'Sade' },
+            { id: 'kutu', label: 'Çubuk' },
+          ]}
+          value={lock.style}
+          onChange={(style) => set({ style })}
+        />
+        <View className="mt-4" />
         {/* Telefonun gerçek ölçüsünde çizilip küçültülür: çubuk kilit ekranında da aynı yere gelir */}
         <View style={{ alignSelf: 'center', width: screen.width * scale, height: PREVIEW_HEIGHT, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: theme.glassBorder }}>
-          <LinearGradient colors={['#1B2A3A', '#5D6470', '#B9B2B8']} style={{ width: screen.width, height: screen.height, transform: [{ scale }], transformOrigin: 'top left' }}>
+          <LinearGradient colors={['#14263A', '#4A5B74', '#C98F6B']} style={{ width: screen.width, height: screen.height, transform: [{ scale }], transformOrigin: 'top left' }}>
+            <Image source={require('../assets/images/widget/nur_art_mosque.png')} style={{ position: 'absolute', bottom: 0, alignSelf: 'center', width: screen.width * 1.5, height: (screen.width * 1.5 * 520) / 1000 }} tintColor="#1B2233" resizeMode="contain" />
+            <Image source={require('../assets/images/widget/nur_art_glow.png')} style={{ position: 'absolute', bottom: 0, alignSelf: 'center', width: screen.width * 1.5, height: (screen.width * 1.5 * 520) / 1000 }} tintColor="#F6C878" resizeMode="contain" />
             <View style={{ position: 'absolute', top: '10%', left: 24 }}>
               <Text style={{ fontSize: 17, color: '#FFFFFF' }}>Tarih</Text>
               {[`${pad(now.getHours())}:${pad(now.getMinutes())}`, `${pad(now.getDate())}/${pad(now.getMonth() + 1)}`, '8°'].map((line, i) => (
@@ -133,7 +145,7 @@ export default function KilitEkraniScreen() {
         <Txt variant="muted" className="mb-2 mt-2">
           Çubuk şifre tuşlarının üstüne gelirse yukarı al. Tuşlar çubuğun altında kalsa da çalışır.
         </Txt>
-        <SettingRow icon="list" title="Beş vaktin saatleri" subtitle="Kapatırsan yalnızca sıradaki vakit görünür" value={lock.times} onValueChange={(times) => set({ times })} />
+        <SettingRow icon="list" title="Beş vaktin saatleri" subtitle="Altına beş vaktin saatlerini ekler" value={lock.times} onValueChange={(times) => set({ times })} />
         {granted ? <Button variant="ghost" icon="play" label="Ekranda 5 saniye göster" onPress={() => refreshLockOverlay(true)} /> : null}
       </Section>
 

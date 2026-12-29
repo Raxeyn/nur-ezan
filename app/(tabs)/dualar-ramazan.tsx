@@ -2,6 +2,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Chip } from '@/components/Chip';
+import { EsmaCard } from '@/components/esma/EsmaCard';
 import { GlassCard } from '@/components/GlassCard';
 import { HolyDays } from '@/components/HolyDays';
 import { Icon, type IconName } from '@/components/Icon';
@@ -163,8 +164,9 @@ export default function DualarScreen() {
 
   return (
     <Screen>
-      <PageHeader title="Dualar" subtitle="Dua, zikir, kıble ve mübarek günler" />
+      <PageHeader title="Dualar" subtitle="Dua, Esmaül Hüsna, zikir, kıble ve mübarek günler" />
       <Segmented<Bolum> options={BOLUMLER} value={bolum} onChange={setBolum} />
+      {bolum === 'dualar' ? <EsmaCard /> : null}
       {bolum === 'dualar' ? (
         <Dualar />
       ) : (

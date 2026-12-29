@@ -1,7 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Text, View } from 'react-native';
+import { Icon } from '@/components/Icon';
 import { PRAYER_LABELS, PRAYER_ORDER } from '@/constants/prayers';
 import { usePrayer } from '@/context/PrayerContext';
+import { ayetOfDay } from '@/data/ayetler';
 import { useNow } from '@/hooks/useNow';
 import { flattenMoments, ymd, type PrayerMoment } from '@/services/prayerTimeService';
 import type { Settings } from '@/services/settings';
@@ -169,13 +171,41 @@ function FiveTimes({ next, now, text, muted, accent, scale }: { next?: PrayerMom
 
 const DARK_PILL = { borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' } as const;
 
-/** Kilit ekranındaki vakit çubuğu (nur_widget_lock.xml karşılığı). */
+/** Duvar kâğıdının üstünde okunan yazı */
+const ON_WALL = { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } as const;
+
+/** Kilit ekranındaki vakit: sade (nur_lock_screen.xml) ya da çubuk (nur_widget_lock.xml) görünümünün karşılığı. */
 export function LockBar({ settings, now, times }: { settings: Settings; now: Date; times: boolean }) {
   const { days } = usePrayer();
   const st = previewStyle(settings);
   const sc = st.scale;
   const accent = st.text === '#1F1B14' ? '#F5C26B' : st.accent;
   const next = flattenMoments(days).find((m) => m.key !== 'gunes' && m.at.getTime() > now.getTime());
+  if (settings.lockScreen.style === 'sade') {
+    const ayet = ayetOfDay(now);
+    const sun = next?.key === 'ogle' || next?.key === 'ikindi';
+    return (
+      <View testID="widget-lock" style={{ padding: 4 }} accessibilityLabel="Kilit ekranı önizlemesi">
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1, marginRight: 16 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Icon name="book-outline" size={13} color="#FFFFFF" />
+              <Text style={[ON_WALL, { marginLeft: 5, fontSize: 12, fontWeight: '700' }]}>Günün ayeti</Text>
+            </View>
+            <Text numberOfLines={4} style={[ON_WALL, { marginTop: 2, fontSize: 13.5, lineHeight: 18 }]}>“{ayet.meaning}”</Text>
+            <Text style={[ON_WALL, { marginTop: 1, fontSize: 12, color: 'rgba(255,255,255,0.85)' }]}>{ayet.ref}</Text>
+          </View>
+          <Icon name={sun ? 'sunny-outline' : 'moon-star'} size={28} color="#FFFFFF" />
+          <View style={{ marginLeft: 10 }}>
+            <Text style={[ON_WALL, { fontSize: 14 }]}>{next ? `${PRAYER_LABELS[next.key]} vaktine` : 'Taha'}</Text>
+            <Text style={[ON_WALL, { fontSize: 27, lineHeight: 33, fontWeight: '700', fontVariant: ['tabular-nums'] }]}>{next ? chrono(next.at.getTime() - now.getTime()) : ''}</Text>
+            <Text style={[ON_WALL, { fontSize: 12, color: 'rgba(255,255,255,0.85)' }]}>{next ? `Vakit ${pad(next.at.getHours())}:${pad(next.at.getMinutes())}` : ''}</Text>
+          </View>
+        </View>
+        {times ? <View style={{ marginTop: 10 }}><FiveTimes next={next} now={now} text="#FFFFFF" muted="rgba(255,255,255,0.7)" accent="#FFFFFF" scale={1} /></View> : null}
+      </View>
+    );
+  }
   return (
     <View testID="widget-lock" style={{ alignItems: 'center' }} accessibilityLabel="Kilit ekranı önizlemesi">
       <View style={[DARK_PILL, { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6 }]}>

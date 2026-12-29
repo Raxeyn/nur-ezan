@@ -10,10 +10,13 @@ export const KEYS = {
   weather: 'nur.weather.v1',
   quranLast: 'nur.quran.last.v1',
   mushaf: 'nur.quran.mushaf.v1',
+  esma: 'nur.esma.v1',
   elifba: 'nur.elifba.v1',
   radio: 'nur.radio.stations.v3',
   radioFavorites: 'nur.radio.favorites.v1',
   events: 'nur.events.v1',
+  /** Kurulan ezan/uyarı alarmları: kimlik → an (aynı vakit ikinci kez okunmasın) */
+  alarms: 'nur.notif.alarms.v1',
   widget: 'nur.widget',
   lastApkCheck: 'nur.update.lastApkCheck',
   notifiedUpdate: 'nur.update.notified',
