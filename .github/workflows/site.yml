@@ -6,7 +6,7 @@ name: Web sitesi
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'GIZLILIK.md', 'data/diniGunler.ts', '.github/workflows/site.yml']
+    paths: ['site/**', 'GIZLILIK.md', 'SARTLAR.md', 'data/diniGunler.ts', '.github/workflows/site.yml']
   workflow_run:
     workflows: ['Yayınla (OTA veya APK)']
     types: [completed]

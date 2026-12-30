@@ -1,6 +1,6 @@
 # Taha · Gizlilik politikası
 
-Bu politika, Google Play’de **Ezan Vakti Taha: Namaz, Kuran** adıyla sunulan Taha uygulaması (com.nur.ezan) için geçerlidir.
+Bu politika, Google Play’de **Taha: Ezan Vakti, Namaz, Kıble** adıyla sunulan Taha uygulaması (com.nur.ezan) için geçerlidir.
 
 Son güncelleme: 30 Aralık 2026
 
@@ -29,6 +29,7 @@ Son güncelleme: 30 Aralık 2026
 
 ## Kilit ekranı izni
 
+- Bu özellik Google Play’den kurulan sürümde yoktur.
 - Kilit ekranında vakit özelliğini açarsan Android erişilebilirlik izni ister. İzin yalnızca vakit kartını çizmek ve ekrana dokunulunca gizlemek için kullanılır.
 - Ekrandaki yazılar, şifren ve nereye dokunduğun okunmaz, kaydedilmez, gönderilmez.
 
@@ -52,5 +53,5 @@ Son güncelleme: 30 Aralık 2026
 
 ## İletişim
 
-- Uygulama: Taha (Google Play’deki adı: Ezan Vakti Taha: Namaz, Kuran). Paket adı: com.nur.ezan. Geliştirici: Raxeyn.
+- Uygulama: Taha (Google Play’deki adı: Taha: Ezan Vakti, Namaz, Kıble). Paket adı: com.nur.ezan. Geliştirici: Raxeyn.
 - Soruların için: github.com/Raxeyn/nur-ezan/issues
