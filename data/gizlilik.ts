@@ -56,7 +56,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       'Yedek dosyası yalnızca senin seçtiğin yere kaydedilir ve şifreli değildir.',
     ],
   },
-  { title: 'İletişim', items: ['Uygulama: Taha (Google Play’deki adı: Ezan Vakti Taha: Namaz, Kuran). Paket adı: com.nur.ezan. Geliştirici: Raxeyn.', 'Soruların için: github.com/Raxeyn/nur-ezan/issues'] },
+  { title: 'İletişim', items: ['Uygulama: Taha (Google Play’deki adı: Taha: Ezan Vakti, Namaz, Kıble). Paket adı: com.nur.ezan. Geliştirici: Raxeyn.', 'Soruların için: github.com/Raxeyn/nur-ezan/issues'] },
 ];
 
 export const PRIVACY = SECTIONS.filter((s) => HAS_LOCK_SCREEN || s.title !== 'Kilit ekranı izni');
