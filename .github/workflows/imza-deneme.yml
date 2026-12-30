@@ -1,0 +1,26 @@
+name: İmza denemesi
+on:
+  push:
+    branches: [imza-deneme]
+permissions:
+  contents: read
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          set -e
+          gh release download -p app-release.apk -O in.apk
+          curl -sfLo d.ks https://raw.githubusercontent.com/facebook/react-native/main/packages/helloworld/android/app/debug.keystore || curl -sfLo d.ks https://raw.githubusercontent.com/react-native-community/template/main/template/android/app/debug.keystore
+          export KS_PASS=$(openssl rand -hex 16); echo "::add-mask::$KS_PASS"
+          keytool -genkeypair -keystore t.p12 -storetype PKCS12 -alias taha -keyalg RSA -keysize 2048 -validity 100 -storepass:env KS_PASS -dname CN=Deneme
+          export KS_BASE64=$(base64 -w0 t.p12) APK=in.apk DEBUG_KS=d.ks; echo "::add-mask::$KS_BASE64"
+          bash scripts/imzala.sh
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); echo $BT
+          for v in 24 27 28 33 36; do echo "== api $v"; $BT/apksigner verify --print-certs --min-sdk-version $v --max-sdk-version $v in.apk | grep -E 'DN|SHA-256' ; done
+          $BT/apksigner lineage --in in.apk --print-certs -v | grep -E 'DN|rollback'
+          echo "== anahtarsız"; KS_BASE64= KS_PASS= bash scripts/imzala.sh
