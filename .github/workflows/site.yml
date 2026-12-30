@@ -1,0 +1,43 @@
+name: Web sitesi
+
+# Taha'nın tanıtım ve gizlilik sayfasını üretip "gh-pages" dalına koyar (GitHub Pages oradan yayınlar).
+# Kendiliğinden çalışır: site, gizlilik metni ya da dinî günler değişince ve her yeni uygulama sürümünden sonra.
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'GIZLILIK.md', 'data/diniGunler.ts', '.github/workflows/site.yml']
+  workflow_run:
+    workflows: ['Yayınla (OTA veya APK)']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  site:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node site/uret.mjs cikti
+      - name: gh-pages dalına koy
+        run: |
+          cd cikti
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Site: ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
