@@ -47,7 +47,7 @@ Son güncelleme: 30 Aralık 2026
 ## Başka servisler
 
 - Vakitler, hava durumu, Kur’an sesleri ve radyolar başka servislerden gelir. Bu servisler kesilebilir, değişebilir ya da kapanabilir. Radyo yayınlarının içeriğinden yayıncıları sorumludur.
-- Verilerinin nasıl işlendiği gizlilik politikasında yazar: raxeyn.github.io/nur-ezan/gizlilik/
+- Verilerinin nasıl işlendiği gizlilik politikasında yazar: tahaezan.github.io/gizlilik/
 
 ## Sorumluluk
 

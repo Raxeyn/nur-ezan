@@ -116,7 +116,7 @@ ${play ? '' : '<p>Premium, uygulama Google Play’e çıkınca satın alınabile
 </body></html>
 `;
 
-const satir = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(?:raxeyn\.)?github\.(?:com|io)\/[\w/-]+/g, (m) => `<a href="https://${m}">${m}</a>`);
+const satir = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(?:tahaezan\.)?github\.(?:com|io)\/[\w/-]+/g, (m) => `<a href="https://${m}">${m}</a>`);
 function belge(dosya, baslik) {
   let liste = false;
   const kapat = () => (liste ? ((liste = false), '</ul>') : '');
