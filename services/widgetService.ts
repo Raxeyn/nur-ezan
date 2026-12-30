@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/constants/app';
 import { refreshLockOverlay, refreshPrayerNotification, refreshWidgets } from '@/modules/nur-widget';
 import { ayetOfDay } from '@/data/ayetler';
 import { duaOfDay } from '@/data/dualar';
@@ -95,7 +96,7 @@ export async function syncWidgetData(days: DayTimes[], settings: Settings, locat
 
   const payload: WidgetPayload = {
     updatedAt: now,
-    appName: settings.appName,
+    appName: APP_NAME,
     location,
     moments,
     sticky: {

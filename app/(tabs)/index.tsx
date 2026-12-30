@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/constants/app';
 import { Icon } from '@/components/Icon';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -70,7 +71,7 @@ export default function HomeScreen() {
         <View className="flex-row items-center">
           <MarkaSimge size={38} />
           <Txt className="ml-2.5" numberOfLines={1} style={{ flexShrink: 1, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: 0.5, color: theme.accent }}>
-            {settings.appName}
+            {APP_NAME}
           </Txt>
           {weather ? (
             <View className="ml-3 flex-row items-center" accessible accessibilityLabel={`Hava ${weather.temp} derece, ${weather.label}`}>

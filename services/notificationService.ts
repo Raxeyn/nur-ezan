@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/constants/app';
 import * as Notifications from 'expo-notifications';
 import { Alert, Platform } from 'react-native';
 import { isWidgetModuleAvailable } from '@/modules/nur-widget';
@@ -675,7 +676,7 @@ export async function sendTestNotification(settings: Settings, prayer: PrayerKey
   const accent = notificationAccent(settings.accent, settings.appTheme);
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: `${settings.appName} · ${PRAYER_LABELS[prayer]} test bildirimi`,
+      title: `${APP_NAME} · ${PRAYER_LABELS[prayer]} test bildirimi`,
       body: 'Bildirim ayarların bu şekilde çalışacak. 🤍',
       sound: plan.sound,
       color: accent,

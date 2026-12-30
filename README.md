@@ -13,7 +13,7 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 - **Benimle Kıl:** Erkek veya kadın hoca seçimi, rekat takibi ve Kıyam → Rükû → Secde → Ka'de postür akışı. Arapça metin, okunuş ve anlam birlikte gösterilir. Karaoke vurgusu, gerçek insan sesi MP3 anlatım (yapay ses/TTS yok) ve titreşim var. Geçiş otomatik ya da manuel olabilir.
 - **Dualar & Ramazan:** İftar ve sahur sayacı, günün Ramazan ayeti veya hadisi, Sabah / Huzur / Şifa duaları, titreşimli zikirmatik ve mübarek günler takvimi.
 - **Takip:** Beş vakit namaz takibi (kılındı / cemaatle / kaza / kılınmadı / muaf), haftalık görünüm, seri, kaza borcu hesabı. Namaz sonrası bildirimdeki "Kıldım" düğmesiyle de işaretlenir. Veri yalnızca cihazda (`nur.tracker.v1`).
-- **Ayarlar:** Ezan sesi (İstanbul, Mekke, Medine veya özel ses), "Ezana 5 Dk Kala" uyarısı, uygulama adını değiştirme, Hafif Mod, pil optimizasyonu yönlendirmeleri ve güncelleme kontrolü.
+- **Ayarlar:** Ezan sesi (İstanbul, Mekke, Medine veya özel ses), "Ezana 5 Dk Kala" uyarısı, Hafif Mod, pil optimizasyonu yönlendirmeleri ve güncelleme kontrolü.
 - **Yedek:** Ayarlar → Yedekle ve geri yükle (`services/backup.ts`); dosya kullanıcının seçtiği yere kaydedilir. **Gizlilik:** `GIZLILIK.md` ve uygulama içi sayfa.
 - **İmza:** kendi anahtarımızla imzalama `IMZA.md` içinde anlatılır.
 - **Çevrimdışı:** AlAdhan API'den (Diyanet metodu, `method=13`) 30 günlük vakit alınır ve cihazda saklanır.

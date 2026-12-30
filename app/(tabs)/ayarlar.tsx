@@ -1,7 +1,7 @@
 import { Icon } from '@/components/Icon';
 import { router } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -27,25 +27,11 @@ export default function AyarlarScreen() {
   const { settings, update } = useSettings();
   const { location, refresh, loading } = usePrayer();
   const theme = useTheme();
-  const [name, setName] = useState(settings.appName);
   const [checking, setChecking] = useState(false);
   const [release, setRelease] = useState<ApkRelease | null>(null);
   const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
   const { isUpdatePending } = Updates.useUpdates();
   const tip = getBrandTip();
-
-  // Uygulama adı: yazarken, odak kaybında ve ekrandan ayrılırken kalıcı kaydedilir
-  const nameRef = useRef(name);
-  nameRef.current = name;
-  const savedNameRef = useRef(settings.appName);
-  savedNameRef.current = settings.appName;
-  const commitName = useCallback(() => {
-    const v = nameRef.current.trim() || 'Taha';
-    if (v !== savedNameRef.current) update({ appName: v });
-  }, [update]);
-  useEffect(() => () => commitName(), [commitName]);
-
-  useEffect(() => setName(settings.appName), [settings.appName]);
 
   // Tam zamanlı alarm izni durumu (ayarlardan dönünce yeniden okunur)
   useEffect(() => {
@@ -83,22 +69,7 @@ export default function AyarlarScreen() {
     <Screen>
       <PageHeader title="Ayarlar" subtitle="Taha ücretsizdir; reklam ve abonelik yok." />
 
-      <Section title="Görünüm">
-        <Txt variant="small" className="mb-1">
-          Uygulama başlığı
-        </Txt>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          onEndEditing={commitName}
-          onSubmitEditing={commitName}
-          maxLength={24}
-          placeholder="Taha"
-          placeholderTextColor={theme.textMuted}
-          className="rounded-2xl px-4 py-3 text-base"
-          style={{ color: theme.text, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
-          returnKeyType="done"
-        />
+      <Section title="Görünüm" dense>
         <SettingRow icon="leaf-outline" title="Hafif Mod" subtitle="Animasyonları kapatır; eski telefonlarda akıcılık ve pil kazandırır." value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />
         <SettingRow icon="phone-portrait-outline" title="Titreşim" subtitle="Rehber, zikirmatik ve butonlarda dokunsal geri bildirim" value={settings.haptics} onValueChange={(v) => update({ haptics: v })} />
         <SettingRow

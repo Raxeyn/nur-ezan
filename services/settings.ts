@@ -74,7 +74,6 @@ export interface LockScreenSettings {
 export const LOCK_POSITION = { min: 10, max: 85, step: 5 };
 
 export interface Settings {
-  appName: string;
   appTheme: AppThemeId;
   /** Kur'an sayfası: meal gizli mi */
   quranHideMeal: boolean;
@@ -162,7 +161,6 @@ export const DEFAULT_WIDGET: WidgetSettings = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  appName: 'Taha',
   appTheme: 'nur',
   quranHideMeal: false,
   quranJoined: false,
@@ -264,9 +262,8 @@ export function normalizeSettings(saved?: unknown): Settings {
     merged.prayerNotifs[key] = normalizePrayerNotif({ ...migrated, ...(savedNotifs?.[key] ?? {}) }, base, key);
   }
 
-  const name = typeof merged.appName === 'string' ? merged.appName.trim().slice(0, 24) : '';
-  // Uygulamanın eski adı "NÛR" idi; kullanıcının kendi yazdığı başlık korunur
-  merged.appName = !name || name === 'NÛR' ? DEFAULT_SETTINGS.appName : name;
+  // Eski sürümlerde uygulama başlığı değiştirilebiliyordu; ad artık sabit (constants/app.ts)
+  delete (merged as { appName?: string }).appName;
   merged.userName = typeof merged.userName === 'string' ? merged.userName.trim().slice(0, 24) : '';
   if (merged.hoca !== 'erkek' && merged.hoca !== 'kadin') merged.hoca = DEFAULT_SETTINGS.hoca;
   if (!HOME_VIEWS.some((v) => v.id === merged.homeView)) merged.homeView = DEFAULT_HOME_VIEW;

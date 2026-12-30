@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/constants/app';
 import { Icon, type IconName } from '@/components/Icon';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
@@ -98,7 +99,7 @@ function StickyPreview({ style, showHijri }: { style: StickyBarStyle; showHijri:
     <View testID="sticky-preview" className="mt-3" style={{ borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#17151F', borderWidth: 1, borderColor: 'rgba(191,168,255,0.15)' }} accessibilityLabel="Bildirim önizlemesi">
       <View className="flex-row items-center">
         <Icon name="moon" size={16} color={accent} />
-        <Text style={{ marginLeft: 7, fontSize: 13, fontWeight: '700', letterSpacing: 1, color: '#FFFFFF' }}>{settings.appName}</Text>
+        <Text style={{ marginLeft: 7, fontSize: 13, fontWeight: '700', letterSpacing: 1, color: '#FFFFFF' }}>{APP_NAME}</Text>
         <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, textAlign: 'right', fontSize: 12, color: '#B4B2BD' }}>
           {meta}
         </Text>

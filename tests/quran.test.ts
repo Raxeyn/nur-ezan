@@ -114,6 +114,6 @@ test('Tâhâ durakları: her vakte bir durak, ayetler sûrenin içinde', () => {
   expect(tahaStop(undefined).key).toBe('yatsi');
 });
 
-test('eski ad "NÛR" yeni ada geçer, kullanıcının yazdığı başlık korunur', () => {
-  expect([normalizeSettings({ appName: 'NÛR' }).appName, normalizeSettings({}).appName, normalizeSettings({ appName: 'Evim' }).appName]).toEqual(['Taha', 'Taha', 'Evim']);
+test('uygulama adı artık değiştirilemez, eski kayıt silinir', () => {
+  expect(normalizeSettings({ appName: 'Evim', userName: 'Ali' })).not.toHaveProperty('appName');
 });
