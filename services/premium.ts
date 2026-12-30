@@ -33,6 +33,8 @@ export interface StoredPremium {
   plan?: string | null;
   /** Play'in planı en son doğruladığı an */
   checkedAt?: number;
+  /** Google Play inceleme ekibi koduyla açıldı */
+  review?: boolean;
 }
 /** Play'e bu süre boyunca hiç ulaşılamazsa Premium kapanır */
 const OFFLINE_GRACE_MS = 30 * 86400000;

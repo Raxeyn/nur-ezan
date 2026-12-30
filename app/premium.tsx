@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, Linking, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
 import { type IconName } from '@/components/Icon';
@@ -89,7 +89,7 @@ function Plans() {
     }
   };
 
-  if (owned) {
+  if (plan) {
     return plan === MONTHLY ? (
       <GlassCard className="mt-5">
         <Txt className="font-semibold">Aylık planın açık</Txt>
@@ -143,6 +143,39 @@ function Plans() {
       <Txt variant="small" className="ml-1 mt-3">
         Ödeme Google Play hesabından alınır. Aylık plan, dönem bitmeden iptal edilmezse aynı fiyattan kendiliğinden yenilenir.
       </Txt>
+      {owned ? null : <ReviewCode />}
     </View>
+  );
+}
+
+/** Google Play inceleme ekibi Premium ekranlarını satın almadan görebilsin diye. */
+function ReviewCode() {
+  const theme = useTheme();
+  const { redeem } = usePremium();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  if (!open) return <Button className="mt-3" variant="ghost" label="İnceleme kodu (Review code)" onPress={() => setOpen(true)} />;
+  return (
+    <GlassCard className="mt-3">
+      <Txt variant="small">Google Play inceleme ekibi içindir. (For Google Play reviewers.)</Txt>
+      <TextInput
+        value={code}
+        onChangeText={setCode}
+        maxLength={40}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        placeholder="Review code"
+        placeholderTextColor={theme.textMuted}
+        className="mt-3 rounded-2xl px-4 py-3 text-base"
+        style={{ color: theme.text, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
+        accessibilityLabel="İnceleme kodu"
+      />
+      <Button
+        className="mt-3"
+        label="Aç (Unlock)"
+        disabled={!code.trim()}
+        onPress={() => (redeem(code) ? Alert.alert('Premium açıldı', 'Premium unlocked for review.') : Alert.alert('Kod yanlış', 'Kodu denetleyip tekrar dene. (Wrong code.)'))}
+      />
+    </GlassCard>
   );
 }
