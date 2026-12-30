@@ -1,0 +1,100 @@
+@font-face{font-family:"Reem Kufi";font-weight:600;font-display:swap;src:url(varlik/reem-kufi-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:"Reem Kufi";font-weight:600;font-display:swap;src:url(varlik/reem-kufi-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:"Hanken Grotesk";font-weight:100 900;font-display:swap;src:url(varlik/hanken-grotesk-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:"Hanken Grotesk";font-weight:100 900;font-display:swap;src:url(varlik/hanken-grotesk-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+
+/* Renkler uygulamanın vakit temalarından gelir: sayfa aşağı indikçe gün ilerler */
+:root{color-scheme:dark;--gece:#04100d;--yesil:#0a3227;--ink:#fbf6ea;--soft:#cfd9d1;--altin:#e9c88a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--gece);color:var(--ink);font:400 18px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:6px}
+h1,h2,.vakit{font-family:"Reem Kufi","Hanken Grotesk",sans-serif;font-weight:600;word-spacing:.14em;text-wrap:balance;margin:0}
+h1{font-size:clamp(44px,7.4vw,92px);line-height:1.02}
+h2{font-size:clamp(31px,4.4vw,52px);line-height:1.12}
+p{margin:0;max-width:56ch}
+.ic{max-width:1120px;margin:auto;padding-inline:22px}
+
+.ust{position:absolute;inset:0 0 auto;z-index:3}
+.ust .ic{display:flex;align-items:center;gap:26px;padding-block:20px}
+.ust a{text-decoration:none;padding-block:8px}.ust a:hover{text-decoration:underline;text-underline-offset:5px}
+.marka{display:flex;align-items:center;gap:11px;margin-right:auto;font:600 25px/1 "Reem Kufi",sans-serif;color:var(--altin)}
+.marka img{width:42px;height:42px;border-radius:12px}
+
+.giris{position:relative;background:linear-gradient(155deg,#03120d,#0a3227 58%,#17493a);overflow:hidden}
+.giris .ic{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding-block:128px 0}
+.giris p{font-size:21px;color:var(--soft);margin-top:22px}
+.cagri{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:32px}
+.dugme{display:inline-flex;align-items:center;min-height:54px;padding:12px 26px;border-radius:16px;background:var(--altin);color:#1c1405;font-weight:700;text-decoration:none}
+.dugme.bekle{background:none;border:1.5px solid var(--altin);color:var(--altin)}
+.cagri small{font-size:16px;color:var(--soft)}
+.sahne{position:relative;align-self:end;min-height:610px}
+.sahne .cami{position:absolute;width:min(560px,128%);left:50%;top:-26px;translate:-50% 0}
+.telefon{width:min(284px,74vw);border-radius:38px;border:7px solid #0b0f0d;box-shadow:0 0 0 1.5px #ffffff30,0 34px 60px -18px #000b;background:#0b0f0d;overflow:hidden}
+.telefon img{border-radius:30px;width:100%}
+.sahne .telefon{position:absolute;left:50%;translate:-50% 0;top:250px}
+
+/* Bir gün: her vakit kendi göğüyle */
+.vakitler{list-style:none;margin:0;padding:0}
+.bolum{position:relative;background:var(--zemin);padding-block:clamp(72px,10vw,128px)}
+.bolum .ic{display:grid;grid-template-columns:1fr auto;gap:clamp(36px,8vw,120px);align-items:center}
+.bolum:nth-child(even) .telefon{order:-1}.bolum:nth-child(even) .ic{grid-template-columns:auto 1fr}
+.bolum h2{margin:6px 0 18px}
+.bolum p{color:#f4ecdfd9}.bolum p+p{margin-top:14px}
+.vakit{display:flex;align-items:center;gap:14px;font-size:25px;color:var(--isik)}
+.gok{width:86px;height:46px;flex:none;overflow:visible}
+.gok path{fill:none;stroke:currentColor;stroke-width:1.5;opacity:.45}.gok circle{fill:currentColor}
+
+.takvim{background:#0a3227;padding-block:clamp(72px,9vw,112px)}
+.takvim .ic{display:grid;grid-template-columns:1fr 1.15fr;gap:48px;align-items:start}
+.takvim p{color:var(--soft);margin-top:16px}
+.gunler{list-style:none;margin:0;padding:0}
+.gunler li{display:flex;justify-content:space-between;gap:18px;padding:14px 4px;border-bottom:1px solid #ffffff24}
+.gunler time{color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+.gunler .gecti{opacity:.5}
+.gunler .sirada{background:var(--altin);color:#1c1405;border-radius:14px;padding:18px 18px;border:0;font-weight:700;font-size:20px}
+.gunler .sirada time{color:inherit}
+
+.ucret{background:#f5efe0;color:#12241d;padding-block:clamp(72px,9vw,112px)}
+.ucret p{color:#3d4f47;margin-top:14px}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:0 64px;margin-top:40px}
+.iki h3{font:600 27px/1.2 "Reem Kufi",sans-serif;margin:0 0 4px}
+.gunler h3{font:600 24px/1.2 "Reem Kufi",sans-serif;color:var(--altin);margin:0}
+.iki ul{list-style:none;padding:0;margin:18px 0 0}.iki li{padding:11px 0;border-top:1px solid #12241d26}
+.fiyat{color:#1f6b52!important;font-weight:700;margin-top:0!important}
+
+.soru{background:var(--gece);padding-block:clamp(72px,9vw,112px)}
+.soru details{border-bottom:1px solid #ffffff24;max-width:820px}
+.soru summary{cursor:pointer;padding:20px 0;font-weight:650;font-size:20px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.soru summary::-webkit-details-marker{display:none}
+.soru summary::after{content:"+";color:var(--altin);font-size:26px;line-height:1}.soru [open] summary::after{content:"\2212"}
+.soru details p{padding:0 0 22px;color:var(--soft)}
+.soru h2{margin-bottom:24px}
+
+.son{background:linear-gradient(200deg,#03120d,#0f3f31);text-align:center;padding-block:84px 56px}
+.son .cagri{justify-content:center}.son img{width:190px;margin:0 auto 10px}
+.alt{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center;margin-top:64px;color:var(--soft);font-size:16px}
+.alt a{padding-block:6px}
+
+.yazi{background:#0a2f26;min-height:100vh}.yazi main{max-width:760px;margin:auto;padding:120px 22px 60px}
+.yazi h1{font-size:clamp(36px,7vw,54px)}.yazi h2{font-size:26px;margin:40px 0 12px;color:var(--altin)}
+.yazi p{margin-top:16px;max-width:none}.yazi ul{padding-left:20px;margin:0}.yazi li{margin-bottom:10px;color:var(--soft);overflow-wrap:anywhere}
+
+@media(max-width:800px){
+ body{font-size:17px}
+ .ust .ic{gap:18px}.ust nav{display:none}
+ .giris .ic,.bolum .ic,.bolum:nth-child(even) .ic,.takvim .ic,.iki{grid-template-columns:1fr}
+ .giris .ic{padding-top:112px;gap:20px}.giris p{font-size:19px}
+ .sahne{min-height:520px}.sahne .cami{width:350px;top:0}.sahne .telefon{top:210px;width:250px}
+ .bolum .telefon,.bolum:nth-child(even) .telefon{order:2;margin-inline:auto}
+ .iki{gap:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @supports(animation-timeline:view()){
+  .gok circle{animation:dogus linear both;animation-timeline:view();animation-range:entry 20% cover 45%}
+  @keyframes dogus{from{translate:0 16px;opacity:.2}}
+ }
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
