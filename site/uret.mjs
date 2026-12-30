@@ -1,6 +1,6 @@
 /**
  * Taha tanıtım sitesini üretir: node site/uret.mjs <çıktı klasörü>
- * Kendiliğinden güncellenenler: sürüm (GitHub), gizlilik politikası (GIZLILIK.md), kandil ve bayramlar (data/diniGunler.ts),
+ * Kendiliğinden güncellenenler: sürüm (GitHub), gizlilik politikası (GIZLILIK.md), hizmet şartları (SARTLAR.md), kandil ve bayramlar (data/diniGunler.ts),
  * günün ayeti ve hadisi (data/ayetler.ts, data/hadisler.ts).
  * Uygulama Play'e çıkınca ayar.json içindeki "playAdresi" doldurulur; düğmeler kendiliğinden açılır.
  */
@@ -69,7 +69,7 @@ const kafa = (baslik, aciklama, yol) => `<!DOCTYPE html>
 <script>try{const t=JSON.parse(localStorage.getItem('taha-tema'));if(t)document.documentElement.dataset.tema=t}catch{}</script></head>`;
 const ust = (yol, tema) => `<header class="ust"><div class="ic"><a class="marka" href="${yol || './'}"><img src="${yol}varlik/simge.png" alt="" width="42" height="42">Taha</a>
 <nav aria-label="Sayfa"><a href="${yol}#ozellikler">Özellikler</a><a href="${yol}#ekranlar">Ekranlar</a><a href="${yol}#kandiller">Kandiller</a><a href="${yol}#ucret">Ücret</a></nav>${tema ? '<button class="tema" id="tema" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>' : ''}</div></header>`;
-const alt = (yol) => `<div class="alt"><a href="${yol}gizlilik/">Gizlilik politikası</a><a href="https://github.com/Raxeyn/nur-ezan/issues">Bize yaz</a>${surum ? `<span>Son sürüm ${esc(surum.ad)}, ${surum.gun}</span>` : ''}</div>`;
+const alt = (yol) => `<div class="alt"><a href="${yol}gizlilik/">Gizlilik politikası</a><a href="${yol}sartlar/">Hizmet şartları</a><a href="https://github.com/Raxeyn/nur-ezan/issues">Bize yaz</a>${surum ? `<span>Son sürüm ${esc(surum.ad)}, ${surum.gun}</span>` : ''}</div>`;
 
 const ana = `${kafa('Taha · Ezan ve namaz rehberi', 'Ezan vakitleri, Kur’an, kıble, namaz takibi ve adım adım namaz rehberi. Ücretsiz ve reklamsız.', '')}
 <body>${ust('', true)}
@@ -116,11 +116,11 @@ ${play ? '' : '<p>Premium, uygulama Google Play’e çıkınca satın alınabile
 </body></html>
 `;
 
-const satir = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/github\.com\/[\w/-]+/g, (m) => `<a href="https://${m}">${m}</a>`);
-let liste = false;
-const kapat = () => (liste ? ((liste = false), '</ul>') : '');
-const politika =
-  readFileSync(join(kok, 'GIZLILIK.md'), 'utf8')
+const satir = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(?:raxeyn\.)?github\.(?:com|io)\/[\w/-]+/g, (m) => `<a href="https://${m}">${m}</a>`);
+function belge(dosya, baslik) {
+  let liste = false;
+  const kapat = () => (liste ? ((liste = false), '</ul>') : '');
+  const govde = readFileSync(join(kok, dosya), 'utf8')
     .split('\n')
     .map((l) => {
       if (l.startsWith('- ')) {
@@ -129,18 +129,26 @@ const politika =
         return `${ac}<li>${satir(l.slice(2))}</li>`;
       }
       if (!l.trim()) return '';
-      if (l.startsWith('# ')) return `${kapat()}<h1>Gizlilik politikası</h1>`;
+      if (l.startsWith('# ')) return `${kapat()}<h1>${baslik}</h1>`;
       if (l.startsWith('## ')) return `${kapat()}<h2>${satir(l.slice(3))}</h2>`;
       return `${kapat()}<p>${satir(l)}</p>`;
     })
-    .join('\n') +
-  kapat() +
-  '<h2>Bu web sitesi</h2><ul><li>Çerez, reklam ve ziyaretçi takibi yoktur.</li><li>Vakitleri göstermek için seçtiğin şehrin koordinatı AlAdhan servisine gönderilir; kendi konumun istenmez. Seçtiğin şehir ve görünüm yalnızca tarayıcında saklanır.</li></ul>';
+    .join('\n');
+  return govde + kapat();
+}
+const BELGELER = [
+  ['gizlilik', 'Gizlilik politikası', 'Taha uygulamasının gizlilik politikası', belge('GIZLILIK.md', 'Gizlilik politikası') + '<h2>Bu web sitesi</h2><ul><li>Çerez, reklam ve ziyaretçi takibi yoktur.</li><li>Vakitleri göstermek için seçtiğin şehrin koordinatı AlAdhan servisine gönderilir; kendi konumun istenmez. Seçtiğin şehir ve görünüm yalnızca tarayıcında saklanır.</li></ul>'],
+  ['sartlar', 'Hizmet şartları', 'Taha uygulamasının hizmet şartları', belge('SARTLAR.md', 'Hizmet şartları')],
+];
 
-mkdirSync(join(out, 'gizlilik'), { recursive: true });
+mkdirSync(out, { recursive: true });
 cpSync(join(site, 'varlik'), join(out, 'varlik'), { recursive: true });
 for (const d of ['stil.css', 'canli.js']) cpSync(join(site, d), join(out, d));
 writeFileSync(join(out, 'index.html'), ana);
-writeFileSync(join(out, 'gizlilik/index.html'), `${kafa('Gizlilik politikası · Taha', 'Taha uygulamasının gizlilik politikası', '../')}<body class="yazi">${ust('../')}<main>${politika}${alt('../')}</main></body></html>\n`);
+for (const [yol, baslik, aciklama, icerik] of BELGELER) {
+  mkdirSync(join(out, yol), { recursive: true });
+  writeFileSync(join(out, yol, 'index.html'), `${kafa(`${baslik} · Taha`, aciklama, '../')}<body class="yazi">${ust('../')}<main>${icerik}${alt('../')}</main></body></html>
+`);
+}
 writeFileSync(join(out, '.nojekyll'), '');
 console.log(`Site hazır: ${gunler.length} dinî gün, sürüm ${surum?.ad ?? 'okunamadı'}`);
