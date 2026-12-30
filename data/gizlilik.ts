@@ -41,13 +41,22 @@ const SECTIONS: { title: string; items: string[] }[] = [
     items: ['Bildirim ve alarm: ezanı vaktinde okumak için.', 'Uygulama yükleme: yalnızca sen onaylarsan yeni sürümü kurmak için (Google Play sürümünde yoktur).', 'Pil ayarı: ezanın gecikmemesi için, yalnızca sen istersen.'],
   },
   {
+    title: 'Saklama ve güvenlik',
+    items: [
+      'Geliştiricinin bir sunucusu yoktur; verilerin geliştiricide saklanmaz ve kimseye satılmaz.',
+      'Kayıtların, sen silene ya da uygulamayı kaldırana kadar telefonunda durur.',
+      'Konumun vakit ve hava servislerine şifreli bağlantıyla (HTTPS) gider. Bu servisler istek kayıtlarını kendi kurallarına göre bir süre tutabilir.',
+      'Uygulama 13 yaşın altındaki çocuklara yönelik değildir.',
+    ],
+  },
+  {
     title: 'Verilerini silmek ve yedek',
     items: [
       'Uygulamayı kaldırınca telefondaki veriler silinir. Android’in kendi yedeklemesi açıksa bir kopyası Google hesabında kalabilir; oradan silebilirsin.',
       'Yedek dosyası yalnızca senin seçtiğin yere kaydedilir ve şifreli değildir.',
     ],
   },
-  { title: 'İletişim', items: ['Uygulama: Taha · Ezan & Namaz Rehberi. Geliştirici: Raxeyn.', 'Soruların için: github.com/Raxeyn/nur-ezan/issues'] },
+  { title: 'İletişim', items: ['Uygulama: Taha (Google Play’deki adı: Ezan Vakti Taha: Namaz, Kuran). Paket adı: com.nur.ezan. Geliştirici: Raxeyn.', 'Soruların için: github.com/Raxeyn/nur-ezan/issues'] },
 ];
 
 export const PRIVACY = SECTIONS.filter((s) => HAS_LOCK_SCREEN || s.title !== 'Kilit ekranı izni');

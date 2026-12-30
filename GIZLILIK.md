@@ -1,5 +1,7 @@
 # Taha · Gizlilik politikası
 
+Bu politika, Google Play’de **Ezan Vakti Taha: Namaz, Kuran** adıyla sunulan Taha uygulaması (com.nur.ezan) için geçerlidir.
+
 Son güncelleme: 30 Aralık 2026
 
 ## Kısaca
@@ -36,6 +38,13 @@ Son güncelleme: 30 Aralık 2026
 - Uygulama yükleme: yalnızca sen onaylarsan yeni sürümü kurmak için (Google Play sürümünde yoktur).
 - Pil ayarı: ezanın gecikmemesi için, yalnızca sen istersen.
 
+## Saklama ve güvenlik
+
+- Geliştiricinin bir sunucusu yoktur; verilerin geliştiricide saklanmaz ve kimseye satılmaz.
+- Kayıtların, sen silene ya da uygulamayı kaldırana kadar telefonunda durur.
+- Konumun vakit ve hava servislerine şifreli bağlantıyla (HTTPS) gider. Bu servisler istek kayıtlarını kendi kurallarına göre bir süre tutabilir.
+- Uygulama 13 yaşın altındaki çocuklara yönelik değildir.
+
 ## Verilerini silmek ve yedek
 
 - Uygulamayı kaldırınca telefondaki veriler silinir. Android’in kendi yedeklemesi açıksa bir kopyası Google hesabında kalabilir; oradan silebilirsin.
@@ -43,5 +52,5 @@ Son güncelleme: 30 Aralık 2026
 
 ## İletişim
 
-- Uygulama: Taha · Ezan & Namaz Rehberi. Geliştirici: Raxeyn.
+- Uygulama: Taha (Google Play’deki adı: Ezan Vakti Taha: Namaz, Kuran). Paket adı: com.nur.ezan. Geliştirici: Raxeyn.
 - Soruların için: github.com/Raxeyn/nur-ezan/issues
