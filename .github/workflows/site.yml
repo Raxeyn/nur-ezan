@@ -1,15 +1,12 @@
-name: Web sitesi
+name: Eski site adresi
 
-# Taha'nın tanıtım ve gizlilik sayfasını üretip "gh-pages" dalına koyar (GitHub Pages oradan yayınlar).
-# Kendiliğinden çalışır: site, gizlilik metni ya da dinî günler değişince ve her yeni uygulama sürümünden sonra.
+# Taha'nın sitesi https://tahaezan.github.io adresindedir; tahaezan/tahaezan.github.io deposu onu bu depodaki
+# site klasöründen kendiliğinden üretir. Bu iş yalnızca eski adresi (raxeyn.github.io/nur-ezan) oraya yönlendirir.
 
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'GIZLILIK.md', 'SARTLAR.md', 'data/diniGunler.ts', '.github/workflows/site.yml']
-  workflow_run:
-    workflows: ['Yayınla (OTA veya APK)']
-    types: [completed]
+    paths: ['site/yonlendir.mjs', 'site/ayar.json', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,7 +18,6 @@ concurrency:
 
 jobs:
   site:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -33,11 +29,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node site/uret.mjs cikti
+      - run: node site/yonlendir.mjs cikti
       - name: gh-pages dalına koy
         run: |
           cd cikti
           git init -q -b gh-pages
           git add -A
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Site: ${GITHUB_SHA::7}"
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Yönlendirme: ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
