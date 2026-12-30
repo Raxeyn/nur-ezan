@@ -51,7 +51,7 @@ const withWidgetStrings = (config) =>
     return cfg;
   });
 
-const withWidgetManifest = (config) =>
+const withWidgetManifest = (config, { lockScreen }) =>
   withAndroidManifest(config, (cfg) => {
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(cfg.modResults);
     app.receiver = (app.receiver ?? []).filter((r) => !WIDGETS.some((w) => r.$['android:name'] === `.widget.${w.name}`));
@@ -76,7 +76,7 @@ const withWidgetManifest = (config) =>
     // Kilit ekranında vakit: yalnızca sistem bağlanabilir (BIND_ACCESSIBILITY_SERVICE), kullanıcı ayardan açar
     const service = '.widget.NurLockOverlayService';
     app.service = (app.service ?? []).filter((s) => s.$['android:name'] !== service);
-    app.service.push({
+    if (lockScreen) app.service.push({
       $: { 'android:name': service, 'android:label': '@string/nur_lock_service_label', 'android:permission': 'android.permission.BIND_ACCESSIBILITY_SERVICE', 'android:exported': 'true' },
       'intent-filter': [{ action: [{ $: { 'android:name': 'android.accessibilityservice.AccessibilityService' } }] }],
       'meta-data': [{ $: { 'android:name': 'android.accessibilityservice', 'android:resource': '@xml/nur_lock_service' } }],
@@ -84,6 +84,7 @@ const withWidgetManifest = (config) =>
     return cfg;
   });
 
-module.exports = function withAndroidWidget(config) {
-  return withWidgetManifest(withWidgetStrings(withWidgetFiles(config)));
+/** lockScreen: false → erişilebilirlik hizmeti eklenmez (Google Play sürümü) */
+module.exports = function withAndroidWidget(config, { lockScreen = true } = {}) {
+  return withWidgetManifest(withWidgetStrings(withWidgetFiles(config)), { lockScreen });
 };

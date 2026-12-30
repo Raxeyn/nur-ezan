@@ -23,4 +23,18 @@ export function hasAccess(f: PremiumFeature, e: Entitlement): boolean {
   return e.store !== 'play' || e.owned || (e.legacy && LEGACY_FEATURES.includes(f));
 }
 
+/** Google Play'in ilk sürümünde bulunmayanlar: erişilebilirlik izniyle çalışan kilit ekranı */
+export const HAS_LOCK_SCREEN = STORE !== 'play';
+
 export const PRICES = { monthly: '200 TL', lifetime: '500 TL' };
+
+export interface StoredPremium {
+  legacy?: boolean;
+  plan?: string | null;
+  /** Play'in planı en son doğruladığı an */
+  checkedAt?: number;
+}
+/** Play'e bu süre boyunca hiç ulaşılamazsa Premium kapanır */
+const OFFLINE_GRACE_MS = 30 * 86400000;
+
+export const stillOwned = (s: StoredPremium, now = Date.now()): boolean => Boolean(s.plan) && now - (s.checkedAt ?? 0) < OFFLINE_GRACE_MS;

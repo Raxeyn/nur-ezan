@@ -2,6 +2,7 @@ import * as Application from 'expo-application';
 import * as Device from 'expo-device';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { Linking, Platform } from 'react-native';
+import { STORE } from './premium';
 
 export interface BrandTip {
   brand: string;
@@ -37,10 +38,13 @@ export async function openBatteryOptimization(): Promise<void> {
     return;
   }
   const pkg = Application.applicationId ?? 'com.nur.ezan';
-  try {
-    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, { data: `package:${pkg}` });
-    return;
-  } catch {}
+  // Play sürümünde doğrudan muafiyet isteme izni yoktur; telefonun pil listesi açılır
+  if (STORE !== 'play') {
+    try {
+      await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, { data: `package:${pkg}` });
+      return;
+    } catch {}
+  }
   try {
     await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
     return;

@@ -16,6 +16,7 @@ import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { DEFAULT_WIDGET, type WidgetDesign, type WidgetLayout, type WidgetSettings, type WidgetShow } from '@/services/settings';
+import { HAS_LOCK_SCREEN } from '@/services/premium';
 import { syncWidgetData } from '@/services/widgetService';
 import { WIDGET_BG_PRESETS } from '@/services/widgetStyle';
 import { isWidgetModuleAvailable } from '@/modules/nur-widget';
@@ -144,7 +145,7 @@ export default function WidgetAyarScreen() {
           </Section>
         ) : null}
 
-        {Platform.OS === 'android' ? (
+        {Platform.OS === 'android' && HAS_LOCK_SCREEN ? (
           <Section title="Kilit ekranı" dense>
             <SettingRow icon="lock-screen" title="Vakti kilit ekranında göster" subtitle="Widget'lar ana ekran içindir; kilit ekranı buradan açılır" onPress={() => router.push('/kilit-ekrani')} />
           </Section>

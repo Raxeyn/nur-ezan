@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import * as P from '@/services/plans';
-import { hasAccess } from '@/services/premium';
+import { isValidPurchase, LIFETIME, MONTHLY } from '@/services/billing';
+import { hasAccess, stillOwned } from '@/services/premium';
 import { emptyTracker, TRACKED, type PrayerMark, type TrackerState } from '@/services/prayerTracker';
 import { codeOfSymbol, describeWeather } from '@/services/weatherService';
 
@@ -46,4 +47,11 @@ test('Premium: GitHub sürümünde hepsi açık; Play’de eskiler yalnızca esk
 test('MET Norway simgeleri', () => {
   const label = (s: string) => describeWeather(codeOfSymbol(s), true).label;
   expect(['clearsky_day', 'partlycloudy_night', 'cloudy', 'fog', 'lightrain', 'heavyrainshowers_day', 'snow', 'rainandthunder'].map(label)).toEqual(['Açık', 'Parçalı bulutlu', 'Bulutlu', 'Sisli', 'Çiseleme', 'Sağanak', 'Karlı', 'Fırtınalı']);
+});
+
+test('satın alma: bekleyen, askıdaki ve yabancı ürünler Premium açmaz; Play’e 30 gün ulaşılamazsa kapanır', () => {
+  const p = { productId: MONTHLY, purchaseState: 'purchased' };
+  expect([p, { ...p, productId: LIFETIME }, { ...p, purchaseState: 'pending' }, { ...p, isSuspendedAndroid: true }, { ...p, productId: 'x' }].map(isValidPurchase)).toEqual([true, true, false, false, false]);
+  const now = Date.now();
+  expect([{ plan: MONTHLY, checkedAt: now - 29 * 86400000 }, { plan: MONTHLY, checkedAt: now - 31 * 86400000 }, { plan: null, checkedAt: now }, { legacy: true }].map((s) => stillOwned(s, now))).toEqual([true, false, false, false]);
 });

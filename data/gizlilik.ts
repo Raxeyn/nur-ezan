@@ -1,7 +1,9 @@
+import { HAS_LOCK_SCREEN } from '@/services/premium';
+
 /** Gizlilik metni: uygulama ekranı (app/gizlilik.tsx) ve GIZLILIK.md aynı içeriği anlatır; birini değiştirince diğerini de güncelleyin. */
 export const PRIVACY_DATE = '30 Aralık 2026';
 
-export const PRIVACY: { title: string; items: string[] }[] = [
+const SECTIONS: { title: string; items: string[] }[] = [
   {
     title: 'Kısaca',
     items: ['Üyelik, reklam ve kullanım takibi yok.', 'Namaz takibin, zikirlerin ve ayarların yalnızca telefonunda durur. Geliştiriciye gönderilmez.', 'Karta koyduğun fotoğraf telefonunda işlenir; yalnızca sen paylaşırsan çıkar.'],
@@ -22,7 +24,8 @@ export const PRIVACY: { title: string; items: string[] }[] = [
       'MET Norway: hava durumu (CC BY 4.0).',
       'Al Quran Cloud ve Islamic Network: Kur’an meali ve tilavet.',
       'Radio Browser ve radyoların kendi yayın adresleri: radyo dinlerken.',
-      'Expo ve GitHub: güncelleme kontrolü ve indirme.',
+      'Expo ve GitHub: güncelleme kontrolü ve indirme (Google Play’den kurulan sürümde yoktur).',
+      'Google Play: Premium satın alma. Kart bilgilerin Google’da kalır, uygulamaya ve geliştiriciye gelmez.',
       'Her internet bağlantısında olduğu gibi, bu servisler IP adresini görebilir. Kendi gizlilik kuralları geçerlidir.',
     ],
   },
@@ -35,7 +38,7 @@ export const PRIVACY: { title: string; items: string[] }[] = [
   },
   {
     title: 'Diğer izinler',
-    items: ['Bildirim ve alarm: ezanı vaktinde okumak için.', 'Uygulama yükleme: yalnızca sen onaylarsan yeni sürümü kurmak için.', 'Pil ayarı: ezanın gecikmemesi için, yalnızca sen istersen.'],
+    items: ['Bildirim ve alarm: ezanı vaktinde okumak için.', 'Uygulama yükleme: yalnızca sen onaylarsan yeni sürümü kurmak için (Google Play sürümünde yoktur).', 'Pil ayarı: ezanın gecikmemesi için, yalnızca sen istersen.'],
   },
   {
     title: 'Verilerini silmek ve yedek',
@@ -44,5 +47,7 @@ export const PRIVACY: { title: string; items: string[] }[] = [
       'Yedek dosyası yalnızca senin seçtiğin yere kaydedilir ve şifreli değildir.',
     ],
   },
-  { title: 'İletişim', items: ['Soruların için: github.com/Raxeyn/nur-ezan/issues'] },
+  { title: 'İletişim', items: ['Uygulama: Taha · Ezan & Namaz Rehberi. Geliştirici: Raxeyn.', 'Soruların için: github.com/Raxeyn/nur-ezan/issues'] },
 ];
+
+export const PRIVACY = SECTIONS.filter((s) => HAS_LOCK_SCREEN || s.title !== 'Kilit ekranı izni');

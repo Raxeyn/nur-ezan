@@ -118,16 +118,18 @@ export default function EsmaScreen() {
         </LinearGradient>
       </Pressable>
 
-      <Button
-        className="mt-4"
-        icon={running ? 'stop' : 'play'}
-        label={running ? `Durdur (${listening}. ${ESMA[(listening ?? 1) - 1].name})` : '99 ismi baştan dinle'}
-        onPress={() => {
-          h.tap();
-          if (running) stopSound('esma:');
-          else playAll(1);
-        }}
-      />
+      {ESMA_SES[1] ? (
+        <Button
+          className="mt-4"
+          icon={running ? 'stop' : 'play'}
+          label={running ? `Durdur (${listening}. ${ESMA[(listening ?? 1) - 1].name})` : '99 ismi baştan dinle'}
+          onPress={() => {
+            h.tap();
+            if (running) stopSound('esma:');
+            else playAll(1);
+          }}
+        />
+      ) : null}
 
       <View className="mt-5">
         <View className="mb-2 flex-row justify-between">
@@ -153,7 +155,7 @@ export default function EsmaScreen() {
         </Txt>
       ) : null}
       <Txt variant="small" className="mt-2 text-center">
-        Sıralama Tirmizî’deki rivayete göredir. Anlamlar kısa açıklamadır. Ses yapay zekâ ile üretildi: ElevenLabs (elevenlabs.io).
+        Sıralama Tirmizî’deki rivayete göredir. Anlamlar kısa açıklamadır.{ESMA_SES[1] ? ' Ses yapay zekâ ile üretildi: ElevenLabs (elevenlabs.io).' : ''}
       </Txt>
 
       <BottomSheet visible={open !== null} title={open ? `${open.no}. isim` : ''} onClose={close}>

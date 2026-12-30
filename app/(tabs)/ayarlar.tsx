@@ -20,6 +20,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { getBrandTip, openAutoStart, openBatteryOptimization, openExactAlarmSettings } from '@/services/batteryService';
 import { isExactAlarmGranted, requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
+import { HAS_LOCK_SCREEN, STORE } from '@/services/premium';
 import { applyOtaUpdate, checkForApkUpdate, currentVersion, fetchOtaUpdate, interfaceDate, rollbackReason, type ApkRelease } from '@/services/updateService';
 
 const NAME_SUGGESTIONS = ['Kardeşim', 'Efendim', 'Hocam', 'Canım'];
@@ -155,8 +156,8 @@ export default function AyarlarScreen() {
         ) : null}
       </Section>
 
-      <Section title="Kilit ekranı ve widget'lar" dense>
-        <SettingRow icon="lock-screen" title="Kilit ekranında vakit" subtitle={settings.lockScreen.enabled ? 'Açık' : 'Şifre girmeden önce sıradaki vakti gör'} onPress={() => router.push('/kilit-ekrani')} />
+      <Section title={HAS_LOCK_SCREEN ? "Kilit ekranı ve widget'lar" : "Widget'lar"} dense>
+        {HAS_LOCK_SCREEN ? <SettingRow icon="lock-screen" title="Kilit ekranında vakit" subtitle={settings.lockScreen.enabled ? 'Açık' : 'Şifre girmeden önce sıradaki vakti gör'} onPress={() => router.push('/kilit-ekrani')} /> : null}
         <SettingRow icon="grid-outline" title="Widget'ı düzenle" subtitle="Camili veya sade görünüm, renk, saydamlık, sayaç" onPress={() => router.push('/widget-ayar')} />
       </Section>
 
@@ -186,23 +187,29 @@ export default function AyarlarScreen() {
         <SettingRow icon="shield-outline" title="Gizlilik" subtitle="Hangi bilgi nereye gider, ne telefonda kalır" onPress={() => router.push('/gizlilik')} />
       </Section>
 
-      <Section title="Güncellemeler">
-        <SettingRow icon="sync-outline" title="Otomatik güncelleme" subtitle="Yenilikler kendiliğinden iner ve uygulanır; yeni APK çıkınca bildirim gelir" value={settings.autoUpdateCheck} onValueChange={(v) => update({ autoUpdateCheck: v })} />
-        {isUpdatePending ? <SettingRow icon="refresh-circle-outline" title="Güncelleme indirildi" subtitle="Yeniden başlatarak şimdi uygula" onPress={() => void applyOtaUpdate()} /> : null}
-        <View className="flex-row items-center justify-between py-2">
-          <Txt variant="small">
-            Sürüm {currentVersion()}
-            {uiDate ? `, arayüz ${uiDate}` : ''}
-          </Txt>
-          {checking ? <ActivityIndicator color={theme.accent} /> : null}
-        </View>
-        {rollback ? (
-          <Txt variant="small" className="mb-3" style={{ color: theme.danger }}>
-            Son güncelleme açılamadı, önceki arayüze dönüldü. Neden: {rollback.slice(0, 200)}
-          </Txt>
-        ) : null}
-        <Button variant="ghost" icon="cloud-download-outline" label="Şimdi kontrol et" onPress={() => void checkUpdates()} disabled={checking} />
-      </Section>
+      {STORE === 'play' ? (
+        <Txt variant="small" className="mt-6 text-center">
+          Sürüm {currentVersion()}
+        </Txt>
+      ) : (
+        <Section title="Güncellemeler">
+          <SettingRow icon="sync-outline" title="Otomatik güncelleme" subtitle="Yenilikler kendiliğinden iner ve uygulanır; yeni APK çıkınca bildirim gelir" value={settings.autoUpdateCheck} onValueChange={(v) => update({ autoUpdateCheck: v })} />
+          {isUpdatePending ? <SettingRow icon="refresh-circle-outline" title="Güncelleme indirildi" subtitle="Yeniden başlatarak şimdi uygula" onPress={() => void applyOtaUpdate()} /> : null}
+          <View className="flex-row items-center justify-between py-2">
+            <Txt variant="small">
+              Sürüm {currentVersion()}
+              {uiDate ? `, arayüz ${uiDate}` : ''}
+            </Txt>
+            {checking ? <ActivityIndicator color={theme.accent} /> : null}
+          </View>
+          {rollback ? (
+            <Txt variant="small" className="mb-3" style={{ color: theme.danger }}>
+              Son güncelleme açılamadı, önceki arayüze dönüldü. Neden: {rollback.slice(0, 200)}
+            </Txt>
+          ) : null}
+          <Button variant="ghost" icon="cloud-download-outline" label="Şimdi kontrol et" onPress={() => void checkUpdates()} disabled={checking} />
+        </Section>
+      )}
 
       <Txt variant="small" className="mt-6 text-center">
         Taha · Ezan & Namaz Rehberi · Allah kabul etsin

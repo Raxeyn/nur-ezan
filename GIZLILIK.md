@@ -1,4 +1,4 @@
-# Taha · Gizlilik
+# Taha · Gizlilik politikası
 
 Son güncelleme: 30 Aralık 2026
 
@@ -21,7 +21,8 @@ Son güncelleme: 30 Aralık 2026
 - MET Norway: hava durumu (CC BY 4.0).
 - Al Quran Cloud ve Islamic Network: Kur’an meali ve tilavet.
 - Radio Browser ve radyoların kendi yayın adresleri: radyo dinlerken.
-- Expo ve GitHub: güncelleme kontrolü ve indirme.
+- Expo ve GitHub: güncelleme kontrolü ve indirme (Google Play’den kurulan sürümde yoktur).
+- Google Play: Premium satın alma. Kart bilgilerin Google’da kalır, uygulamaya ve geliştiriciye gelmez.
 - Her internet bağlantısında olduğu gibi, bu servisler IP adresini görebilir. Kendi gizlilik kuralları geçerlidir.
 
 ## Kilit ekranı izni
@@ -32,7 +33,7 @@ Son güncelleme: 30 Aralık 2026
 ## Diğer izinler
 
 - Bildirim ve alarm: ezanı vaktinde okumak için.
-- Uygulama yükleme: yalnızca sen onaylarsan yeni sürümü kurmak için.
+- Uygulama yükleme: yalnızca sen onaylarsan yeni sürümü kurmak için (Google Play sürümünde yoktur).
 - Pil ayarı: ezanın gecikmemesi için, yalnızca sen istersen.
 
 ## Verilerini silmek ve yedek
@@ -42,4 +43,5 @@ Son güncelleme: 30 Aralık 2026
 
 ## İletişim
 
+- Uygulama: Taha · Ezan & Namaz Rehberi. Geliştirici: Raxeyn.
 - Soruların için: github.com/Raxeyn/nur-ezan/issues
