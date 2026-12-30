@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Alert, AppState } from 'react-native';
 import { buy, currentPlan, onPurchase, type Offers, type PlanId } from '@/services/billing';
 import { logWarn } from '@/services/http';
-import { isReviewCode } from '@/services/inceleme';
+import { isLicensed, isReviewCode, licenseOf } from '@/services/inceleme';
 import { hasAccess, stillOwned, STORE, type Entitlement, type PremiumFeature, type StoredPremium } from '@/services/premium';
 import { KEYS, readJSON, writeJSON } from '@/services/storage';
 
@@ -14,7 +14,7 @@ interface PremiumCtx {
   purchase: (plan: PlanId, offers: Offers) => Promise<void>;
   /** Hesaptaki satın almaları yeniden okur; bulunan planı döndürür, ulaşılamazsa hata fırlatır. */
   restore: () => Promise<PlanId | null>;
-  /** Google Play inceleme ekibinin kodu doğruysa Premium'u satın almadan açar. */
+  /** Hediye Premium kodu ya da Google Play inceleme kodu doğruysa Premium'u satın almadan açar. */
   redeem: (code: string) => boolean;
 }
 
@@ -38,9 +38,11 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
 
   const redeem = useCallback(
     (code: string) => {
-      const ok = isReviewCode(code);
-      if (ok) store({ review: true });
-      return ok;
+      const license = licenseOf(code);
+      if (license) store({ license });
+      else if (isReviewCode(code)) store({ review: true });
+      else return false;
+      return true;
     },
     [store],
   );
@@ -81,7 +83,7 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PremiumCtx>(() => {
     const bought = stillOwned(saved);
-    const owned = bought || saved.review === true;
+    const owned = bought || saved.review === true || isLicensed(saved.license);
     const e: Entitlement = { store: STORE, owned, legacy: saved.legacy === true };
     return { store: STORE, owned, plan: bought ? (saved.plan as PlanId) : null, can: (f) => hasAccess(f, e), purchase: buy, restore, redeem };
   }, [saved, restore, redeem]);

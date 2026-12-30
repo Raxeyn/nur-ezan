@@ -143,38 +143,38 @@ function Plans() {
       <Txt variant="small" className="ml-1 mt-3">
         Ödeme Google Play hesabından alınır. Aylık plan, dönem bitmeden iptal edilmezse aynı fiyattan kendiliğinden yenilenir.
       </Txt>
-      {owned ? null : <ReviewCode />}
+      {owned ? null : <PremiumCode />}
     </View>
   );
 }
 
-/** Google Play inceleme ekibi Premium ekranlarını satın almadan görebilsin diye. */
-function ReviewCode() {
+/** Hediye Premium kodu; Google Play inceleme ekibi de kendi kodunu buraya girer. */
+function PremiumCode() {
   const theme = useTheme();
   const { redeem } = usePremium();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
-  if (!open) return <Button className="mt-3" variant="ghost" label="İnceleme kodu (Review code)" onPress={() => setOpen(true)} />;
+  if (!open) return <Button className="mt-3" variant="ghost" label="Premium kodu (Review code)" onPress={() => setOpen(true)} />;
   return (
     <GlassCard className="mt-3">
-      <Txt variant="small">Google Play inceleme ekibi içindir. (For Google Play reviewers.)</Txt>
+      <Txt variant="small">Sana hediye edilen Premium kodunu yaz. (Google Play reviewers: enter your review code.)</Txt>
       <TextInput
         value={code}
         onChangeText={setCode}
         maxLength={40}
         autoCapitalize="characters"
         autoCorrect={false}
-        placeholder="Review code"
+        placeholder="TAHA-XXXX-XXXX-XXXX-XXXX"
         placeholderTextColor={theme.textMuted}
         className="mt-3 rounded-2xl px-4 py-3 text-base"
         style={{ color: theme.text, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
-        accessibilityLabel="İnceleme kodu"
+        accessibilityLabel="Premium kodu"
       />
       <Button
         className="mt-3"
         label="Aç (Unlock)"
         disabled={!code.trim()}
-        onPress={() => (redeem(code) ? Alert.alert('Premium açıldı', 'Premium unlocked for review.') : Alert.alert('Kod yanlış', 'Kodu denetleyip tekrar dene. (Wrong code.)'))}
+        onPress={() => (redeem(code) ? Alert.alert('Premium açıldı', 'Bütün özellikler hazır. (Premium unlocked.)') : Alert.alert('Kod yanlış', 'Kodu denetleyip tekrar dene. (Wrong code.)'))}
       />
     </GlassCard>
   );

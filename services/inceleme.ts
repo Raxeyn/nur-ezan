@@ -1,3 +1,5 @@
+import { LICENSE_HASHES } from '@/data/lisanslar';
+
 /**
  * İnceleme kodu: Google Play inceleme ekibi, satın alma yapmadan Premium ekranlarını açabilsin diye.
  * Kodun kendisi depoda DURMAZ, yalnızca özeti (SHA-256) durur; kod Play Console > Uygulama içeriği > Oturum açma bilgileri'ndedir.
@@ -7,6 +9,13 @@ const REVIEW_HASH = '37bb6ecd97962ddb96e8a29f8efad567d33c2cb3e096d01df89ffd65b27
 
 /** Büyük/küçük harf ve boşluk fark etmez. */
 export const isReviewCode = (code: string): boolean => sha256(code.replace(/\s/g, '').toUpperCase()) === REVIEW_HASH;
+
+/** Hediye Premium kodu geçerliyse özetini, değilse null döndürür. Tire, boşluk ve büyük/küçük harf fark etmez. */
+export function licenseOf(code: string): string | null {
+  const hash = sha256(code.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  return isLicensed(hash) ? hash : null;
+}
+export const isLicensed = (hash?: string): boolean => hash !== undefined && LICENSE_HASHES.includes(hash);
 
 const rotr = (x: number, n: number) => (x >>> n) | (x << (32 - n));
 

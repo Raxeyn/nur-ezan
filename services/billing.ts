@@ -1,4 +1,4 @@
-import type { Purchase, ProductSubscription, Product } from 'expo-iap';
+import type { ProductAndroid, ProductSubscription, Purchase } from 'expo-iap';
 import { logWarn } from './http';
 import { STORE } from './premium';
 
@@ -15,7 +15,7 @@ const PLANS: string[] = [MONTHLY, LIFETIME];
 
 export interface Offers {
   monthly: { price: string; token: string } | null;
-  lifetime: { price: string } | null;
+  lifetime: { price: string; token?: string } | null;
 }
 
 type Iap = typeof import('expo-iap');
@@ -56,10 +56,13 @@ export async function currentPlan(): Promise<PlanId | null> {
 export async function loadOffers(): Promise<Offers> {
   const iap = await connect();
   const subs = ((await iap.fetchProducts({ skus: [MONTHLY], type: 'subs' })) ?? []) as ProductSubscription[];
-  const once = ((await iap.fetchProducts({ skus: [LIFETIME], type: 'in-app' })) ?? []) as Product[];
+  const once = ((await iap.fetchProducts({ skus: [LIFETIME], type: 'in-app' })) ?? []) as ProductAndroid[];
   const offer = subs.find((s) => s.id === MONTHLY)?.subscriptionOffers?.find((o) => o.offerTokenAndroid);
   const life = once.find((p) => p.id === LIFETIME);
-  return { monthly: offer?.offerTokenAndroid ? { price: offer.displayPrice, token: offer.offerTokenAndroid } : null, lifetime: life ? { price: life.displayPrice } : null };
+  const lifeOffer = life?.discountOffers?.find((o) => o.offerTokenAndroid && !o.rentalDetailsAndroid);
+  // Play Console'da henüz açılmamış ürün boş fiyatla gelebilir: satılmıyor sayılır
+  const lifePrice = life?.displayPrice || lifeOffer?.displayPrice;
+  return { monthly: offer?.offerTokenAndroid ? { price: offer.displayPrice, token: offer.offerTokenAndroid } : null, lifetime: lifePrice ? { price: lifePrice, token: life?.displayPrice ? undefined : (lifeOffer?.offerTokenAndroid ?? undefined) } : null };
 }
 
 /** Google Play'in ödeme penceresini açar; sonuç onPurchase dinleyicisine gelir. */
@@ -69,7 +72,7 @@ export async function buy(plan: PlanId, offers: Offers): Promise<void> {
     if (!offers.monthly) throw new Error('Aylık plan şu an alınamıyor.');
     await iap.requestPurchase({ type: 'subs', request: { google: { skus: [MONTHLY], subscriptionOffers: [{ sku: MONTHLY, offerToken: offers.monthly.token }] } } });
   } else {
-    await iap.requestPurchase({ type: 'in-app', request: { google: { skus: [LIFETIME] } } });
+    await iap.requestPurchase({ type: 'in-app', request: { google: { skus: [LIFETIME], offerToken: offers.lifetime?.token } } });
   }
 }
 
