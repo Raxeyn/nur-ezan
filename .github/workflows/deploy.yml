@@ -10,6 +10,8 @@ name: Yayınla (OTA veya APK)
 # app.json, config plugin'leri, widgets/, bildirim sesleri, ikonlar…) hesaplanır. Son release'in hash'iyle aynıysa OTA yeter.
 #
 # Gerekli GitHub Secret: EXPO_TOKEN  (https://expo.dev/settings/access-tokens)
+# İmza için GitHub Secrets: TAHA_KEYSTORE_BASE64, TAHA_KEYSTORE_PASSWORD (anlatım: IMZA.md). Yoksa eski (herkese açık)
+# hata ayıklama anahtarı kullanılır; yeni anahtara bir kez geçildikten sonra anahtarsız derleme durdurulur.
 
 on:
   push:
@@ -206,6 +208,16 @@ jobs:
             exit 1
           fi
 
+      # Kurulu uygulamalar silinmeden güncellensin diye eski anahtar yenisine "devir belgesi" (lineage) ile bağlanır.
+      # Android 9+ yeni anahtarı görür ve eskisine dönmeyi reddeder; Android 8 ve altı eski imzayla güncellenmeyi sürdürür.
+      - name: APK'yı imzala
+        id: imza
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KS_BASE64: ${{ secrets.TAHA_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.TAHA_KEYSTORE_PASSWORD }}
+        run: bash scripts/imzala.sh
+
       - name: APK'yı yeniden adlandır
         run: |
           mkdir -p dist
@@ -225,6 +237,7 @@ jobs:
             Değişiklik: ${{ github.event.head_commit.message || 'Manuel derleme' }}
 
             <!-- nur:runtimeVersion=${{ needs.kontrol.outputs.runtime }} -->
+            ${{ steps.imza.outputs.signer && format('<!-- nur:signer={0} -->', steps.imza.outputs.signer) || '' }}
           files: |
             dist/Taha-v${{ env.APP_VERSION }}.apk
             dist/app-release.apk

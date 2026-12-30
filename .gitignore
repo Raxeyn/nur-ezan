@@ -45,3 +45,4 @@ yarn-error.*
 *.aab
 /dist-apk
 __pycache__/
+*.keystore

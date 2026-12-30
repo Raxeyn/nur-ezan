@@ -14,6 +14,8 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 - **Dualar & Ramazan:** İftar ve sahur sayacı, günün Ramazan ayeti veya hadisi, Sabah / Huzur / Şifa duaları, titreşimli zikirmatik ve mübarek günler takvimi.
 - **Takip:** Beş vakit namaz takibi (kılındı / cemaatle / kaza / kılınmadı / muaf), haftalık görünüm, seri, kaza borcu hesabı. Namaz sonrası bildirimdeki "Kıldım" düğmesiyle de işaretlenir. Veri yalnızca cihazda (`nur.tracker.v1`).
 - **Ayarlar:** Ezan sesi (İstanbul, Mekke, Medine veya özel ses), "Ezana 5 Dk Kala" uyarısı, uygulama adını değiştirme, Hafif Mod, pil optimizasyonu yönlendirmeleri ve güncelleme kontrolü.
+- **Yedek:** Ayarlar → Yedekle ve geri yükle (`services/backup.ts`); dosya kullanıcının seçtiği yere kaydedilir. **Gizlilik:** `GIZLILIK.md` ve uygulama içi sayfa.
+- **İmza:** kendi anahtarımızla imzalama `IMZA.md` içinde anlatılır.
 - **Çevrimdışı:** AlAdhan API'den (Diyanet metodu, `method=13`) 30 günlük vakit alınır ve cihazda saklanır.
 - **Widget'lar:** Android'de Namaz Vakitleri (camili), Kilit Ekranı Vakti (Samsung: LockStar), Günün Ayeti, Hicrî Takvim ve Günlük Dua. Cami çizimi `scripts/widget-art.py` ile üretilir. iOS için şablon `widgets/ios/` klasöründe.
 - **Güncelleme:** Arayüz değişiklikleri `expo-updates` ile OTA gelir (açılışta sessizce indirilir, sonraki açılışta ya da onayla uygulanır). Yeni APK sadece yerel (native) bir değişiklik olduğunda önerilir.

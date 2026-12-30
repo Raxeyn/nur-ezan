@@ -205,6 +205,11 @@ export default function AyarlarScreen() {
         </Section>
       ) : null}
 
+      <Section title="Verilerin" dense>
+        <SettingRow icon="save-outline" title="Yedekle ve geri yükle" subtitle="Ayarlar, namaz takibi, zikir ve Kur’an ilerlemesi" onPress={() => router.push('/yedek')} />
+        <SettingRow icon="shield-outline" title="Gizlilik" subtitle="Hangi bilgi nereye gider, ne telefonda kalır" onPress={() => router.push('/gizlilik')} />
+      </Section>
+
       <Section title="Güncellemeler">
         <SettingRow icon="sync-outline" title="Otomatik güncelleme" subtitle="Yenilikler kendiliğinden iner ve uygulanır; yeni APK çıkınca bildirim gelir" value={settings.autoUpdateCheck} onValueChange={(v) => update({ autoUpdateCheck: v })} />
         {isUpdatePending ? <SettingRow icon="refresh-circle-outline" title="Güncelleme indirildi" subtitle="Yeniden başlatarak şimdi uygula" onPress={() => void applyOtaUpdate()} /> : null}

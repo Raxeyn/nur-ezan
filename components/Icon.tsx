@@ -65,7 +65,9 @@ import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
 import Search from 'lucide-react-native/icons/search';
 import Send from 'lucide-react-native/icons/send';
 import Settings from 'lucide-react-native/icons/settings';
+import Save from 'lucide-react-native/icons/save';
 import Share2 from 'lucide-react-native/icons/share-2';
+import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import Smartphone from 'lucide-react-native/icons/smartphone';
 import Sparkles from 'lucide-react-native/icons/sparkles';
@@ -121,6 +123,8 @@ const ICONS = {
   'cloud-offline-outline': { icon: CloudOff },
   'cloud-download-outline': { icon: CloudDownload },
   'download-outline': { icon: Download },
+  'save-outline': { icon: Save },
+  'shield-outline': { icon: ShieldCheck },
   'book-outline': { icon: BookOpen },
   'book-text': { icon: BookOpenText },
   'calendar-outline': { icon: CalendarDays },

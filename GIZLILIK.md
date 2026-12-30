@@ -1,0 +1,44 @@
+# Taha · Gizlilik
+
+Son güncelleme: 30 Aralık 2026
+
+## Kısaca
+
+- Üyelik, reklam ve kullanım takibi yok.
+- Namaz takibin, zikirlerin ve ayarların yalnızca telefonunda durur. Geliştiriciye gönderilmez.
+
+## Konum
+
+- Konumun yalnızca izin verirsen alınır; namaz vakitleri, kıble ve hava durumu için kullanılır.
+- Vakitleri hesaplamak için konumun AlAdhan servisine, hava durumu için yaklaşık konumun Open-Meteo servisine gider. Adın veya hesabın gönderilmez.
+- Yer adını bulmak için telefonunun kendi konum servisi (çoğu telefonda Google) kullanılır.
+- İzin vermezsen vakitler İstanbul’a göre gösterilir.
+
+## İnternete ne zaman bağlanır?
+
+- AlAdhan: namaz vakitleri ve hicrî tarih.
+- Open-Meteo: hava durumu.
+- Al Quran Cloud ve Islamic Network: Kur’an meali ve tilavet.
+- Radio Browser ve radyoların kendi yayın adresleri: radyo dinlerken.
+- Expo ve GitHub: güncelleme kontrolü ve indirme.
+- Her internet bağlantısında olduğu gibi, bu servisler IP adresini görebilir. Kendi gizlilik kuralları geçerlidir.
+
+## Kilit ekranı izni
+
+- Kilit ekranında vakit özelliğini açarsan Android erişilebilirlik izni ister. İzin yalnızca vakit kartını çizmek ve ekrana dokunulunca gizlemek için kullanılır.
+- Ekrandaki yazılar, şifren ve nereye dokunduğun okunmaz, kaydedilmez, gönderilmez.
+
+## Diğer izinler
+
+- Bildirim ve alarm: ezanı vaktinde okumak için.
+- Uygulama yükleme: yalnızca sen onaylarsan yeni sürümü kurmak için.
+- Pil ayarı: ezanın gecikmemesi için, yalnızca sen istersen.
+
+## Verilerini silmek ve yedek
+
+- Uygulamayı kaldırınca telefondaki veriler silinir. Android’in kendi yedeklemesi açıksa bir kopyası Google hesabında kalabilir; oradan silebilirsin.
+- Yedek dosyası yalnızca senin seçtiğin yere kaydedilir ve şifreli değildir.
+
+## İletişim
+
+- Soruların için: github.com/Raxeyn/nur-ezan/issues
