@@ -1,6 +1,6 @@
 # Taha · Ezan & Namaz Rehberi
 
-Koyu cam (glassmorphism) tasarımlı, pil dostu ve tamamen **ücretsiz** bir ezan ve namaz rehberi. Reklam ve abonelik yok.
+Koyu cam (glassmorphism) tasarımlı, pil dostu ve reklamsız bir ezan ve namaz rehberi.
 Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alıştırmak için tasarlandı.
 
 **Teknolojiler:** Expo SDK 58 · TypeScript · Expo Router · NativeWind v4 · Reanimated 4 · expo-notifications · expo-audio · expo-location · AsyncStorage · expo-updates
@@ -8,7 +8,7 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 > Not: `expo-av` SDK 58'de artık yok. Ses için onun yerini alan `expo-audio` kullanılıyor.
 
 ## Özellikler
-- **Vakitler (ana ekran):** Siyah-lila marka teması, dairesel geri sayım, altı vakit, günlük ilerleme (namaz, Kur’an, zikir, seri), günün ayeti / duası / hadisi, kıble, hicrî takvim ve hava durumu (Open-Meteo).
+- **Vakitler (ana ekran):** Siyah-lila marka teması, dairesel geri sayım, altı vakit, günlük ilerleme (namaz, Kur’an, zikir, seri), günün ayeti / duası / hadisi, kıble, hicrî takvim ve hava durumu (MET Norway).
 - **Bildirim paneli:** Küçük ve genişletilmiş vakit kartı; `NurPrayerNotification.java` uygulama kapalıyken ve telefon yeniden başlayınca da günceller. 5–30 dk ön uyarı, ezan, hicrî gün ve hatırlatmalar Ayarlar → Bildirimleri düzenle ekranından yönetilir.
 - **Benimle Kıl:** Erkek veya kadın hoca seçimi, rekat takibi ve Kıyam → Rükû → Secde → Ka'de postür akışı. Arapça metin, okunuş ve anlam birlikte gösterilir. Karaoke vurgusu, gerçek insan sesi MP3 anlatım (yapay ses/TTS yok) ve titreşim var. Geçiş otomatik ya da manuel olabilir.
 - **Dualar & Ramazan:** İftar ve sahur sayacı, günün Ramazan ayeti veya hadisi, Sabah / Huzur / Şifa duaları, titreşimli zikirmatik ve mübarek günler takvimi.
@@ -16,6 +16,7 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 - **Ayarlar:** Ezan sesi (İstanbul, Mekke, Medine veya özel ses), "Ezana 5 Dk Kala" uyarısı, Hafif Mod, pil optimizasyonu yönlendirmeleri ve güncelleme kontrolü.
 - **Yedek:** Ayarlar → Yedekle ve geri yükle (`services/backup.ts`); dosya kullanıcının seçtiği yere kaydedilir. **Gizlilik:** `GIZLILIK.md` ve uygulama içi sayfa.
 - **İmza:** kendi anahtarımızla imzalama `IMZA.md` içinde anlatılır.
+- **Premium:** erişim kuralları `services/premium.ts`, ekran `app/premium.tsx`; Raporum, Hatim planı, Kaza planı, Ayet kartı. GitHub sürümünde hepsi açıktır, satış yalnızca `TAHA_STORE=play` derlemesinde olur.
 - **Çevrimdışı:** AlAdhan API'den (Diyanet metodu, `method=13`) 30 günlük vakit alınır ve cihazda saklanır.
 - **Widget'lar:** Android'de Namaz Vakitleri (camili), Kilit Ekranı Vakti (Samsung: LockStar), Günün Ayeti, Hicrî Takvim ve Günlük Dua. Cami çizimi `scripts/widget-art.py` ile üretilir. iOS için şablon `widgets/ios/` klasöründe.
 - **Güncelleme:** Arayüz değişiklikleri `expo-updates` ile OTA gelir (açılışta sessizce indirilir, sonraki açılışta ya da onayla uygulanır). Yeni APK sadece yerel (native) bir değişiklik olduğunda önerilir.

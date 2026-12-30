@@ -8,7 +8,7 @@ import { KEYS } from './storage';
 const FORMAT = 1;
 const MAX_CHARS = 5_000_000;
 
-const OBJECTS = ['settings', 'zikir', 'tracker', 'progress', 'quranLast', 'mushaf'] as const;
+const OBJECTS = ['settings', 'zikir', 'tracker', 'progress', 'quranLast', 'mushaf', 'hatim', 'kazaPlan'] as const;
 const LISTS = ['esma', 'elifba', 'radioFavorites'] as const;
 type BackupKey = (typeof OBJECTS)[number] | (typeof LISTS)[number];
 const BACKUP_KEYS: readonly BackupKey[] = [...OBJECTS, ...LISTS];

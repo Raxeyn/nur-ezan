@@ -8,7 +8,8 @@ import { GlassCard } from '@/components/GlassCard';
 import { Springy } from '@/components/Springy';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
-import { HOME_VIEWS } from '@/constants/homeViews';
+import { FREE_HOME_VIEWS, HOME_VIEWS } from '@/constants/homeViews';
+import { usePremium } from '@/context/PremiumContext';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
@@ -41,6 +42,7 @@ function Preview({ scale, children }: { scale: number; children: ReactNode }) {
 
 export default function AnaEkranGorunumuScreen() {
   const { settings, update } = useSettings();
+  const { can } = usePremium();
   const { days, today } = usePrayer();
   const theme = useTheme();
   const h = useHaptics();
@@ -55,6 +57,7 @@ export default function AnaEkranGorunumuScreen() {
       <View className="mt-5 flex-row flex-wrap" style={{ gap: GAP }}>
         {HOME_VIEWS.map((v) => {
           const active = settings.homeView === v.id;
+          const locked = !can('gorunum') && !FREE_HOME_VIEWS.includes(v.id);
           return (
             <Springy
               key={v.id}
@@ -62,10 +65,14 @@ export default function AnaEkranGorunumuScreen() {
               outer={{ width: tile }}
               onPress={() => {
                 h.select();
+                if (locked) {
+                  router.push('/premium');
+                  return;
+                }
                 update({ homeView: v.id });
               }}
               accessibilityRole="radio"
-              accessibilityLabel={`${v.label}: ${v.hint}`}
+              accessibilityLabel={`${v.label}: ${v.hint}${locked ? ', Premium' : ''}`}
               accessibilityState={{ checked: active }}
             >
               <View style={{ height: DRAW_HEIGHT * scale + 20, padding: active ? 8 : 9, borderRadius: 24, overflow: 'hidden', borderWidth: active ? 2 : 1, borderColor: active ? theme.accent : theme.glassBorder, backgroundColor: theme.bg }}>
@@ -81,7 +88,7 @@ export default function AnaEkranGorunumuScreen() {
               <Txt className="mt-2 font-semibold" numberOfLines={1} style={{ color: active ? theme.accent : theme.text }}>
                 {v.label}
               </Txt>
-              <Txt variant="small">{v.hint}</Txt>
+              <Txt variant="small">{locked ? 'Premium' : v.hint}</Txt>
             </Springy>
           );
         })}

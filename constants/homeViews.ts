@@ -3,6 +3,9 @@ export type HomeViewId = 'ufuk' | 'halka' | 'kadran' | 'siluet' | 'mihrap' | 'ci
 
 export const DEFAULT_HOME_VIEW: HomeViewId = 'ufuk';
 
+/** Herkese açık görünümler; diğerleri Premium */
+export const FREE_HOME_VIEWS: HomeViewId[] = ['ufuk', 'halka', 'yazi'];
+
 export const HOME_VIEWS: { id: HomeViewId; label: string; hint: string }[] = [
   { id: 'ufuk', label: 'Ufuk', hint: 'Güneşin gün boyu izlediği yol' },
   { id: 'halka', label: 'Halka', hint: 'Dolan halka ve vakit listesi' },

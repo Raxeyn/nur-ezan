@@ -16,6 +16,8 @@ import { MarkaSimge } from '@/components/taha/Marka';
 import { Screen } from '@/components/Screen';
 import { TrackerCard } from '@/components/TrackerCard';
 import { Txt } from '@/components/Txt';
+import { DEFAULT_HOME_VIEW, FREE_HOME_VIEWS } from '@/constants/homeViews';
+import { usePremium } from '@/context/PremiumContext';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { ayetOfDay } from '@/data/ayetler';
@@ -36,6 +38,9 @@ export default function HomeScreen() {
   const theme = useTheme();
   const h = useHaptics();
   const lite = settings.liteMode;
+  const { can } = usePremium();
+  // Premium biterse ana ekran ücretsiz görünüme döner; seçim saklı kalır
+  const homeView = can('gorunum') || FREE_HOME_VIEWS.includes(settings.homeView) ? settings.homeView : DEFAULT_HOME_VIEW;
   const { width } = useWindowDimensions();
   const minute = useNow(30000);
   const [tick, setTick] = useState(0);
@@ -110,8 +115,8 @@ export default function HomeScreen() {
               {location.label}
             </Txt>
           </Pressable>
-          {settings.homeView === 'takvim' ? null : <Txt variant="small">{DATE_FMT.format(minute)}</Txt>}
-          {today && settings.homeView !== 'takvim' ? (
+          {homeView === 'takvim' ? null : <Txt variant="small">{DATE_FMT.format(minute)}</Txt>}
+          {today && homeView !== 'takvim' ? (
             <Txt variant="small" style={{ color: theme.accent }}>
               {today.hijri.day} {today.hijri.monthName} {today.hijri.year}
             </Txt>
@@ -153,7 +158,7 @@ export default function HomeScreen() {
 
       {/* Seçili görünüm: geri sayım ve günün vakitleri */}
       <Animated.View entering={Enter(0)} style={{ marginTop: 4, zIndex: 1 }}>
-        <HomeHero view={settings.homeView} width={width - 36} today={today} current={current} next={next} lite={lite} onTick={onTick} />
+        <HomeHero view={homeView} width={width - 36} today={today} current={current} next={next} lite={lite} onTick={onTick} />
       </Animated.View>
 
       <Animated.View entering={Enter(2)} style={{ marginTop: 16 }}>

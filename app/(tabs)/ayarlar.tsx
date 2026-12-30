@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { GlassCard } from '@/components/GlassCard';
 import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
 import { Section } from '@/components/Section';
@@ -67,7 +68,11 @@ export default function AyarlarScreen() {
 
   return (
     <Screen>
-      <PageHeader title="Ayarlar" subtitle="Taha ücretsizdir; reklam ve abonelik yok." />
+      <PageHeader title="Ayarlar" subtitle="Taha’da reklam yok." />
+
+      <GlassCard dense highlight>
+        <SettingRow icon="sparkles-outline" title="Taha Premium" subtitle="Rapor, hatim ve kaza planı, ayet kartı" onPress={() => router.push('/premium')} />
+      </GlassCard>
 
       <Section title="Görünüm" dense>
         <SettingRow icon="leaf-outline" title="Hafif Mod" subtitle="Animasyonları kapatır; eski telefonlarda akıcılık ve pil kazandırır." value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />

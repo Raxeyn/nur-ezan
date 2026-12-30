@@ -45,7 +45,7 @@ export function WelcomeModal({ visible, onDone }: { visible: boolean; onDone: ()
               Taha’ya Hoş Geldiniz
             </Txt>
             <Txt variant="muted" className="mt-1 text-center">
-              Adını Tâhâ sûresinden alan, ücretsiz ve reklamsız ibadet rehberiniz.
+              Adını Tâhâ sûresinden alan, reklamsız ibadet rehberiniz.
             </Txt>
           </View>
 

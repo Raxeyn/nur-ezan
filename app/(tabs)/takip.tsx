@@ -1,4 +1,5 @@
 import { Icon, type IconName } from '@/components/Icon';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +9,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
 import { Section } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
+import { SettingRow } from '@/components/SettingRow';
 import { Stepper } from '@/components/Stepper';
 import { Txt } from '@/components/Txt';
 import { PRAYER_ICONS } from '@/constants/prayers';
@@ -58,7 +60,11 @@ export default function TakipScreen() {
   const now = useNow(30000);
   const todayKey = ymd(now);
   const { tracker } = useTracker();
-  const [tab, setTab] = useState<Tab>('gunluk');
+  const { bolum } = useLocalSearchParams<{ bolum?: string }>();
+  const [tab, setTab] = useState<Tab>(bolum === 'kaza' ? 'kaza' : 'gunluk');
+  useEffect(() => {
+    if (bolum === 'kaza') setTab('kaza');
+  }, [bolum]);
   const streak = streakOf(tracker, todayKey);
 
   return (
@@ -73,6 +79,13 @@ export default function TakipScreen() {
         onChange={setTab}
       />
       {tab === 'gunluk' ? <Daily now={now} todayKey={todayKey} /> : <Kaza />}
+      <GlassCard className="mt-4" dense>
+        {tab === 'gunluk' ? (
+          <SettingRow icon="stats-chart-outline" title="Raporum" subtitle="Aylık ve yıllık namaz raporun" onPress={() => router.push('/rapor')} />
+        ) : (
+          <SettingRow icon="calendar-outline" title="Kaza planı" subtitle="Borcun hangi gün biter, bugün kaç namaz?" onPress={() => router.push('/kaza-plani')} />
+        )}
+      </GlassCard>
       <Txt variant="small" className="mt-5 text-center" style={{ color: theme.textMuted }}>
         Kayıtlar yalnızca bu telefonda saklanır.
       </Txt>

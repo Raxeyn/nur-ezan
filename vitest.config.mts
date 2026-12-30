@@ -13,6 +13,7 @@ export default defineConfig({
       { find: 'expo-notifications', replacement: stub('notifications') },
       { find: 'react-native', replacement: stub('react-native') },
       { find: 'expo-file-system', replacement: stub('file-system') },
+      { find: 'expo-constants', replacement: stub('constants') },
       { find: /^expo$/, replacement: stub('expo') },
       { find: '@', replacement: fileURLToPath(new URL('.', import.meta.url)) },
     ],

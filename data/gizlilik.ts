@@ -10,7 +10,7 @@ export const PRIVACY: { title: string; items: string[] }[] = [
     title: 'Konum',
     items: [
       'Konumun yalnızca izin verirsen alınır; namaz vakitleri, kıble ve hava durumu için kullanılır.',
-      'Vakitleri hesaplamak için konumun AlAdhan servisine, hava durumu için yaklaşık konumun Open-Meteo servisine gider. Adın veya hesabın gönderilmez.',
+      'Vakitleri hesaplamak için konumun AlAdhan servisine, hava durumu için yaklaşık konumun MET Norway (Norveç Meteoroloji Enstitüsü) servisine gider. Adın veya hesabın gönderilmez.',
       'Yer adını bulmak için telefonunun kendi konum servisi (çoğu telefonda Google) kullanılır.',
       'İzin vermezsen vakitler İstanbul’a göre gösterilir.',
     ],
@@ -19,7 +19,7 @@ export const PRIVACY: { title: string; items: string[] }[] = [
     title: 'İnternete ne zaman bağlanır?',
     items: [
       'AlAdhan: namaz vakitleri ve hicrî tarih.',
-      'Open-Meteo: hava durumu.',
+      'MET Norway: hava durumu (CC BY 4.0).',
       'Al Quran Cloud ve Islamic Network: Kur’an meali ve tilavet.',
       'Radio Browser ve radyoların kendi yayın adresleri: radyo dinlerken.',
       'Expo ve GitHub: güncelleme kontrolü ve indirme.',
