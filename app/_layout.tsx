@@ -74,6 +74,8 @@ function Bootstrap() {
       router.navigate('/takip');
     } else if (data.kind === 'hijri') {
       router.navigate({ pathname: '/dualar-ramazan', params: { bolum: 'takvim' } });
+    } else if (data.kart) {
+      router.navigate({ pathname: '/kart', params: { tur: data.kart } });
     } else if (data.kind !== 'update') {
       router.navigate('/');
     } else if (data.update === 'apk') {

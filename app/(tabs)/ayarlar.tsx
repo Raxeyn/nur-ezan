@@ -71,7 +71,7 @@ export default function AyarlarScreen() {
       <PageHeader title="Ayarlar" subtitle="Taha’da reklam yok." />
 
       <GlassCard dense highlight>
-        <SettingRow icon="sparkles-outline" title="Taha Premium" subtitle="Rapor, hatim ve kaza planı, ayet kartı" onPress={() => router.push('/premium')} />
+        <SettingRow icon="sparkles-outline" title="Taha Premium" subtitle="Rapor, hatim ve kaza planı, özel kartlar" onPress={() => router.push('/premium')} />
       </GlassCard>
 
       <Section title="Görünüm" dense>

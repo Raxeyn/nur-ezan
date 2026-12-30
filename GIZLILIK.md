@@ -6,6 +6,7 @@ Son güncelleme: 30 Aralık 2026
 
 - Üyelik, reklam ve kullanım takibi yok.
 - Namaz takibin, zikirlerin ve ayarların yalnızca telefonunda durur. Geliştiriciye gönderilmez.
+- Karta koyduğun fotoğraf telefonunda işlenir; yalnızca sen paylaşırsan çıkar.
 
 ## Konum
 

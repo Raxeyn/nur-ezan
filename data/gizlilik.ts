@@ -4,7 +4,7 @@ export const PRIVACY_DATE = '30 Aralık 2026';
 export const PRIVACY: { title: string; items: string[] }[] = [
   {
     title: 'Kısaca',
-    items: ['Üyelik, reklam ve kullanım takibi yok.', 'Namaz takibin, zikirlerin ve ayarların yalnızca telefonunda durur. Geliştiriciye gönderilmez.'],
+    items: ['Üyelik, reklam ve kullanım takibi yok.', 'Namaz takibin, zikirlerin ve ayarların yalnızca telefonunda durur. Geliştiriciye gönderilmez.', 'Karta koyduğun fotoğraf telefonunda işlenir; yalnızca sen paylaşırsan çıkar.'],
   },
   {
     title: 'Konum',

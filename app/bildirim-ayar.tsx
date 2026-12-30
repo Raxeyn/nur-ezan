@@ -74,7 +74,7 @@ function SmartSection() {
       <SettingRow icon="volume-high-outline" title="Ezan sesi" subtitle={adhan ? label(adhan, 'Vakit girince ezan okunur') : 'Kapalı: vakit bildirimi sessiz gelir'} value={adhan > 0} onValueChange={(v) => setAll(v ? { mode: 'ezan', atTime: true, enabled: true } : { mode: 'sessiz' })} />
       <SettingRow icon="checkmark-done-outline" title="Namaz sonrası hatırlatma" subtitle="“Kıldım” düğmesiyle takibe ekle (sessiz)" value={settings.prayedReminder} onValueChange={(v) => update({ prayedReminder: v })} />
       <SettingRow icon="calendar-outline" title="Hicrî gün değişimi" subtitle="Her akşam ezanıyla yeni hicrî tarih (sessiz)" value={settings.hijriDayNotif} onValueChange={(v) => update({ hijriDayNotif: v })} />
-      <SettingRow icon="sparkles-outline" title="Mübarek günler" subtitle="Cuma, kandil, bayram ve Ramazan tebrikleri (sessiz)" value={settings.specialNotifs} onValueChange={(v) => update({ specialNotifs: v })} />
+      <SettingRow icon="sparkles-outline" title="Mübarek günler" subtitle="Kandilden bir akşam önce haber verir; cuma, kandil ve bayramda tebrik eder" value={settings.specialNotifs} onValueChange={(v) => update({ specialNotifs: v })} />
     </Section>
   );
 }

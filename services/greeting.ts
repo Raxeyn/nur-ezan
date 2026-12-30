@@ -3,6 +3,8 @@
  * Saf fonksiyonlar (ağ/depolama yok): vakit önbelleğindeki hicrî tarihle çevrimdışı da çalışır.
  */
 
+import { officialKandil } from '@/data/diniGunler';
+
 export type GreetingPeriod = 'gece' | 'seher' | 'sabah' | 'gun' | 'aksam';
 
 export interface Greeting {
@@ -105,7 +107,10 @@ export function specialDayFor(now: Date, today?: HijriLite, tomorrow?: HijriLite
         message: 'Yarın Kurban Bayramı. Arefe günü dualar kabul olur; arefeniz mübarek olsun.',
       };
     }
-    const kandil = KANDILLER.find((k) => k.month === next.month && k.day === next.day);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    // Diyanet'in listesi varsa o geçerlidir; yoksa hicrî hesaba bakılır
+    const official = officialKandil(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
+    const kandil = official === undefined ? KANDILLER.find((k) => k.month === next.month && k.day === next.day) : official;
     if (kandil) {
       return {
         id: kandil.id,
@@ -115,7 +120,7 @@ export function specialDayFor(now: Date, today?: HijriLite, tomorrow?: HijriLite
       };
     }
     // Regaib: Recep ayının ilk Cuma gecesi (Perşembe akşamı)
-    if (next.month === 7 && next.day >= 1 && next.day <= 7 && now.getDay() === 4) {
+    if (official === undefined && next.month === 7 && next.day >= 1 && next.day <= 7 && now.getDay() === 4) {
       return {
         id: 'regaib',
         emoji: '🕯️',

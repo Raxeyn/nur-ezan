@@ -1,3 +1,4 @@
+import { withOfficialDays } from '@/data/diniGunler';
 import { fetchJson, logWarn } from './http';
 import { KEYS, readJSON, writeJSON } from './storage';
 
@@ -65,6 +66,10 @@ async function buildYear(y: number): Promise<ReligiousEvent[]> {
 /** Yaklaşan dini günler (önbellekli, 30 günde bir yenilenir). */
 export async function getUpcomingEvents(currentHijriYear: number | undefined): Promise<ReligiousEvent[]> {
   const today = iso(new Date());
+  return withOfficialDays(await computedEvents(currentHijriYear, today)).filter((e) => e.date >= today);
+}
+
+async function computedEvents(currentHijriYear: number | undefined, today: string): Promise<ReligiousEvent[]> {
   const cache = await readJSON<EventsCache>(KEYS.events);
   const fresh = cache && Date.now() - cache.fetchedAt < 30 * 86400000 && (!currentHijriYear || cache.hijriYear === currentHijriYear);
   if (cache && fresh) return cache.events.filter((e) => e.date >= today);

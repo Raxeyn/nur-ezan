@@ -14,6 +14,7 @@ import { EsmaCard } from '@/components/esma/EsmaCard';
 import { TahaCard } from '@/components/taha/TahaCard';
 import { MarkaSimge } from '@/components/taha/Marka';
 import { Screen } from '@/components/Screen';
+import { SettingRow } from '@/components/SettingRow';
 import { TrackerCard } from '@/components/TrackerCard';
 import { Txt } from '@/components/Txt';
 import { DEFAULT_HOME_VIEW, FREE_HOME_VIEWS } from '@/constants/homeViews';
@@ -21,6 +22,7 @@ import { usePremium } from '@/context/PremiumContext';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { ayetOfDay } from '@/data/ayetler';
+import { TEBRIKLER } from '@/data/kartlar';
 import { duaOfDay } from '@/data/dualar';
 import { hadisOfDay } from '@/data/hadisler';
 import { useWeather } from '@/services/weatherService';
@@ -136,6 +138,7 @@ export default function HomeScreen() {
                 </Txt>
               </View>
             </View>
+            {TEBRIKLER.some((t) => t.id === special.id) ? <Button className="mt-3" variant="ghost" icon="paper-plane-outline" label="Kart hazırla ve gönder" onPress={() => router.push({ pathname: '/kart', params: { tur: special.id } })} /> : null}
           </GlassCard>
         </Animated.View>
       ) : null}
@@ -218,9 +221,13 @@ export default function HomeScreen() {
         <SpiritualCard icon="chatbubble-ellipses-outline" title="Günün Hadisi" arabic={hadis.arabic} meaning={hadis.meaning} source={hadis.ref} />
       </Animated.View>
 
+      <GlassCard className="mt-4" dense>
+        <SettingRow icon="image-outline" title="Kart tasarla" subtitle="Cuma, kandil ve ayet kartı hazırla, sevdiklerine gönder" onPress={() => router.push('/kart')} />
+      </GlassCard>
+
       {weather ? (
         <Txt variant="small" className="mt-6 text-center">
-          Hava durumu: Open-Meteo.com (CC BY 4.0)
+          Hava durumu: MET Norway (CC BY 4.0)
         </Txt>
       ) : null}
     </Screen>

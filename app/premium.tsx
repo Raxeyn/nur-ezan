@@ -10,11 +10,11 @@ import { Txt } from '@/components/Txt';
 import { usePremium } from '@/context/PremiumContext';
 import { PRICES, type PremiumFeature } from '@/services/premium';
 
-const FEATURES: { id: PremiumFeature; icon: IconName; title: string; text: string; path: '/rapor' | '/hatim' | '/kaza-plani' | '/ayet-karti' | '/ana-ekran-gorunumu' | '/widget-ayar' | '/kilit-ekrani' }[] = [
+const FEATURES: { id: PremiumFeature; icon: IconName; title: string; text: string; path: '/rapor' | '/hatim' | '/kaza-plani' | '/kart' | '/ana-ekran-gorunumu' | '/widget-ayar' | '/kilit-ekrani' }[] = [
   { id: 'rapor', icon: 'stats-chart-outline', title: 'Raporum', text: 'Namazların ay ay, yıl yıl nasıl gidiyor gör', path: '/rapor' },
   { id: 'hatim', icon: 'book-outline', title: 'Hatim planı', text: 'Bitirmek istediğin günü seç, her gün kaç sayfa okuyacağını söylesin', path: '/hatim' },
   { id: 'kazaPlani', icon: 'calendar-outline', title: 'Kaza planı', text: 'Borcunun hangi gün biteceğini bil, günlük payını takip et', path: '/kaza-plani' },
-  { id: 'kart', icon: 'image-outline', title: 'Ayet kartı', text: 'Ayet, hadis ve duaları güzel bir görsele çevirip paylaş', path: '/ayet-karti' },
+  { id: 'kart', icon: 'image-outline', title: 'Özel kartlar', text: 'Kart tasarlamak ücretsiz; Premium’da özel zeminler var ve Taha imzasını kaldırabilirsin', path: '/kart' },
   { id: 'gorunum', icon: 'grid-outline', title: 'Ana ekran görünümleri', text: 'On görünümün hepsi', path: '/ana-ekran-gorunumu' },
   { id: 'widget', icon: 'color-palette-outline', title: 'Widget tasarımı', text: 'Rengi, saydamlığı, yazısı ve düzeni sana göre', path: '/widget-ayar' },
   { id: 'kilit', icon: 'lock-screen', title: 'Kilit ekranı', text: 'Sıradaki vakit, telefona her baktığında', path: '/kilit-ekrani' },

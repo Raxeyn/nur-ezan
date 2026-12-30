@@ -6,7 +6,7 @@ import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
 import { ADHAN_SOUNDS, ALERT_SOUNDS, getAlertSound, getSound, LEGACY_ADHAN_CHANNEL_IDS, noVibrateChannelId, PRE_ALERT } from '@/constants/sounds';
 import { BRAND_ACCENT, notificationAccent } from '@/constants/theme';
 import { ayetOfDay } from '@/data/ayetler';
-import { getUpcomingEvents } from './eventsService';
+import { getUpcomingEvents, type ReligiousEvent } from './eventsService';
 import { flattenMoments, getCurrentAndNext, getTodayTimes, toDate, type DayTimes } from './prayerTimeService';
 import { loadTracker, NAMAZ_LABELS, type TrackedPrayer } from './prayerTracker';
 import type { PrayerNotif, Settings } from './settings';
@@ -24,11 +24,15 @@ export interface NurNotificationData extends Record<string, unknown> {
   update?: 'apk' | 'ota';
   /** Özel (kullanıcının eklediği) MP3 ezan: ön planda uygulama içinden çalınır */
   custom?: boolean;
+  /** Özel gün: dokununca açılacak kart şablonu (data/kartlar.ts) */
+  kart?: string;
 }
 
 const SCHEDULE_DAYS = 7;
 const MAX_PENDING = Platform.OS === 'ios' ? 60 : 120;
 const SILENT_CHANNEL_ID = 'nur-sessiz-v1';
+/** Cuma, kandil ve bayram mesajları: ekranın üstünde kısa süre görünür */
+export const SPECIAL_CHANNEL_ID = 'nur-ozel-gun-v1';
 /** Vakit bildirimi: ses yok, titreşim var / ses ve titreşim yok (sadece görsel) */
 const VAKIT_SILENT_VIBRATE_CHANNEL_ID = 'vakit-sessiz-v1';
 const VAKIT_VISUAL_CHANNEL_ID = 'vakit-gorsel-v1';
@@ -191,6 +195,14 @@ async function createChannels(): Promise<void> {
     importance: Notifications.AndroidImportance.DEFAULT,
     sound: null,
     enableVibrate: false,
+    lightColor: '#F5C26B',
+  });
+  await Notifications.setNotificationChannelAsync(SPECIAL_CHANNEL_ID, {
+    name: 'Cuma, Kandil ve Bayram',
+    description: 'Kandilden bir gün önce haber verir; cuma, kandil ve bayram günü tebrik eder',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: 'default',
+    vibrationPattern: [0, 200],
     lightColor: '#F5C26B',
   });
   await Notifications.setNotificationChannelAsync(NOTIFICATION_DEFAULT_CHANNEL_ID, {
@@ -433,6 +445,33 @@ export function scheduleAll(days: DayTimes[], settings: Settings): Promise<numbe
   return run;
 }
 
+/** Bir özel günün bildirimleri. Kandil akşam başlar; oruç tutmak isteyen sahura kalkabilsin diye bir akşam önce haber verilir. */
+export function specialDayMessages(ev: ReligiousEvent): { at: number; title: string; body: string; kart?: string }[] {
+  const id = ev.id.replace(/-\d+$/, '');
+  const morning = toDate(ev.date, '09:30').getTime();
+  if (ev.kind === 'kandil') {
+    const eve = new Date(toDate(ev.date, '20:00').getTime());
+    eve.setDate(eve.getDate() - 1);
+    const kadir = id === 'kadir';
+    return [
+      {
+        at: eve.getTime(),
+        title: `Yarın ${ev.name} 🌙`,
+        body: kadir ? 'Haberiniz olsun: yarın akşam Kadir Gecesi. Geceyi ibadet ve duayla geçirmeyi unutmayın.' : `Haberiniz olsun: yarın akşam ${ev.name}. Oruç tutmak isterseniz bu gece sahura kalkabilirsiniz.`,
+      },
+      {
+        at: morning,
+        title: 'Hayırlı Kandiller 🕌',
+        body: `Bu akşam ${ev.name}. Dualarınız kabul olsun. Dokun, sevdiklerine kart gönder.`,
+        kart: id,
+      },
+    ];
+  }
+  if (ev.kind === 'bayram') return [{ at: morning, title: `${ev.name}nız mübarek olsun 🌙`, body: 'Sevdiklerinizle huzurlu bir bayram dileriz. Dokun, bayram kartı gönder.', kart: id }];
+  if (ev.kind === 'ramazan') return [{ at: morning, title: 'Hayırlı Ramazanlar 🌙', body: 'Oruçlarınız ve dualarınız kabul olsun. Dokun, sevdiklerine kart gönder.', kart: id }];
+  return [{ at: morning, title: ev.name, body: 'Mübarek olsun, hayırlara vesile olsun.' }];
+}
+
 /** Bir vaktin alarm kimliği: her vakit ve gün için tektir; ikinci kurulum öncekinin üzerine yazar, çoğaltmaz. */
 const alarmId = (stage: 'at' | 'pre', m: { key: PrayerKey; day: DayTimes }) => `nur-${stage}-${m.day.date}-${m.key}`;
 /** Çalmasına bu kadar az kalan alarma dokunulmaz (iptal edilip yeniden kurulurken ezan kaçmasın) */
@@ -614,37 +653,24 @@ async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<num
       special.push({
         content: {
           title: 'Hayırlı Cumalar 🕌',
-          body: 'Cumanız mübarek olsun. Salavat ve dualarla bereketli bir gün dileriz.',
+          body: 'Cumanız mübarek, dualarınız kabul olsun. Dokun, sevdiklerine kart gönder.',
           color: BRAND_ACCENT,
-          data: { kind: 'special' } satisfies NurNotificationData,
+          data: { kind: 'special', kart: 'cuma' } satisfies NurNotificationData,
         },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dayDate.getTime(), channelId: SILENT_CHANNEL_ID },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dayDate.getTime(), channelId: SPECIAL_CHANNEL_ID },
       });
     }
   }
 
-  // Yaklaşan Kandil, Bayram ve Özel Günler için sessiz tebrik bildirimi
+  // Kandil: bir akşam önce haber, günü gelince tebrik. Bayram ve diğer özel günler: günü gelince tebrik.
   try {
     const events = settings.specialNotifs ? await getUpcomingEvents(days[0]?.hijri.year) : [];
-    for (const ev of events) {
-      const evAt = toDate(ev.date, '09:30').getTime();
-      if (evAt > minAt && evAt < horizon) {
-        const msg =
-          ev.kind === 'kandil'
-            ? `Hayırlı Kandiller · ${ev.name} 🕌 Bu mübarek gecede dualarınız kabul olsun.`
-            : ev.kind === 'bayram'
-              ? `Hayırlı Bayramlar · ${ev.name} 🌙 Sevdiklerinizle huzurlu bir bayram dileriz.`
-              : `${ev.name} Mübarek Olsun 🤍 Hayırlara vesile olsun.`;
-        special.push({
-          content: {
-            title: ev.name,
-            body: msg,
-            color: BRAND_ACCENT,
-            data: { kind: 'special' } satisfies NurNotificationData,
-          },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: evAt, channelId: SILENT_CHANNEL_ID },
-        });
-      }
+    for (const n of events.flatMap(specialDayMessages)) {
+      if (n.at <= minAt || n.at >= horizon) continue;
+      special.push({
+        content: { title: n.title, body: n.body, color: BRAND_ACCENT, data: { kind: 'special', ...(n.kart ? { kart: n.kart } : {}) } satisfies NurNotificationData },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, channelId: SPECIAL_CHANNEL_ID },
+      });
     }
   } catch {
     // çevrimdışı
