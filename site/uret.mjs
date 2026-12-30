@@ -1,6 +1,7 @@
 /**
  * Taha tanıtım sitesini üretir: node site/uret.mjs <çıktı klasörü>
- * Kendiliğinden güncellenenler: sürüm (GitHub), gizlilik politikası (GIZLILIK.md), kandil ve bayramlar (data/diniGunler.ts).
+ * Kendiliğinden güncellenenler: sürüm (GitHub), gizlilik politikası (GIZLILIK.md), kandil ve bayramlar (data/diniGunler.ts),
+ * günün ayeti ve hadisi (data/ayetler.ts, data/hadisler.ts).
  * Uygulama Play'e çıkınca ayar.json içindeki "playAdresi" doldurulur; düğmeler kendiliğinden açılır.
  */
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,16 +31,25 @@ const cagri = play
   ? `<div class="cagri"><a class="dugme" href="${esc(play)}">Google Play’den indir</a><small>Ücretsiz, reklamsız</small></div>`
   : `<div class="cagri"><span class="dugme bekle">Yakında Google Play’de</span><small>Ücretsiz inecek, reklamsız</small></div>`;
 
-/** Güneşin o vakitteki yeri */
-const gok = (x, y) => `<svg class="gok" viewBox="0 0 86 46" aria-hidden="true"><path d="M3 43Q43-34 83 43"/><circle cx="${x}" cy="${y}" r="7"/></svg>`;
-const telefon = (resim, alt, tembel = true) => `<div class="telefon"><img src="varlik/${resim}.webp" width="720" height="1280" alt="${esc(alt)}"${tembel ? ' loading="lazy"' : ''}></div>`;
+const telefon = (resim, alt) => `<div class="telefon"><img src="varlik/${resim}.webp" width="720" height="1280" alt="${esc(alt)}" loading="lazy"></div>`;
 
-const VAKITLER = [
-  { ad: 'Sabah', gok: gok(5, 39), zemin: 'linear-gradient(170deg,#0a3227,#0f1a40 18%,#2a2c68)', isik: '#f5c26b', baslik: 'Güne ezanla başla', resim: 'vakitler', alt: 'Taha ana ekranı: sıradaki vakit ve geri sayım', yazi: ['Bulunduğun yerin vakitleri kendiliğinden gelir. Vakit girince ezan okunur; istersen birkaç dakika önce haber verir.', 'Widget’ı ana ekrana koy, sıradaki vakti telefona her baktığında gör.'] },
-  { ad: 'Öğle', gok: gok(43, 5), zemin: 'linear-gradient(170deg,#2a2c68,#0e4256 20%,#12586a)', isik: '#ffd27a', baslik: 'Birkaç sayfa Kur’an', resim: 'mushaf', alt: 'Mushaf sayfası, Fâtiha sûresi', yazi: ['Mushaf sayfalarını çevir, okunuşuna ve mealine bak. Harfleri yeni öğreniyorsan Elif-Bâ dersleri seni bekliyor.', 'Hatim planı kurarsan her gün kaç sayfa okuyacağını Taha söyler. Bir gün aksarsa kalanı günlere yeniden böler.'] },
-  { ad: 'İkindi', gok: gok(63, 15), zemin: 'linear-gradient(170deg,#12586a,#4a3114 22%,#75501c)', isik: '#ffc05e', baslik: 'Hiç kılmadıysan, birlikte kılalım', resim: 'benimle-kil', alt: 'Benimle Kıl ekranı: akşam farzı, 3 rekat', yazi: ['Benimle Kıl, ne yapacağını ve ne okuyacağını adım adım gösterir. Erkek ve kadın kılınışı ayrıdır.', 'Acele yok, yargı yok. Akşamın üç rekat farzıyla başlayabilirsin.'] },
-  { ad: 'Akşam', gok: gok(81, 39), zemin: 'linear-gradient(170deg,#75501c,#5a2230 24%,#84382f)', isik: '#ffc08a', baslik: 'Kandilini kendi kartınla kutla', resim: 'kart', alt: 'Kart tasarlama ekranı: Miraç Kandiliniz mübarek olsun', yazi: ['Taha kandili bir akşam önceden haber verir. Oruç tutmak isteyen sahura yetişir.', 'Cuma, kandil ve bayramlar için zemini seç, sözünü yaz, istersen fotoğrafını koy. Kartını WhatsApp’tan ya da hikâyenden paylaş.'] },
-  { ad: 'Yatsı', gok: '<svg class="gok" viewBox="0 0 86 46" aria-hidden="true"><path d="M3 43Q43-34 83 43"/><circle cx="43" cy="26" r="7"/></svg>', zemin: 'linear-gradient(170deg,#84382f,#10153a 26%,#1a1f4a)', isik: '#f0cf8b', baslik: 'Günün nasıl geçti, bak', resim: 'rapor', alt: 'Raporum ekranı: aylık namaz takvimi', yazi: ['Kıldığın vakte dokun, işaretlensin. Kaza borcunu yaz, her gün birkaç namazla ne zaman biteceğini öğren.', 'Kayıtların telefonunda kalır. Kimse görmez, geliştirici bile.'] },
+const metinler = (dosya) => {
+  const l = [...readFileSync(join(kok, dosya), 'utf8').matchAll(/\{ arabic: '([^']+)', meaning: '([^']+)', ref: '([^']+)' \}/g)].map(([, a, m, r]) => ({ a, m, r }));
+  if (!l.length) throw new Error(`${dosya} okunamadı`);
+  return l;
+};
+const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+const sehirler = JSON.parse(readFileSync(join(site, 'sehirler.json'), 'utf8'));
+
+const EKRANLAR = [
+  ['vakitler', 'Sıradaki vakit ve geri sayım'],
+  ['takip', 'Namaz takibi'],
+  ['benimle-kil', 'Adım adım namaz'],
+  ['mushaf', 'Mushaf sayfaları'],
+  ['kart', 'Kart tasarlama'],
+  ['gorunumler', 'Ana ekran görünümleri'],
+  ['hatim', 'Hatim planı'],
+  ['rapor', 'Aylık rapor'],
 ];
 
 const SORULAR = [
@@ -55,21 +65,42 @@ const kafa = (baslik, aciklama, yol) => `<!DOCTYPE html>
 <title>${baslik}</title><meta name="description" content="${aciklama}"><meta name="theme-color" content="#03120d">
 <meta property="og:title" content="${baslik}"><meta property="og:description" content="${aciklama}"><meta property="og:type" content="website">
 <meta property="og:image" content="${ayar.adres}varlik/paylas.png"><meta property="og:locale" content="tr_TR"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="${yol}varlik/simge.png"><link rel="stylesheet" href="${yol}stil.css"></head>`;
-const ust = (yol) => `<header class="ust"><div class="ic"><a class="marka" href="${yol || './'}"><img src="${yol}varlik/simge.png" alt="" width="42" height="42">Taha</a>
-<nav aria-label="Sayfa"><a href="${yol}#gun">Neler var?</a> &emsp;<a href="${yol}#kandiller">Kandiller</a> &emsp;<a href="${yol}#ucret">Ücret</a></nav></div></header>`;
+<link rel="icon" href="${yol}varlik/simge.png"><link rel="stylesheet" href="${yol}stil.css">
+<script>try{const t=JSON.parse(localStorage.getItem('taha-tema'));if(t)document.documentElement.dataset.tema=t}catch{}</script></head>`;
+const ust = (yol, tema) => `<header class="ust"><div class="ic"><a class="marka" href="${yol || './'}"><img src="${yol}varlik/simge.png" alt="" width="42" height="42">Taha</a>
+<nav aria-label="Sayfa"><a href="${yol}#ozellikler">Özellikler</a><a href="${yol}#ekranlar">Ekranlar</a><a href="${yol}#kandiller">Kandiller</a><a href="${yol}#ucret">Ücret</a></nav>${tema ? '<button class="tema" id="tema" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>' : ''}</div></header>`;
 const alt = (yol) => `<div class="alt"><a href="${yol}gizlilik/">Gizlilik politikası</a><a href="https://github.com/Raxeyn/nur-ezan/issues">Bize yaz</a>${surum ? `<span>Son sürüm ${esc(surum.ad)}, ${surum.gun}</span>` : ''}</div>`;
 
 const ana = `${kafa('Taha · Ezan ve namaz rehberi', 'Ezan vakitleri, Kur’an, kıble, namaz takibi ve adım adım namaz rehberi. Ücretsiz ve reklamsız.', '')}
-<body>${ust('')}
+<body>${ust('', true)}
 <main>
 <section class="giris"><div class="ic">
 <div><h1>Beş vaktin yol arkadaşı</h1><p>Taha ezanı vaktinde duyurur, kıbleyi gösterir, Kur’an’da kaldığın yeri açar. Namazı hiç bilmiyorsan adım adım öğretir.</p>${cagri}</div>
-<div class="sahne"><img class="cami" src="varlik/cami.webp" alt="" width="560" height="560">${telefon('takip', 'Taha namaz takibi ekranı', false)}</div>
+<div class="canli" id="canli" data-vakit="yatsi">
+<label class="sehir"><span class="gizli">Şehir</span><select id="sehir"></select></label>
+<p class="ust-yazi">Sıradaki vakit</p><p class="ad" id="ad" aria-live="polite">Vakitler geliyor</p><p class="kalan" id="kalan" role="timer">--:--:--</p>
+<div class="yol"><i id="ilerleme"></i></div><div id="durum"></div>
+<ol id="liste">${['İmsak', 'Güneş', 'Öğle', 'İkindi', 'Akşam', 'Yatsı'].map((v) => `<li><span>${v}</span><b>--:--</b></li>`).join('')}</ol>
+<img src="varlik/cami.webp" alt="" width="190" height="190"></div>
 </div></section>
-<ol class="vakitler" id="gun">
-${VAKITLER.map((v) => `<li class="bolum" style="--zemin:${v.zemin};--isik:${v.isik}"><div class="ic"><div><span class="vakit">${v.gok}${v.ad}</span><h2>${v.baslik}</h2>${v.yazi.map((y) => `<p>${y}</p>`).join('')}</div>${telefon(v.resim, v.alt)}</div></li>`).join('\n')}
-</ol>
+
+<section class="gunluk"><div class="ic">
+${[['ayet', 'Günün ayeti'], ['hadis', 'Günün hadisi']].map(([id, b]) => `<article id="${id}"><h2>${b}</h2><p lang="ar" dir="rtl"></p><blockquote></blockquote><footer><cite></cite><button type="button">Paylaş</button></footer></article>`).join('')}
+</div></section>
+
+<section class="ozellik" id="ozellikler"><div class="ic"><h2>Gününe eşlik eden her şey</h2>
+<div class="izgara">
+<article class="k-kil"><div><h3>Hiç kılmadıysan, birlikte kılalım</h3><p>Benimle Kıl ne yapacağını ve ne okuyacağını adım adım gösterir. Erkek ve kadın kılınışı ayrıdır. Acele yok, yargı yok.</p></div>${telefon('benimle-kil', 'Benimle Kıl ekranı')}</article>
+<article class="k-kandil"><h3>Kandili kaçırma</h3><p>Bir akşam önceden haber gelir, oruç tutmak isteyen sahura yetişir.</p><div class="bildirim"><img src="varlik/simge.png" alt="" width="38" height="38"><div><b>Yarın Miraç Kandili</b><span>Oruç tutmak isterseniz bu gece sahura kalkabilirsiniz.</span></div></div></article>
+<article class="k-tema"><strong>34</strong><h3>renk teması</h3><p>On farklı ana ekran görünümüyle birlikte.</p></article>
+<article class="k-kart"><img src="varlik/ornek-kart.webp" width="760" height="758" alt="Taha ile hazırlanmış Miraç Kandili kartı" loading="lazy"><div><h3>Kendi kartını tasarla</h3><p>Cuma, kandil ve bayramlar için zemini seç, sözünü yaz, istersen fotoğrafını koy. WhatsApp’tan ya da hikâyenden gönder.</p></div></article>
+<article class="k-kuran"><p lang="ar" dir="rtl" aria-hidden="true">ٱقْرَأْ</p><h3>Kur’an her an yanında</h3><p>Mushaf sayfaları, okunuş, meal ve sıfırdan başlayanlar için Elif-Bâ dersleri.</p></article>
+<article class="k-gizli"><h3>Kaydın sende kalır</h3><p>Namaz ve kaza takibin yalnızca telefonunda durur. Üyelik yok, reklam yok.</p></article>
+</div></div></section>
+
+<section class="ekranlar" id="ekranlar"><div class="ic bas"><h2>İçinden görüntüler</h2><div class="oklar"><button type="button" id="geri" aria-label="Önceki ekran">‹</button><button type="button" id="ileri" aria-label="Sonraki ekran">›</button></div></div>
+<ul id="serit" tabindex="0" aria-label="Uygulama ekranları">${EKRANLAR.map(([r, y]) => `<li>${telefon(r, y)}<span>${y}</span></li>`).join('')}</ul></section>
+
 <section class="takvim" id="kandiller"><div class="ic"><div><h2>${[...new Set(gunler.map((g) => g.tarih.slice(0, 4)))].join(' ve ')} kandilleri ve bayramları</h2><p>Tarihler Diyanet’in ilan ettiği listeye göredir. Kandiller, yazan günün akşamı başlar.</p></div>
 <ul class="gunler">${gunler.map((g) => `<li data-gun="${g.tarih}"><span>${esc(g.ad)}</span><time datetime="${g.tarih}">${uzun(g.tarih)}</time></li>`).join('')}</ul></div></section>
 <section class="ucret" id="ucret"><div class="ic"><h2>İbadet ücretsiz, süsü isteğe bağlı</h2><p>Reklam hiç yok. Premium alanlar Taha’nın gelişmesine destek olur.</p>
@@ -79,16 +110,9 @@ ${play ? '' : '<p>Premium, uygulama Google Play’e çıkınca satın alınabile
 <section class="soru"><div class="ic"><h2>Merak edilenler</h2>${SORULAR.map(([s, c]) => `<details><summary>${s}</summary><p>${c}</p></details>`).join('')}</div></section>
 </main>
 <footer class="son"><div class="ic"><img src="varlik/cami.webp" alt="" width="190" height="190" loading="lazy"><h2>Bir sonraki vakitte görüşelim</h2>${cagri}${alt('')}</div></footer>
-<script>
-{
-  const d = new Date(), p = (n) => String(n).padStart(2, '0'), bugun = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-  let bulundu = false;
-  for (const li of document.querySelectorAll('[data-gun]')) {
-    if (li.dataset.gun < bugun) li.classList.add('gecti');
-    else if (!bulundu) { bulundu = true; li.classList.add('sirada'); }
-  }
-}
-</script>
+<script type="application/json" id="sehir-veri">${json(sehirler)}</script>
+<script type="application/json" id="gunluk-veri">${json({ ayet: metinler('data/ayetler.ts'), hadis: metinler('data/hadisler.ts') })}</script>
+<script src="canli.js"></script>
 </body></html>
 `;
 
@@ -109,11 +133,13 @@ const politika =
       if (l.startsWith('## ')) return `${kapat()}<h2>${satir(l.slice(3))}</h2>`;
       return `${kapat()}<p>${satir(l)}</p>`;
     })
-    .join('\n') + kapat();
+    .join('\n') +
+  kapat() +
+  '<h2>Bu web sitesi</h2><ul><li>Çerez, reklam ve ziyaretçi takibi yoktur.</li><li>Vakitleri göstermek için seçtiğin şehrin koordinatı AlAdhan servisine gönderilir; kendi konumun istenmez. Seçtiğin şehir ve görünüm yalnızca tarayıcında saklanır.</li></ul>';
 
 mkdirSync(join(out, 'gizlilik'), { recursive: true });
 cpSync(join(site, 'varlik'), join(out, 'varlik'), { recursive: true });
-cpSync(join(site, 'stil.css'), join(out, 'stil.css'));
+for (const d of ['stil.css', 'canli.js']) cpSync(join(site, d), join(out, d));
 writeFileSync(join(out, 'index.html'), ana);
 writeFileSync(join(out, 'gizlilik/index.html'), `${kafa('Gizlilik politikası · Taha', 'Taha uygulamasının gizlilik politikası', '../')}<body class="yazi">${ust('../')}<main>${politika}${alt('../')}</main></body></html>\n`);
 writeFileSync(join(out, '.nojekyll'), '');
