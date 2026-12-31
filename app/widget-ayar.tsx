@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { PremiumGate } from '@/components/PremiumGate';
 import { Section } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
 import { SettingRow } from '@/components/SettingRow';
@@ -16,6 +15,7 @@ import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { DEFAULT_WIDGET, type WidgetDesign, type WidgetLayout, type WidgetSettings, type WidgetShow } from '@/services/settings';
+import { HAS_LOCK_SCREEN } from '@/services/magaza';
 import { syncWidgetData } from '@/services/widgetService';
 import { WIDGET_BG_PRESETS } from '@/services/widgetStyle';
 import { isWidgetModuleAvailable } from '@/modules/nur-widget';
@@ -46,7 +46,7 @@ export default function WidgetAyarScreen() {
 
   return (
     <SubScreen title="Widget Düzenle" subtitle="Ana ekran widget'larının görünümü. Değişiklikler anında kaydedilir ve uygulanır.">
-      <PremiumGate feature="widget" pitch="Widget’ın rengini, saydamlığını, yazı boyutunu ve düzenini kendine göre ayarla. Hazır widget herkese ücretsizdir.">
+      <>
         <View className="mt-5">
           <WidgetPreview settings={settings} />
           <Txt variant="small" className="mt-2 text-center">
@@ -144,7 +144,7 @@ export default function WidgetAyarScreen() {
           </Section>
         ) : null}
 
-        {Platform.OS === 'android' ? (
+        {Platform.OS === 'android' && HAS_LOCK_SCREEN ? (
           <Section title="Kilit ekranı" dense>
             <SettingRow icon="lock-screen" title="Vakti kilit ekranında göster" subtitle="Widget'lar ana ekran içindir; kilit ekranı buradan açılır" onPress={() => router.push('/kilit-ekrani')} />
           </Section>
@@ -175,7 +175,7 @@ export default function WidgetAyarScreen() {
             {Platform.OS === 'android' ? "Widget eklemek için ana ekranda boş bir yere uzun basın → Widget'lar → Taha." : ''}
           </Txt>
         </Section>
-      </PremiumGate>
+      </>
     </SubScreen>
   );
 }

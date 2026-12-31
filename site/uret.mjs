@@ -53,7 +53,7 @@ const EKRANLAR = [
 ];
 
 const SORULAR = [
-  ['Taha ücretli mi?', 'Ezan, vakitler, bildirimler, Kur’an, kıble, dualar, Benimle Kıl, namaz takibi ve kart tasarlama ücretsizdir. İsteyen, planlama ve görünüm özellikleri için Premium alır.'],
+  ['Taha ücretli mi?', 'Hayır. Bütün özellikleri ücretsizdir; uygulama içinde satın alma ve reklam yoktur. Tek karşılığı duanız.'],
   ['Vakitler Diyanet’le aynı mı?', 'Vakitler Diyanet’in hesaplama yöntemiyle bulunduğun yere göre hesaplanır. Arada bir iki dakika fark olabilir; tereddütte Diyanet takvimine bakmanı öneririz.'],
   ['İnternet olmadan çalışır mı?', 'Vakitler 30 gün için telefonda saklanır. Kur’an metni ve okunuşu da internetsiz açılır. Radyo, tilavet ve hava durumu için internet gerekir.'],
   ['Hangi telefonlarda çalışır?', 'Android telefonlarda. iPhone sürümü şu an yok.'],
@@ -68,8 +68,8 @@ const kafa = (baslik, aciklama, yol) => `<!DOCTYPE html>
 <link rel="icon" href="${yol}varlik/simge.png"><link rel="stylesheet" href="${yol}stil.css">
 <script>try{const t=JSON.parse(localStorage.getItem('taha-tema'));if(t)document.documentElement.dataset.tema=t}catch{}</script></head>`;
 const ust = (yol, tema) => `<header class="ust"><div class="ic"><a class="marka" href="${yol || './'}"><img src="${yol}varlik/simge.png" alt="" width="42" height="42">Taha</a>
-<nav aria-label="Sayfa"><a href="${yol}#ozellikler">Özellikler</a><a href="${yol}#ekranlar">Ekranlar</a><a href="${yol}#kandiller">Kandiller</a><a href="${yol}#ucret">Ücret</a></nav>${tema ? '<button class="tema" id="tema" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>' : ''}</div></header>`;
-const alt = (yol) => `<div class="alt"><a href="${yol}gizlilik/">Gizlilik politikası</a><a href="${yol}sartlar/">Hizmet şartları</a><a href="https://github.com/Raxeyn/nur-ezan/issues">Bize yaz</a>${surum ? `<span>Son sürüm ${esc(surum.ad)}, ${surum.gun}</span>` : ''}</div>`;
+<nav aria-label="Sayfa"><a href="${yol}#ozellikler">Özellikler</a><a href="${yol}#ekranlar">Ekranlar</a><a href="${yol}#kandiller">Kandiller</a><a href="${yol}#ucret">Ücretsiz</a></nav>${tema ? '<button class="tema" id="tema" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>' : ''}</div></header>`;
+const alt = (yol) => `<div class="alt"><a href="${yol}gizlilik/">Gizlilik politikası</a><a href="${yol}sartlar/">Hizmet şartları</a><a href="https://github.com/tahaezan/tahaezan.github.io/issues">Bize yaz</a>${surum ? `<span>Son sürüm ${esc(surum.ad)}, ${surum.gun}</span>` : ''}</div>`;
 
 const ana = `${kafa('Taha · Ezan ve namaz rehberi', 'Ezan vakitleri, Kur’an, kıble, namaz takibi ve adım adım namaz rehberi. Ücretsiz ve reklamsız.', '')}
 <body>${ust('', true)}
@@ -103,10 +103,9 @@ ${[['ayet', 'Günün ayeti'], ['hadis', 'Günün hadisi']].map(([id, b]) => `<ar
 
 <section class="takvim" id="kandiller"><div class="ic"><div><h2>${[...new Set(gunler.map((g) => g.tarih.slice(0, 4)))].join(' ve ')} kandilleri ve bayramları</h2><p>Tarihler Diyanet’in ilan ettiği listeye göredir. Kandiller, yazan günün akşamı başlar.</p></div>
 <ul class="gunler">${gunler.map((g) => `<li data-gun="${g.tarih}"><span>${esc(g.ad)}</span><time datetime="${g.tarih}">${uzun(g.tarih)}</time></li>`).join('')}</ul></div></section>
-<section class="ucret" id="ucret"><div class="ic"><h2>İbadet ücretsiz, süsü isteğe bağlı</h2><p>Reklam hiç yok. Premium alanlar Taha’nın gelişmesine destek olur.</p>
-<div class="iki"><div><h3>Herkese</h3><p class="fiyat">Ücretsiz</p><ul><li>Vakitler, ezan ve bildirimler</li><li>Kur’an, meal, okunuş ve Elif-Bâ</li><li>Kıble, dualar, zikirmatik ve radyo</li><li>Benimle Kıl</li><li>Namaz ve kaza takibi</li><li>Kart tasarlama</li></ul></div>
-<div><h3>Premium</h3><p class="fiyat">Ayda 200 TL ya da bir kez 500 TL</p><ul><li>Raporum: aylık ve yıllık görünüm</li><li>Hatim planı ve kaza planı</li><li>On ana ekran görünümünün hepsi</li><li>Widget’ı kendine göre tasarlama</li><li>Özel kart zeminleri, imzasız kart</li></ul></div></div>
-${play ? '' : '<p>Premium, uygulama Google Play’e çıkınca satın alınabilecek.</p>'}</div></section>
+<section class="ucret" id="ucret"><div class="ic"><h2>Tek ücreti, duanız</h2><p>Taha tamamen ücretsizdir; satın alma ve reklam yoktur. Dua ederseniz çok seviniriz.</p>
+<div class="iki"><div><h3>Günlük ibadet</h3><ul><li>Vakitler, ezan ve bildirimler</li><li>Kur’an, meal, okunuş ve Elif-Bâ</li><li>Kıble, dualar, zikirmatik ve radyo</li><li>Benimle Kıl</li><li>Namaz ve kaza takibi</li></ul></div>
+<div><h3>Plan ve görünüm</h3><ul><li>Raporum: aylık ve yıllık görünüm</li><li>Hatim planı ve kaza planı</li><li>On ana ekran görünümü</li><li>Widget’ı kendine göre tasarlama</li><li>Tebrik kartı tasarlama</li></ul></div></div></div></section>
 <section class="soru"><div class="ic"><h2>Merak edilenler</h2>${SORULAR.map(([s, c]) => `<details><summary>${s}</summary><p>${c}</p></details>`).join('')}</div></section>
 </main>
 <footer class="son"><div class="ic"><img src="varlik/cami.webp" alt="" width="190" height="190" loading="lazy"><h2>Bir sonraki vakitte görüşelim</h2>${cagri}${alt('')}</div></footer>

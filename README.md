@@ -16,8 +16,9 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 - **Ayarlar:** Ezan sesi (İstanbul, Mekke, Medine veya özel ses), "Ezana 5 Dk Kala" uyarısı, Hafif Mod, pil optimizasyonu yönlendirmeleri ve güncelleme kontrolü.
 - **Yedek:** Ayarlar → Yedekle ve geri yükle (`services/backup.ts`); dosya kullanıcının seçtiği yere kaydedilir. **Gizlilik:** `GIZLILIK.md` ve uygulama içi sayfa.
 - **İmza:** kendi anahtarımızla imzalama `IMZA.md` içinde anlatılır.
-- **Premium:** erişim kuralları `services/premium.ts`, ekran `app/premium.tsx`; Raporum, Hatim planı, Kaza planı. Kart tasarlama (`app/kart.tsx`) ücretsizdir ve altında Taha imzası taşır; Premium’da imza kaldırılabilir. GitHub sürümünde hepsi açıktır, satış yalnızca `TAHA_STORE=play` derlemesinde olur.
+- **Ücretsiz:** bütün özellikler herkese açıktır, satın alma yoktur; dua isteği sayfası `app/destek.tsx`. Dağıtım farkları `services/magaza.ts`.
 - **Mübarek günler:** resmî tarihler `data/diniGunler.ts` (her yıl sonunda yeni yılı ekleyin); kandilden bir akşam önce ve günü gelince bildirim.
+- **Google Play sürümü:** `play` dalına gönderilince `.github/workflows/play.yml` mağaza dosyasını (AAB) derler. Farkları `app.config.ts` (izinler, OTA kapalı) ve `scripts/play-hazirla.js` içindedir.
 - **Çevrimdışı:** AlAdhan API'den (Diyanet metodu, `method=13`) 30 günlük vakit alınır ve cihazda saklanır.
 - **Widget'lar:** Android'de Namaz Vakitleri (camili), Kilit Ekranı Vakti (Samsung: LockStar), Günün Ayeti, Hicrî Takvim ve Günlük Dua. Cami çizimi `scripts/widget-art.py` ile üretilir. iOS için şablon `widgets/ios/` klasöründe.
 - **Güncelleme:** Arayüz değişiklikleri `expo-updates` ile OTA gelir (açılışta sessizce indirilir, sonraki açılışta ya da onayla uygulanır). Yeni APK sadece yerel (native) bir değişiklik olduğunda önerilir.

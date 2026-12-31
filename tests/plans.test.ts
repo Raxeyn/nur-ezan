@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
 import * as P from '@/services/plans';
-import { hasAccess } from '@/services/premium';
 import { emptyTracker, TRACKED, type PrayerMark, type TrackerState } from '@/services/prayerTracker';
 import { codeOfSymbol, describeWeather } from '@/services/weatherService';
 
@@ -35,12 +34,6 @@ test('rapor: kayıttan önceki günler, muaf vakitler ve bugünün boşları say
   expect(r.byPrayer.imsak).toEqual({ prayed: 2, expected: 3 });
   expect(P.reportOf(emptyTracker(), '2026-12-01', T, T).expected).toBe(0);
   expect(P.bestStreak({ ...t, days: { '2026-12-01': day('kilindi'), '2026-12-02': day('muaf'), '2026-12-03': day('cemaat'), '2026-12-05': day('kilindi') } })).toBe(2);
-});
-
-test('Premium: GitHub sürümünde hepsi açık; Play’de eskiler yalnızca eski özellikleri görür', () => {
-  const e = { store: 'play', owned: false, legacy: false } as const;
-  expect(hasAccess('rapor', { ...e, store: 'github' })).toBe(true);
-  expect([hasAccess('gorunum', e), hasAccess('gorunum', { ...e, legacy: true }), hasAccess('rapor', { ...e, legacy: true }), hasAccess('rapor', { ...e, owned: true })]).toEqual([false, true, false, true]);
 });
 
 test('MET Norway simgeleri', () => {

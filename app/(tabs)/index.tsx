@@ -17,8 +17,6 @@ import { Screen } from '@/components/Screen';
 import { SettingRow } from '@/components/SettingRow';
 import { TrackerCard } from '@/components/TrackerCard';
 import { Txt } from '@/components/Txt';
-import { DEFAULT_HOME_VIEW, FREE_HOME_VIEWS } from '@/constants/homeViews';
-import { usePremium } from '@/context/PremiumContext';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { ayetOfDay } from '@/data/ayetler';
@@ -40,9 +38,7 @@ export default function HomeScreen() {
   const theme = useTheme();
   const h = useHaptics();
   const lite = settings.liteMode;
-  const { can } = usePremium();
-  // Premium biterse ana ekran ücretsiz görünüme döner; seçim saklı kalır
-  const homeView = can('gorunum') || FREE_HOME_VIEWS.includes(settings.homeView) ? settings.homeView : DEFAULT_HOME_VIEW;
+  const { homeView } = settings;
   const { width } = useWindowDimensions();
   const minute = useNow(30000);
   const [tick, setTick] = useState(0);

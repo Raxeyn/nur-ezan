@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { GlassCard } from '@/components/GlassCard';
 import { Icon } from '@/components/Icon';
-import { PremiumGate } from '@/components/PremiumGate';
 import { Section } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
 import { StateView } from '@/components/StateView';
@@ -50,9 +49,7 @@ function Arrow({ back, onPress, disabled }: { back?: boolean; onPress: () => voi
 export default function RaporScreen() {
   return (
     <SubScreen title="Raporum" subtitle="Namaz takibinden hesaplanır, telefonundan çıkmaz." back="Geri">
-      <PremiumGate feature="rapor" pitch="Hangi vakitte güçlüsün, hangisi zorluyor? Raporum namazlarını ay ay ve yıl yıl gösterir.">
-        <Report />
-      </PremiumGate>
+      <Report />
     </SubScreen>
   );
 }

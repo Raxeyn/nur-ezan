@@ -13,7 +13,6 @@ export const KEYS = {
   esma: 'nur.esma.v1',
   hatim: 'nur.hatim.v1',
   kazaPlan: 'nur.kaza.plan.v1',
-  premium: 'nur.premium.v1',
   elifba: 'nur.elifba.v1',
   radio: 'nur.radio.stations.v3',
   radioFavorites: 'nur.radio.favorites.v1',

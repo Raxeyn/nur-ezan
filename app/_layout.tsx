@@ -12,7 +12,6 @@ import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { UpdateModal } from '@/components/UpdateModal';
 import { WelcomeModal } from '@/components/WelcomeModal';
-import { PremiumProvider } from '@/context/PremiumContext';
 import { PrayerProvider } from '@/context/PrayerContext';
 import { SettingsProvider, useSettings } from '@/context/SettingsContext';
 import { TrackerProvider, useTracker } from '@/context/TrackerContext';
@@ -140,11 +139,9 @@ export default function RootLayout() {
       <SettingsProvider>
         <PrayerProvider>
           <ThemeProvider>
-            <PremiumProvider>
             <TrackerProvider>
               <Bootstrap />
             </TrackerProvider>
-            </PremiumProvider>
           </ThemeProvider>
         </PrayerProvider>
       </SettingsProvider>

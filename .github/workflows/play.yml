@@ -1,0 +1,87 @@
+name: Google Play dosyası (AAB)
+
+# "play" dalına her push'ta ya da elle: Google Play'e yüklenecek .aab dosyasını derler, Taha'nın anahtarıyla imzalar ve
+# "ön sürüm" olarak ekler. Ön sürümler telefonlardaki uygulamaya güncelleme olarak ÖNERİLMEZ.
+
+on:
+  push:
+    branches: [play]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: play
+  cancel-in-progress: true
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      TAHA_STORE: play
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.daemon=false
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      # GitHub sürümünden (kod = çalıştırma + 100) her zaman büyük: o sürümün üstüne kurulabilsin
+      - name: Sürüm numarası
+        run: |
+          echo "APP_VERSION=1.2.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 100000))" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: node scripts/play-hazirla.js
+      - run: npx expo prebuild --platform android --no-install --clean
+      - name: AAB derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+      - name: İzinleri denetle
+        run: |
+          M=$(find android/app/build/intermediates -path '*merged_manifest*' -name AndroidManifest.xml | grep -i release | head -1)
+          grep -o 'uses-permission[^>]*android:name="[^"]*"' "$M" | grep -o 'permission\.[A-Z_]*\|vending.BILLING' | sort -u
+          for x in REQUEST_INSTALL_PACKAGES USE_EXACT_ALARM REQUEST_IGNORE_BATTERY_OPTIMIZATIONS SYSTEM_ALERT_WINDOW BIND_ACCESSIBILITY_SERVICE vending.BILLING; do
+            if grep -q "$x" "$M"; then echo "::error::Play sürümünde olmaması gereken izin: $x"; exit 1; fi
+          done
+      - name: İmzala
+        env:
+          KS_BASE64: ${{ secrets.TAHA_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.TAHA_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KS_BASE64" ]; then echo "::error::İmza anahtarı yok (IMZA.md)"; exit 1; fi
+          KS="$RUNNER_TEMP/taha.p12"; trap 'rm -f "$KS"' EXIT
+          (umask 077; printf '%s' "$KS_BASE64" | base64 -di > "$KS")
+          mkdir -p dist; OUT="dist/Taha-Play-v${APP_VERSION}.aab"
+          cp android/app/build/outputs/bundle/release/app-release.aab in.aab
+          # Gradle'ın hata ayıklama imzası kaldırılır
+          zip -qd in.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/MANIFEST.MF' || true
+          jarsigner -keystore "$KS" -storetype PKCS12 -storepass:env KS_PASS -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$OUT" in.aab taha > /dev/null
+          jarsigner -verify "$OUT" | grep -q 'jar verified'
+          keytool -printcert -jarfile "$OUT" | grep -E 'Owner|SHA256:'
+          keytool -printcert -jarfile "$OUT" | grep -q 'CN=Taha'
+          ls -lh dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: play-v${{ env.APP_VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: Google Play dosyası v${{ env.APP_VERSION }}
+          body: Bu dosya telefona kurulmaz; Play Console'a yüklemek içindir.
+          files: dist/*.aab
+          prerelease: true
+          make_latest: false
