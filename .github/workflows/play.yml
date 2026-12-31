@@ -85,3 +85,9 @@ jobs:
           files: dist/*.aab
           prerelease: true
           make_latest: false
+      - name: Google Play kapalı testine gönder
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::notice::Play anahtarı yok; dosya elle yüklenecek."; exit 0; fi
+          node scripts/play-yukle.mjs "dist/Taha-Play-v${APP_VERSION}.aab" "$APP_VERSION"
