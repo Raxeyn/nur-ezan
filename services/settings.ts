@@ -35,7 +35,15 @@ export type PrayerNotifs = Record<PrayerKey, PrayerNotif>;
 
 export type WidgetLook = 'tema' | 'cam' | 'gece' | 'siyah' | 'zumrut' | 'turkuaz' | 'kehribar' | 'gul' | 'mor' | 'krem' | 'inci';
 const WIDGET_LOOK_IDS: WidgetLook[] = ['tema', 'cam', 'gece', 'siyah', 'zumrut', 'turkuaz', 'kehribar', 'gul', 'mor', 'krem', 'inci'];
-export type StickyBarStyle = 'detailed' | 'compact' | 'spiritual';
+/** Bildirim kartı stilleri (NurPrayerNotification.java aynı adları okur) */
+export const STICKY_STYLES = [
+  { id: 'detailed', label: 'Cam', hint: 'Geri sayım ve günün altı vakti' },
+  { id: 'sky', label: 'Gökyüzü', hint: 'Vaktin göğü, cami ve altı vakit' },
+  { id: 'ring', label: 'Halka', hint: 'Vakit yaklaştıkça dolan halka' },
+  { id: 'spiritual', label: 'Ayetli', hint: 'Vakitlerin altında günün ayeti' },
+  { id: 'compact', label: 'Sade', hint: 'Yalnızca sıradaki vakit' },
+] as const;
+export type StickyBarStyle = (typeof STICKY_STYLES)[number]['id'];
 
 /** Ana ekran widget'ı görünümü (ayarlar uygulamada kalıcıdır, widget'a "nur.widget" verisiyle iletilir) */
 export interface WidgetSettings {
@@ -281,7 +289,7 @@ export function normalizeSettings(saved?: unknown): Settings {
   if (merged.preAlertSound !== 'sistem' && !ALERT_SOUNDS.some((a) => a.id === merged.preAlertSound)) merged.preAlertSound = DEFAULT_SETTINGS.preAlertSound;
   if (merged.adhanSound === 'custom' && !merged.customSound?.uri) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (!Array.isArray(merged.microGoalDone)) merged.microGoalDone = [];
-  if (merged.stickyBarStyle !== 'detailed' && merged.stickyBarStyle !== 'compact' && merged.stickyBarStyle !== 'spiritual') {
+  if (!STICKY_STYLES.some((x) => x.id === merged.stickyBarStyle)) {
     merged.stickyBarStyle = DEFAULT_SETTINGS.stickyBarStyle;
   }
   for (const k of ['hijriDayNotif', 'prayedReminder', 'specialNotifs', 'quranHideMeal', 'quranJoined'] as const) {

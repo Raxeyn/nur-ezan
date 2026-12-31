@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Küçültülmüş bildirim (en çok 48dp). Yazılar dp: büyük sistem yazısında kesilmez. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="48dp" android:background="@drawable/nur_notif_panel" android:clipToOutline="true">
+  <ImageView android:id="@+id/nur_ns_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:visibility="gone" android:importantForAccessibility="no" />
   <ImageView android:id="@+id/nur_ns_glow" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/nur_notif_glow" android:importantForAccessibility="no" />
   <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="9dp" android:paddingEnd="13dp">
     <FrameLayout android:layout_width="30dp" android:layout_height="30dp" android:layout_marginEnd="11dp">

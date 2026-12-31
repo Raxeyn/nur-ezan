@@ -63,8 +63,12 @@ final class NurPainter {
   }
 
   private void paint(String kind) {
-    if ("gokyuzu".equals(kind)) {
-      sky();
+    if ("gokyuzu".equals(kind) || "gok".equals(kind)) {
+      sky("gokyuzu".equals(kind));
+      return;
+    }
+    if ("yuzuk".equals(kind)) {
+      ring();
       return;
     }
     background();
@@ -344,8 +348,16 @@ final class NurPainter {
     }
   }
 
-  /** Vaktin gökyüzü ve cami. */
-  private void sky() {
+  /** Bildirim kartı için yalnızca halka ve vaktin simgesi */
+  private void ring() {
+    float s = Math.min(w, h), r = s / 2 - s * 0.075f, t = s * 0.095f;
+    arc(w / 2, h / 2, r, 0, 360, alpha(0xFFFFFFFF, 36), t);
+    arc(w / 2, h / 2, r, -90, Math.max(2, 360 * m.progress), m.accent, t);
+    icon(m.nextIndex, w / 2, h / 2, s * 0.36f, m.accent);
+  }
+
+  /** Vaktin gökyüzü ve cami. words: false → yalnızca resim (bildirim kartının zemini) */
+  private void sky(boolean words) {
     int[][] skies = {{0xFF101A44, 0xFF4A4384, 0xFFD98F7E}, {0xFF0E5A86, 0xFF3F93B8, 0xFFA9D3DC}, {0xFF2B5876, 0xFFB98A5A, 0xFFF0BE72}, {0xFF2A1440, 0xFFA33A4C, 0xFFF2935C}, {0xFF04061A, 0xFF111A4A, 0xFF33417F}};
     int[] glows = {0xFFFFE1A6, 0xFFFFF3D6, 0xFFFFE3AE, 0xFFFFD0A3, 0xFFF7DDB0};
     int k = m.period;
@@ -382,6 +394,10 @@ final class NurPainter {
     c.drawRect(0, 0, w, h, p);
     reset();
     float pad = 18;
+    if (!words) {
+      c.restore();
+      return;
+    }
     if (!m.ready) {
       text("Taha", pad, h / 2, 20, 0xFFFFFFFF, 0, 2);
       text("Vakitler için uygulamayı aç", pad, h / 2 + 18, 12, 0xDDFFFFFF, 0, 0);

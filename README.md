@@ -12,6 +12,8 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 - **Bildirim paneli:** Küçük ve genişletilmiş vakit kartı; `NurPrayerNotification.java` ve `NurTick.java` (alarmlar) uygulama kapalıyken ve telefon yeniden başlayınca da günceller. 5–30 dk ön uyarı, ezan, hicrî gün ve hatırlatmalar Ayarlar → Bildirimleri düzenle ekranından yönetilir.
 - **Benimle Kıl:** Erkek veya kadın hoca seçimi, rekat takibi ve Kıyam → Rükû → Secde → Ka'de postür akışı. Arapça metin, okunuş ve anlam birlikte gösterilir. Karaoke vurgusu, gerçek insan sesi MP3 anlatım (yapay ses/TTS yok) ve titreşim var. Geçiş otomatik ya da manuel olabilir.
 - **Dualar & Ramazan:** İftar ve sahur sayacı, günün Ramazan ayeti veya hadisi, Sabah / Huzur / Şifa duaları, titreşimli zikirmatik ve mübarek günler takvimi.
+- **Abdest ve gusül** (`app/abdest.tsx`, `data/abdest.ts`): resimli adımlar; çizimleri `scripts/abdest-art.py` üretir.
+- **Bildirim kartı stilleri:** beş stil (`STICKY_STYLES`), önizleme ve seçim `components/StickyCard.tsx`.
 - **Takip:** Beş vakit namaz takibi (kılındı / cemaatle / kaza / kılınmadı / muaf), haftalık görünüm, seri, kaza borcu hesabı. Namaz sonrası bildirimdeki "Kıldım" düğmesiyle de işaretlenir. Veri yalnızca cihazda (`nur.tracker.v1`).
 - **Ayarlar:** Ezan sesi (İstanbul, Mekke, Medine veya özel ses), "Ezana 5 Dk Kala" uyarısı, Hafif Mod, pil optimizasyonu yönlendirmeleri ve güncelleme kontrolü.
 - **Yedek:** Ayarlar → Yedekle ve geri yükle (`services/backup.ts`); dosya kullanıcının seçtiği yere kaydedilir. **Gizlilik:** `GIZLILIK.md` ve uygulama içi sayfa.

@@ -1,4 +1,3 @@
-import { APP_NAME } from '@/constants/app';
 import { Icon, type IconName } from '@/components/Icon';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
@@ -9,21 +8,18 @@ import { GlassCard } from '@/components/GlassCard';
 import { PlayButton } from '@/components/PlayButton';
 import { Section } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
+import { StickyCard } from '@/components/StickyCard';
 import { SettingRow } from '@/components/SettingRow';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
 import { PRAYER_ICONS, PRAYER_LABELS, PRAYER_ORDER, type PrayerKey } from '@/constants/prayers';
 import { ADHAN_SOUNDS, ALERT_SOUNDS, type UnifiedSoundId } from '@/constants/sounds';
-import { notificationAccent } from '@/constants/theme';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
-import { ayetOfDay } from '@/data/ayetler';
-import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { stopSound, toggleUnifiedSound } from '@/services/audioService';
 import { requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
-import { getCurrentAndNext } from '@/services/prayerTimeService';
-import { PRE_ALERT_MINUTES, type NotifMode, type PreAlertMin, type PrayerNotif, type StickyBarStyle } from '@/services/settings';
+import { PRE_ALERT_MINUTES, type NotifMode, type PreAlertMin, STICKY_STYLES, type PrayerNotif } from '@/services/settings';
 
 const MODES: { id: NotifMode; label: string }[] = [
   { id: 'ezan', label: 'Ortak ses' },
@@ -76,66 +72,6 @@ function SmartSection() {
       <SettingRow icon="calendar-outline" title="Hicrî gün değişimi" subtitle="Her akşam ezanıyla yeni hicrî tarih (sessiz)" value={settings.hijriDayNotif} onValueChange={(v) => update({ hijriDayNotif: v })} />
       <SettingRow icon="sparkles-outline" title="Mübarek günler" subtitle="Kandilden bir akşam önce haber verir; cuma, kandil ve bayramda tebrik eder" value={settings.specialNotifs} onValueChange={(v) => update({ specialNotifs: v })} />
     </Section>
-  );
-}
-
-/** Bildirim panelindeki kartın genişletilmiş hâlinin önizlemesi (nur_notification.xml karşılığı, gerçek verilerle). */
-function StickyPreview({ style, showHijri }: { style: StickyBarStyle; showHijri: boolean }) {
-  const { settings } = useSettings();
-  const { days, today, location } = usePrayer();
-  const now = useNow(1000);
-  const { current, next } = getCurrentAndNext(days, now);
-  const accent = notificationAccent(settings.accent, settings.appTheme);
-  if (!today || !next) return null;
-  const left = Math.max(0, Math.floor((next.at.getTime() - now.getTime()) / 1000));
-  const two = (n: number) => String(n).padStart(2, '0');
-  const clock = `${left >= 3600 ? `${Math.floor(left / 3600)}:` : ''}${two(Math.floor((left % 3600) / 60))}:${two(left % 60)}`;
-  const nextIndex = next.day.date === today.date ? PRAYER_ORDER.indexOf(next.key) : -1;
-  const from = current ? current.at.getTime() : next.at.getTime() - 6 * 3600000;
-  const ratio = Math.min(1, Math.max(0, (now.getTime() - from) / (next.at.getTime() - from)));
-  const meta = [showHijri ? `${today.hijri.day} ${today.hijri.monthName} ${today.hijri.year}` : '', location.label].filter(Boolean).join(' · ');
-  const ayet = ayetOfDay(now);
-  return (
-    <View testID="sticky-preview" className="mt-3" style={{ borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#17151F', borderWidth: 1, borderColor: 'rgba(191,168,255,0.15)' }} accessibilityLabel="Bildirim önizlemesi">
-      <View className="flex-row items-center">
-        <Icon name="moon" size={16} color={accent} />
-        <Text style={{ marginLeft: 7, fontSize: 13, fontWeight: '700', letterSpacing: 1, color: '#FFFFFF' }}>{APP_NAME}</Text>
-        <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, textAlign: 'right', fontSize: 12, color: '#B4B2BD' }}>
-          {meta}
-        </Text>
-      </View>
-      <View className="flex-row items-center" style={{ marginTop: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '700', color: '#FFFFFF' }}>
-            {PRAYER_LABELS[next.key]} {next.day.times[next.key]}
-          </Text>
-          <Text style={{ fontSize: 12, color: '#B4B2BD' }}>{next.key === 'gunes' ? 'Güneşin doğuşuna kalan' : 'Sıradaki vakte kalan'}</Text>
-        </View>
-        <Text style={{ fontSize: 32, fontWeight: '700', color: accent, fontVariant: ['tabular-nums'] }}>{clock}</Text>
-      </View>
-      <View style={{ marginTop: 10, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.15)' }}>
-        <View style={{ height: 4, borderRadius: 2, width: `${ratio * 100}%`, backgroundColor: '#BFA8FF' }} />
-      </View>
-      {style !== 'compact' ? (
-        <View className="flex-row" style={{ marginTop: 10 }}>
-          {PRAYER_ORDER.map((k, i) => {
-            const isNext = i === nextIndex;
-            const color = isNext ? '#140D26' : nextIndex === -1 || i < nextIndex ? '#7F7D89' : '#E4E2EA';
-            return (
-              <View key={k} style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 12, backgroundColor: isNext ? accent : 'transparent' }}>
-                <Text numberOfLines={1} style={{ fontSize: 11, color }}>{PRAYER_LABELS[k]}</Text>
-                <Text style={{ marginTop: 2, fontSize: 13, fontWeight: '700', color }}>{today.times[k]}</Text>
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-      {style === 'spiritual' ? (
-        <Text numberOfLines={2} style={{ marginTop: 8, fontSize: 12, fontStyle: 'italic', color: '#B4B2BD' }}>
-          “{ayet.meaning}” {ayet.ref}
-        </Text>
-      ) : null}
-    </View>
   );
 }
 
@@ -309,26 +245,18 @@ export default function BildirimAyarScreen() {
         />
         {(settings.stickyBarEnabled ?? true) ? (
           <>
-            <Txt variant="small" className="mb-2 mt-2">
-              Görünüm stili
-            </Txt>
-            <Segmented<StickyBarStyle>
-              options={[
-                { id: 'detailed', label: 'Detaylı' },
-                { id: 'compact', label: 'Sade' },
-                { id: 'spiritual', label: 'Manevî' },
-              ]}
-              value={stickyStyle}
-              onChange={(v) => update({ stickyBarStyle: v })}
-            />
+            <View className="mb-2 mt-2" style={{ gap: 14 }} accessibilityRole="radiogroup">
+              {STICKY_STYLES.map((x) => (
+                <StickyCard key={x.id} style={x.id} label={x.label} hint={x.hint} active={stickyStyle === x.id} showHijri={showHijri} onPress={() => update({ stickyBarStyle: x.id })} />
+              ))}
+            </View>
             <SettingRow
               icon="calendar-outline"
               title="Hicrî tarihi göster"
-              subtitle="Üst satırda Hicrî gün ve ay bilgisini gösterir"
+              subtitle="Kartta hicrî gün ve ay yazar"
               value={showHijri}
               onValueChange={(v) => update({ stickyShowHijri: v })}
             />
-            <StickyPreview style={stickyStyle} showHijri={showHijri} />
           </>
         ) : null}
       </Section>
