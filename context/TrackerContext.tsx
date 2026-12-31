@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { refreshWidgets } from '@/modules/nur-widget';
 import { cancelKabulReminder } from '@/services/notificationService';
 import {
   addKazaDays,
@@ -42,7 +43,8 @@ export function TrackerProvider({ children }: { children: ReactNode }) {
     if (next === current.current) return;
     current.current = next;
     setTracker(next);
-    void saveTracker(next);
+    // Namaz Takibi widget'ı aynı kaydı okur: yazma bitince yenilenir
+    void saveTracker(next).then(refreshWidgets);
   }, []);
 
   useEffect(() => {

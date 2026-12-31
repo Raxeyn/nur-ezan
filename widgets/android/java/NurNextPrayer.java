@@ -11,7 +11,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-/** Sıradaki vakit ve beş vakitlik saat satırı: camili ana ekran ve kilit ekranı widget'larının ortak çizimi. */
+/** Sıradaki vakit ve beş vakitlik saat satırı: kilit ekranı görünümlerinin ortak çizimi. */
 final class NurNextPrayer {
   private static final String[] KEYS = {"imsak", "ogle", "ikindi", "aksam", "yatsi"};
   private static final String[] LABELS = {"İmsak", "Öğle", "İkindi", "Akşam", "Yatsı"};
@@ -34,7 +34,7 @@ final class NurNextPrayer {
   }
 
   static NurNextPrayer from(JSONObject data) {
-    JSONObject day = NurWidgetScheduler.today(data);
+    JSONObject day = NurModelReader.today(data);
     JSONArray moments = data == null ? null : data.optJSONArray("moments");
     long now = System.currentTimeMillis();
     for (int i = 0; moments != null && i < moments.length(); i++) {
@@ -78,7 +78,7 @@ final class NurNextPrayer {
     for (int i = 0; i < KEYS.length; i++) {
       String t = times.optString(KEYS[i], "--:--");
       boolean isNext = nextIsToday && KEYS[i].equals(key);
-      int min = NurPrayerWidget.minutes(t);
+      int min = NurModelReader.minutes(t);
       int color = isNext ? accent : (min >= 0 && min <= nowMin ? muted : text);
       st.text(v, NAMES[i], LABELS[i], 12f, color);
       st.text(v, TIMES[i], t, 14f, color);

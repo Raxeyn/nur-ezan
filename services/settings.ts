@@ -33,24 +33,34 @@ export type PreAlertMin = (typeof PRE_ALERT_MINUTES)[number];
 
 export type PrayerNotifs = Record<PrayerKey, PrayerNotif>;
 
-export type WidgetLayout = 'compact' | 'wide';
-export type WidgetShow = 'next' | 'all';
-/** camii = cami çizimli, alana göre kendiliğinden düzenlenen görünüm · sade = düz zemin */
-export type WidgetDesign = 'camii' | 'sade';
+export type WidgetLook = 'tema' | 'cam' | 'gece' | 'siyah' | 'zumrut' | 'turkuaz' | 'kehribar' | 'gul' | 'mor' | 'krem' | 'inci';
+const WIDGET_LOOK_IDS: WidgetLook[] = ['tema', 'cam', 'gece', 'siyah', 'zumrut', 'turkuaz', 'kehribar', 'gul', 'mor', 'krem', 'inci'];
 export type StickyBarStyle = 'detailed' | 'compact' | 'spiritual';
 
 /** Ana ekran widget'ı görünümü (ayarlar uygulamada kalıcıdır, widget'a "nur.widget" verisiyle iletilir) */
 export interface WidgetSettings {
-  design: WidgetDesign;
-  /** #RRGGBB */
-  bgColor: string;
+  /** Zemin; tema = uygulamanın teması */
+  look: WidgetLook;
   /** 0 (tam saydam) – 100 (opak) */
-  bgOpacity: number;
+  opacity: number;
   textScale: FontScaleId;
   showCountdown: boolean;
-  layout: WidgetLayout;
-  show: WidgetShow;
 }
+
+/** Ana ekranda gösterilebilen bölümler, ekrandaki sırayla */
+export const HOME_SECTIONS = [
+  { id: 'kisayol', label: 'Kısayollar', hint: 'Kıble, takvim, ezan ve bildirim' },
+  { id: 'bugun', label: 'Bugün', hint: 'Namaz takibi ve günlük ilerleme' },
+  { id: 'gunun', label: 'Günün köşesi', hint: 'Ayet, dua, hadis ve günün ismi' },
+  { id: 'taha', label: 'Vaktin ışığı', hint: 'Tâhâ suresinden vaktin durağı' },
+  { id: 'hedef', label: 'Küçük hedef', hint: 'Namaza yeni başlayanlar için' },
+  { id: 'kart', label: 'Kart tasarla', hint: 'Cuma ve kandil kartı hazırlama' },
+] as const;
+export type HomeSectionId = (typeof HOME_SECTIONS)[number]['id'];
+/** cizgi: yalnız çizgi · ikiton: içi hafif dolu · dolu: içi tam dolu */
+export type IconStyle = 'cizgi' | 'ikiton' | 'dolu';
+/** Düğme ve kartların cam etkisi */
+export type GlassStyle = 'cam' | 'sade';
 
 /** Gerçek kilit ekranında vakit çubuğu (yerel erişilebilirlik katmanı) */
 export type LockPlace = 'alt' | 'elle';
@@ -81,6 +91,10 @@ export interface Settings {
   quranJoined: boolean;
   /** Ana ekranın üst bölümünün görünümü */
   homeView: HomeViewId;
+  /** Ana ekranda gösterilen bölümler */
+  homeSections: HomeSectionId[];
+  iconStyle: IconStyle;
+  glass: GlassStyle;
   /** Vurgu rengi ('otomatik' = tema/vakit rengi) */
   accent: AccentId;
   /** Uygulama genelinde yazı boyutu ölçeği */
@@ -150,21 +164,16 @@ export const DEFAULT_PRAYER_NOTIFS: PrayerNotifs = {
   yatsi: { ...DEFAULT_PRAYER_NOTIF },
 };
 
-export const DEFAULT_WIDGET: WidgetSettings = {
-  design: 'camii',
-  bgColor: '#05382D',
-  bgOpacity: 100,
-  textScale: 'normal',
-  showCountdown: true,
-  layout: 'compact',
-  show: 'next',
-};
+export const DEFAULT_WIDGET: WidgetSettings = { look: 'tema', opacity: 100, textScale: 'normal', showCountdown: true };
 
 export const DEFAULT_SETTINGS: Settings = {
   appTheme: 'nur',
   quranHideMeal: false,
   quranJoined: false,
   homeView: DEFAULT_HOME_VIEW,
+  homeSections: ['kisayol', 'bugun', 'gunun'],
+  iconStyle: 'ikiton',
+  glass: 'cam',
   accent: 'otomatik',
   fontScale: 'normal',
   liteMode: false,
@@ -193,8 +202,6 @@ export const DEFAULT_SETTINGS: Settings = {
   microGoalDone: [],
 };
 
-const HEX = /^#[0-9a-fA-F]{6}$/;
-
 function normalizePrayerNotif(raw: Partial<PrayerNotif> | undefined, base: PrayerNotif, key: PrayerKey): PrayerNotif {
   const r = raw && typeof raw === 'object' ? raw : {};
   const out: PrayerNotif = {
@@ -212,21 +219,17 @@ function normalizePrayerNotif(raw: Partial<PrayerNotif> | undefined, base: Praye
   return out;
 }
 
-function normalizeWidget(raw: Partial<WidgetSettings> | undefined): WidgetSettings {
+/** Yeni widget'lardan önceki zemin renkleri → en yakın yeni görünüm */
+const OLD_WIDGET_COLORS: Record<string, WidgetLook> = { '#0B1026': 'gece', '#000000': 'siyah', '#0A3A47': 'turkuaz', '#3B2212': 'kehribar', '#3A0F1E': 'gul', '#241338': 'mor', '#F7F1E3': 'krem' };
+
+function normalizeWidget(raw: (Partial<WidgetSettings> & { bgColor?: string; bgOpacity?: number }) | undefined): WidgetSettings {
   const r = raw && typeof raw === 'object' ? raw : {};
-  // Camili görünümden önceki sürüm: renge hiç dokunulmamışsa yeni varsayılan zemine geçir, seçilmişse koru
-  if (r.design === undefined && (r.bgColor ?? '').toUpperCase() === '#0B1026' && r.bgOpacity === 95) {
-    return { ...normalizeWidget({ ...r, design: DEFAULT_WIDGET.design, bgColor: DEFAULT_WIDGET.bgColor, bgOpacity: DEFAULT_WIDGET.bgOpacity }) };
-  }
-  const opacity = typeof r.bgOpacity === 'number' && Number.isFinite(r.bgOpacity) ? Math.round(Math.min(100, Math.max(0, r.bgOpacity))) : DEFAULT_WIDGET.bgOpacity;
+  const opacity = typeof r.opacity === 'number' ? r.opacity : r.bgOpacity;
   return {
-    design: r.design === 'sade' ? 'sade' : 'camii',
-    bgColor: typeof r.bgColor === 'string' && HEX.test(r.bgColor) ? r.bgColor.toUpperCase() : DEFAULT_WIDGET.bgColor,
-    bgOpacity: opacity,
+    look: WIDGET_LOOK_IDS.includes(r.look as WidgetLook) ? (r.look as WidgetLook) : (OLD_WIDGET_COLORS[String(r.bgColor).toUpperCase()] ?? DEFAULT_WIDGET.look),
+    opacity: typeof opacity === 'number' && Number.isFinite(opacity) ? Math.round(Math.min(100, Math.max(0, opacity))) : DEFAULT_WIDGET.opacity,
     textScale: FONT_SCALES.some((f) => f.id === r.textScale) ? (r.textScale as FontScaleId) : DEFAULT_WIDGET.textScale,
     showCountdown: typeof r.showCountdown === 'boolean' ? r.showCountdown : DEFAULT_WIDGET.showCountdown,
-    layout: r.layout === 'wide' ? 'wide' : 'compact',
-    show: r.show === 'all' ? 'all' : 'next',
   };
 }
 
@@ -267,6 +270,10 @@ export function normalizeSettings(saved?: unknown): Settings {
   merged.userName = typeof merged.userName === 'string' ? merged.userName.trim().slice(0, 24) : '';
   if (merged.hoca !== 'erkek' && merged.hoca !== 'kadin') merged.hoca = DEFAULT_SETTINGS.hoca;
   if (!HOME_VIEWS.some((v) => v.id === merged.homeView)) merged.homeView = DEFAULT_HOME_VIEW;
+  const sections: unknown[] = Array.isArray(merged.homeSections) ? merged.homeSections : DEFAULT_SETTINGS.homeSections;
+  merged.homeSections = HOME_SECTIONS.map((x) => x.id).filter((id) => sections.includes(id));
+  if (!['cizgi', 'ikiton', 'dolu'].includes(merged.iconStyle)) merged.iconStyle = DEFAULT_SETTINGS.iconStyle;
+  if (merged.glass !== 'sade') merged.glass = 'cam';
   if (!THEME_OPTIONS.some((t) => t.id === merged.appTheme)) merged.appTheme = DEFAULT_SETTINGS.appTheme;
   if (merged.accent !== 'otomatik' && !(merged.accent in ACCENTS)) merged.accent = DEFAULT_SETTINGS.accent;
   if (!FONT_SCALES.some((f) => f.id === merged.fontScale)) merged.fontScale = DEFAULT_SETTINGS.fontScale;

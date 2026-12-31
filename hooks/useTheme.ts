@@ -45,8 +45,8 @@ function useResolvedTheme(): Theme {
 
   return useMemo(() => {
     const base = key.startsWith('vakit:') ? PALETTES[key.slice(6) as ThemePeriod] : (CUSTOM_THEMES[key as keyof typeof CUSTOM_THEMES] ?? PALETTES.yatsi);
-    return { ...applyAccent(base, settings.accent), fontScale: fontScaleValue(settings.fontScale) };
-  }, [key, settings.accent, settings.fontScale]);
+    return { ...applyAccent(base, settings.accent), fontScale: fontScaleValue(settings.fontScale), iconStyle: settings.iconStyle, glossy: settings.glass === 'cam' };
+  }, [key, settings.accent, settings.fontScale, settings.iconStyle, settings.glass]);
 }
 
 const ThemeCtx = createContext<Theme | null>(null);

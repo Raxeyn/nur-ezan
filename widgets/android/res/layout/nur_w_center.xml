@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resim NurPainter'dan gelir; canlı geri sayım (Chronometer) yerine göre kutunun iç boşluğuyla oturtulur. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/nur_root" android:layout_width="match_parent" android:layout_height="match_parent"
+  android:background="@drawable/nur_widget_clip" android:clipToOutline="true">
+  <ImageView android:id="@+id/nur_img" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+  <FrameLayout android:id="@+id/nur_box" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+    <Chronometer android:id="@+id/nur_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|center_horizontal"
+      android:maxLines="1" android:includeFontPadding="false" android:fontFamily="sans-serif" android:textStyle="bold" android:textSize="24dp" />
+  </FrameLayout>
+</FrameLayout>

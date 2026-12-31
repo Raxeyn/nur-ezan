@@ -1,8 +1,9 @@
 import { requireOptionalNativeModule } from 'expo';
 
 interface NurWidgetNative {
-  refresh(): number;
-  refreshPrayerNotification(): boolean;
+  refresh(): boolean;
+  preview(kind: string): Promise<string | null>;
+  pin(kind: string): boolean;
   isLockServiceEnabled(): boolean;
   refreshLockOverlay(preview: boolean): boolean;
 }
@@ -12,19 +13,28 @@ const native = requireOptionalNativeModule<NurWidgetNative>('NurWidget');
 
 export const isWidgetModuleAvailable = native != null;
 
-/** Ana ekrandaki tüm Taha widget'larını yeniden çizer. Yerleştirilmiş widget sayısını döndürür. */
-export function refreshWidgets(): number {
+/** Ana ekrandaki widget'ları ve bildirim panelindeki vakit kartını kayıtlı veriyle yeniden çizer. */
+export function refreshWidgets(): boolean {
   try {
-    return native?.refresh() ?? 0;
+    return native?.refresh() ?? false;
   } catch {
-    return 0;
+    return false;
   }
 }
 
-/** Bildirim panelindeki vakit kartını kayıtlı veriyle günceller / kaldırır. Yerel modül yoksa false. */
-export function refreshPrayerNotification(): boolean {
+/** Widget'ın telefondaki gerçek çizimi (data URI); yerel modül yoksa null. */
+export async function widgetPreview(kind: string): Promise<string | null> {
   try {
-    return native?.refreshPrayerNotification() ?? false;
+    return (await native?.preview(kind)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sistemin "ana ekrana ekle" penceresini açar; desteklenmiyorsa false. */
+export function pinWidget(kind: string): boolean {
+  try {
+    return native?.pin(kind) ?? false;
   } catch {
     return false;
   }

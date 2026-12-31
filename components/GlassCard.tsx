@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
+import { Glass, tint } from './Glass';
 
 interface Props {
   children: ReactNode;
@@ -21,11 +22,11 @@ export function GlassCard({ children, className = '', style, highlight, dense }:
   const { settings } = useSettings();
   const theme = useTheme();
   const useBlur = Platform.OS === 'ios' && !settings.liteMode;
-  const border = highlight ? theme.accent + '90' : theme.glassBorder;
+  const border = highlight ? tint(theme.accent, 0.42) : theme.glassBorder;
 
   return (
     <View
-      className={`overflow-hidden rounded-[24px] ${className}`}
+      className={`overflow-hidden rounded-[26px] ${className}`}
       style={[
         {
           borderWidth: 1,
@@ -40,6 +41,7 @@ export function GlassCard({ children, className = '', style, highlight, dense }:
       ]}
     >
       {useBlur && <BlurView intensity={32} tint={theme.mode === 'light' ? 'light' : 'dark'} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
+      <Glass radius={26} tone={highlight ? theme.accent : undefined} strength={0.1} />
       <View className={dense ? 'px-4 py-1' : 'p-4'}>{children}</View>
     </View>
   );

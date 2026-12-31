@@ -5,12 +5,12 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * Vakit bildirimini uygulama kapalıyken günceller: kendi alarmı, telefonun yeniden başlaması, uygulama güncellemesi,
- * saat ya da saat dilimi değişimi.
+ * Bildirim kartını ve widget'ları uygulama kapalıyken günceller: kendi alarmları, telefonun yeniden başlaması,
+ * uygulama güncellemesi, saat ya da saat dilimi değişimi.
  */
 public class NurNotificationReceiver extends BroadcastReceiver {
   @Override
   public void onReceive(Context context, Intent intent) {
-    NurPrayerNotification.update(context);
+    NurTick.run(context);
   }
 }

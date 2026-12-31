@@ -201,8 +201,8 @@ public class NurLockOverlayService extends AccessibilityService {
       FrameLayout root = new FrameLayout(this);
       boolean times = cfg.optBoolean("times", false);
       RemoteViews views = "kutu".equals(cfg.optString("style"))
-          ? NurLockWidget.build(this, data, Math.round(width / dm.density), times ? 120 : 48)
-          : NurLockWidget.buildPlain(this, data, times, cfg.optBoolean("backdrop", true));
+          ? NurLockView.build(this, data, Math.round(width / dm.density), times ? 120 : 48)
+          : NurLockView.buildPlain(this, data, times, cfg.optBoolean("backdrop", true));
       View content = views.apply(this, root);
       // Şifre ekranı uygulamalara haber verilmez. Katman dokunuşu almaz, yalnızca "dışarıya dokunuldu" bilgisini alır
       // (nereye dokunulduğu gelmez): ilk dokunuşta çekilir, böylece şifrenin ve diğer sayfaların üstünde kalmaz.

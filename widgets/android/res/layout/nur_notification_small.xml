@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Küçültülmüş bildirim (en çok 48dp). Yazılar dp: büyük sistem yazısında kesilmez; geniş görünüm sp kullanır. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:layout_width="match_parent" android:layout_height="48dp"
-  android:background="@drawable/nur_notif_panel" android:gravity="center_vertical" android:orientation="horizontal"
-  android:paddingStart="12dp" android:paddingEnd="12dp">
-  <ImageView android:id="@+id/nur_ns_icon" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="10dp" android:src="@drawable/nur_ic_moon" android:importantForAccessibility="no" />
-  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-    <TextView android:id="@+id/nur_ns_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="15dp" android:textStyle="bold" />
-    <Chronometer android:id="@+id/nur_ns_left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFB4B2BD" android:textSize="12dp" />
+<!-- Küçültülmüş bildirim (en çok 48dp). Yazılar dp: büyük sistem yazısında kesilmez. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="48dp" android:background="@drawable/nur_notif_panel" android:clipToOutline="true">
+  <ImageView android:id="@+id/nur_ns_glow" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/nur_notif_glow" android:importantForAccessibility="no" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="9dp" android:paddingEnd="13dp">
+    <FrameLayout android:layout_width="30dp" android:layout_height="30dp" android:layout_marginEnd="11dp">
+      <ImageView android:id="@+id/nur_ns_disc" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/nur_notif_disc" android:importantForAccessibility="no" />
+      <ImageView android:id="@+id/nur_ns_icon" android:layout_width="17dp" android:layout_height="17dp" android:layout_gravity="center" android:src="@drawable/nur_ic_moon" android:importantForAccessibility="no" />
+    </FrameLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+      <TextView android:id="@+id/nur_ns_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="15dp" android:textStyle="bold" />
+      <TextView android:id="@+id/nur_ns_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textColor="#FFC4C2CC" android:textSize="11.5dp" />
+    </LinearLayout>
+    <Chronometer android:id="@+id/nur_ns_left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFBFA8FF" android:textSize="21dp" android:textStyle="bold" />
   </LinearLayout>
-  <TextView android:id="@+id/nur_ns_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFBFA8FF" android:textSize="20dp" android:textStyle="bold" />
-</LinearLayout>
+</FrameLayout>

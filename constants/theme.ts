@@ -37,6 +37,9 @@ export interface Palette {
 }
 
 export interface Theme extends Palette {
+  iconStyle: 'cizgi' | 'ikiton' | 'dolu';
+  /** Cam parlaması ve ışık çizgisi */
+  glossy: boolean;
   /** Yazı boyutu çarpanı (Txt uygular) */
   fontScale: number;
 }

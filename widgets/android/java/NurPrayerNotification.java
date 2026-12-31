@@ -1,14 +1,11 @@
 package __PACKAGE__.widget;
 
-import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
@@ -24,16 +21,13 @@ import java.util.Locale;
 /**
  * Bildirim panelindeki kalıcı namaz vakti kartı (küçük + genişletilmiş görünüm).
  *
- * Uygulama kapalıyken de çalışır: vakitleri ana ekranla aynı veriden ("nur.widget", 14 gün) okur ve bir sonraki
- * güncelleme için kendine tek bir alarm kurar. Geri sayımı sistemin Chronometer'ı yürütür; bildirim saniyede bir
- * yenilenmez. İlerleme çubuğu için telefon uyanıkken en fazla 15 dakikada bir tazelenir (telefonu uyandırmaz).
+ * Uygulama kapalıyken de çalışır: vakitleri ana ekranla aynı veriden ("nur.widget", 14 gün) okur, alarmları {@link NurTick}
+ * kurar. Geri sayımı sistemin Chronometer'ı yürütür; bildirim saniyede bir yenilenmez.
  */
 final class NurPrayerNotification {
-  static final String ACTION_REFRESH = "__PACKAGE__.NUR_NOTIFICATION_REFRESH";
   private static final String TAG = "NurBildirim";
   private static final String CHANNEL = "nur-sabit-vakit-v1";
   private static final int ID = 4701;
-  private static final long STEP_MS = 15L * 60L * 1000L;
   private static final int MUTED = 0xFF7F7D89;
   private static final int SOFT = 0xFFE4E2EA;
 
@@ -46,15 +40,30 @@ final class NurPrayerNotification {
 
   private NurPrayerNotification() {}
 
+  private static JSONObject config(JSONObject data) {
+    JSONObject cfg = data == null ? null : data.optJSONObject("sticky");
+    return cfg != null && cfg.optBoolean("enabled", false) ? cfg : null;
+  }
+
+  static boolean enabled(Context context) {
+    return config(WidgetData.read(context)) != null;
+  }
+
+  /** Sıradaki vakit (Güneş dahil, ms); kayıtlı gün kalmadıysa 0. */
+  static long nextMoment(Context context) {
+    JSONObject data = WidgetData.read(context);
+    Moment[] around = data == null ? null : around(data, System.currentTimeMillis());
+    return around == null ? 0 : around[1].at;
+  }
+
   /** Bildirimi güncel veriyle gösterir ya da (kapalıysa, izin yoksa, veri bittiyse) kaldırır. */
   static void update(Context context) {
     NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
     if (nm == null) return;
     JSONObject data = WidgetData.read(context);
-    JSONObject cfg = data == null ? null : data.optJSONObject("sticky");
-    if (cfg == null || !cfg.optBoolean("enabled", false) || !nm.areNotificationsEnabled()) {
+    JSONObject cfg = config(data);
+    if (cfg == null || !nm.areNotificationsEnabled()) {
       nm.cancel(ID);
-      schedule(context, 0);
       return;
     }
     Moment[] around = around(data, System.currentTimeMillis());
@@ -62,7 +71,6 @@ final class NurPrayerNotification {
       // Kayıtlı günler bitti: yanlış vakit göstermektense kaldır (uygulama açılınca ya da arka plan yenilemesinde döner)
       Log.w(TAG, "Kayıtlı vakit kalmadı, bildirim kaldırıldı");
       nm.cancel(ID);
-      schedule(context, 0);
       return;
     }
     try {
@@ -71,7 +79,6 @@ final class NurPrayerNotification {
     } catch (RuntimeException e) {
       Log.e(TAG, "Bildirim gösterilemedi", e);
     }
-    schedule(context, around[1].at);
   }
 
   private static final class Moment {
@@ -124,30 +131,39 @@ final class NurPrayerNotification {
     }
     String name = LABELS[next.index];
 
+    JSONObject today = NurModelReader.today(data);
+    JSONObject hijriData = today == null ? null : today.optJSONObject("hijri");
+    String hijri = cfg.optBoolean("showHijri", true) && hijriData != null ? hijriData.optString("date", "") : "";
+    // "Fevzi Çakmak, Yalova" → "Yalova": dar satırda kesilmesin
+    String location = data.optString("location", "");
+    String city = location.substring(location.lastIndexOf(',') + 1).trim();
+    String meta = hijri.isEmpty() || city.isEmpty() ? hijri + city : hijri + " · " + city;
+
     RemoteViews small = new RemoteViews(context.getPackageName(), R.layout.nur_notification_small);
+    small.setInt(R.id.nur_ns_glow, "setColorFilter", accent);
+    small.setInt(R.id.nur_ns_disc, "setColorFilter", accent);
+    small.setInt(R.id.nur_ns_disc, "setImageAlpha", 52);
     small.setImageViewResource(R.id.nur_ns_icon, ICONS[next.index]);
     small.setInt(R.id.nur_ns_icon, "setColorFilter", accent);
-    small.setTextViewText(R.id.nur_ns_title, "Sıradaki: " + name);
-    small.setTextViewText(R.id.nur_ns_time, next.hhmm);
-    small.setTextColor(R.id.nur_ns_time, accent);
-    countdown(small, R.id.nur_ns_left, base, "%s kaldı");
+    small.setTextViewText(R.id.nur_ns_title, name + " " + next.hhmm);
+    small.setTextViewText(R.id.nur_ns_sub, next.index == 1 ? "Güneşin doğuşuna" : "Vakte kalan");
+    countdown(small, R.id.nur_ns_left, base);
+    small.setTextColor(R.id.nur_ns_left, accent);
 
     RemoteViews big = new RemoteViews(context.getPackageName(), R.layout.nur_notification);
-    JSONObject today = NurWidgetScheduler.today(data);
-    String hijri = "";
-    if (cfg.optBoolean("showHijri", true) && today != null && today.optJSONObject("hijri") != null) {
-      hijri = today.optJSONObject("hijri").optString("date", "");
-    }
-    String location = data.optString("location", "");
-    big.setInt(R.id.nur_nb_logo, "setColorFilter", accent);
-    big.setTextViewText(R.id.nur_nb_brand, data.optString("appName", "Taha"));
-    big.setTextViewText(R.id.nur_nb_meta, hijri.isEmpty() || location.isEmpty() ? hijri + location : hijri + " · " + location);
+    big.setInt(R.id.nur_nb_glow, "setColorFilter", accent);
+    big.setInt(R.id.nur_nb_disc, "setColorFilter", accent);
+    big.setInt(R.id.nur_nb_disc, "setImageAlpha", 52);
+    big.setImageViewResource(R.id.nur_nb_icon, ICONS[next.index]);
+    big.setInt(R.id.nur_nb_icon, "setColorFilter", accent);
     big.setTextViewText(R.id.nur_nb_title, name + " " + next.hhmm);
-    big.setTextViewText(R.id.nur_nb_sub, next.index == 1 ? "Güneşin doğuşuna kalan" : "Sıradaki vakte kalan");
-    countdown(big, R.id.nur_nb_left, base, null);
+    big.setTextViewText(R.id.nur_nb_meta, meta);
+    big.setViewVisibility(R.id.nur_nb_meta, meta.isEmpty() ? View.GONE : View.VISIBLE);
+    countdown(big, R.id.nur_nb_left, base);
     big.setTextColor(R.id.nur_nb_left, accent);
     long from = prev != null ? prev.at : next.at - 6L * 3600000L;
     big.setProgressBar(R.id.nur_nb_progress, 1000, (int) Math.max(0, Math.min(1000, (now - from) * 1000 / Math.max(1, next.at - from))), false);
+    if (Build.VERSION.SDK_INT >= 31) big.setColorStateList(R.id.nur_nb_progress, "setProgressTintList", ColorStateList.valueOf(accent));
 
     String style = cfg.optString("style", "detailed");
     JSONObject times = today == null ? null : today.optJSONObject("times");
@@ -160,11 +176,12 @@ final class NurPrayerNotification {
         boolean passed = !nextToday || i < next.index;
         big.setTextViewText(NAMES[i], LABELS[i]);
         big.setTextViewText(TIMES[i], times.optString(KEYS[i], "--:--"));
-        // Vurgulu hücre dolu lila: yazısı koyu
-        big.setTextColor(NAMES[i], isNext ? 0xFF140D26 : passed ? MUTED : SOFT);
-        big.setTextColor(TIMES[i], isNext ? 0xFF140D26 : passed ? MUTED : SOFT);
+        // Vurgulu hücre vurgu renginde cam: yazısı da vurgu renginde
+        big.setTextColor(NAMES[i], isNext ? accent : passed ? MUTED : SOFT);
+        big.setTextColor(TIMES[i], isNext ? accent : passed ? MUTED : SOFT);
         big.setViewVisibility(HIGHLIGHTS[i], isNext ? View.VISIBLE : View.INVISIBLE);
         big.setInt(HIGHLIGHTS[i], "setColorFilter", accent);
+        big.setInt(HIGHLIGHTS[i], "setImageAlpha", 62);
       }
     }
     JSONObject ayet = today == null ? null : today.optJSONObject("ayet");
@@ -173,11 +190,15 @@ final class NurPrayerNotification {
     if (showAyet) big.setTextViewText(R.id.nur_nb_ayet, "“" + ayet.optString("meaning") + "” " + ayet.optString("ref"));
 
     Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context).setPriority(Notification.PRIORITY_LOW);
+    if (Build.VERSION.SDK_INT >= 26) {
+      // Telefon alarmı geciktirirse sayaç eksiye saymasın: vakit geçince sistem kartı kaldırır, güncelleme gelince döner
+      b.setTimeoutAfter(Math.max(1000, next.at - now) + (NurTick.exact(context) ? 60000L : 8L * 60000L));
+    }
     return b.setSmallIcon(R.drawable.nur_notification_logo)
         .setColor(accent)
         .setSubText("Namaz Vakitleri")
-        .setContentTitle("Sıradaki: " + name + " — " + next.hhmm)
-        .setContentText(location)
+        .setContentTitle(name + " " + next.hhmm)
+        .setContentText(meta)
         .setShowWhen(false)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
@@ -186,21 +207,13 @@ final class NurPrayerNotification {
         .setStyle(new Notification.DecoratedCustomViewStyle())
         .setCustomContentView(small)
         .setCustomBigContentView(big)
-        .setContentIntent(openHome(context))
+        .setContentIntent(NurWidgets.open(context, "", 47))
         .build();
   }
 
-  private static void countdown(RemoteViews v, int id, long base, String format) {
+  private static void countdown(RemoteViews v, int id, long base) {
     v.setChronometerCountDown(id, true);
-    v.setChronometer(id, base, format, true);
-  }
-
-  /** Dokununca uygulamanın ana ekranı (vakitler) açılır. */
-  private static PendingIntent openHome(Context context) {
-    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("nur:///")).setPackage(context.getPackageName());
-    if (intent.resolveActivity(context.getPackageManager()) == null) return NurPrayerWidget.launchIntent(context);
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    return PendingIntent.getActivity(context, 47, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    v.setChronometer(id, base, null, true);
   }
 
   private static void ensureChannel(NotificationManager nm) {
@@ -210,33 +223,5 @@ final class NurPrayerNotification {
     c.setSound(null, null);
     c.enableVibration(false);
     nm.createNotificationChannel(c);
-  }
-
-  /** Bir sonraki güncelleme: vakit girince ya da en geç 15 dk sonra. nextAt = 0 → alarmı iptal et. */
-  private static void schedule(Context context, long nextAt) {
-    AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-    if (am == null) return;
-    Intent intent = new Intent(context, NurNotificationReceiver.class).setAction(ACTION_REFRESH);
-    PendingIntent pi = PendingIntent.getBroadcast(context, 48, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    if (nextAt <= 0) {
-      am.cancel(pi);
-      return;
-    }
-    long step = System.currentTimeMillis() + STEP_MS;
-    // RTC (WAKEUP değil): ekran kapalıyken telefon uyandırılmaz; uyanınca kaçırılan güncelleme hemen yapılır
-    if (step < nextAt) {
-      am.set(AlarmManager.RTC, step, pi);
-      return;
-    }
-    long at = nextAt + 500;
-    try {
-      if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-        am.setExact(AlarmManager.RTC, at, pi);
-        return;
-      }
-    } catch (SecurityException e) {
-      Log.w(TAG, "Tam zamanlı alarm izni yok", e);
-    }
-    am.set(AlarmManager.RTC, at, pi);
   }
 }

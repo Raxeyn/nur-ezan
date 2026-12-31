@@ -164,7 +164,7 @@ export default function DualarScreen() {
 
   return (
     <Screen>
-      <PageHeader title="Dualar" subtitle="Dua, Esmaül Hüsna, zikir, kıble ve mübarek günler" />
+      <PageHeader title="Dualar" />
       <Segmented<Bolum> options={BOLUMLER} value={bolum} onChange={setBolum} />
       {bolum === 'dualar' ? <EsmaCard /> : null}
       {bolum === 'dualar' ? (

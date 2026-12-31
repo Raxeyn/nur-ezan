@@ -82,6 +82,8 @@ import Timer from 'lucide-react-native/icons/timer';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import Type from 'lucide-react-native/icons/type';
+import Undo2 from 'lucide-react-native/icons/undo-2';
+import Paintbrush from 'lucide-react-native/icons/paintbrush';
 import Users from 'lucide-react-native/icons/users';
 import Utensils from 'lucide-react-native/icons/utensils';
 import Vibrate from 'lucide-react-native/icons/vibrate';
@@ -90,8 +92,10 @@ import WandSparkles from 'lucide-react-native/icons/wand-sparkles';
 import WifiOff from 'lucide-react-native/icons/wifi-off';
 import X from 'lucide-react-native/icons/x';
 import { memo } from 'react';
+import { useTheme } from '@/hooks/useTheme';
+import { Kaaba, Mosque, Tesbih } from './FaithIcons';
 
-/** Uygulamadaki bütün simgeler: tek aile (Lucide, ISC lisansı), tek çizgi kalınlığı. filled = seçili / vurgulu hâl. */
+/** Uygulamadaki bütün simgeler: Lucide (ISC lisansı) ve aynı çizgi dilinde FaithIcons. filled = seçili / vurgulu hâl. */
 const ICONS = {
   'add': { icon: Plus },
   'remove': { icon: Minus },
@@ -150,6 +154,11 @@ const ICONS = {
   'alarm-outline': { icon: AlarmClock },
   'volume-high-outline': { icon: Volume2 },
   'person': { icon: PersonStanding },
+  'mosque': { icon: Mosque },
+  'tesbih': { icon: Tesbih },
+  'kaaba': { icon: Kaaba },
+  'undo': { icon: Undo2 },
+  'customize': { icon: Paintbrush },
   'compass-outline': { icon: Compass },
   'heart-outline': { icon: Heart },
   'heart': { icon: Heart, filled: true },
@@ -209,8 +218,21 @@ interface Props {
   strokeWidth?: number;
 }
 
+/** Yalnızca açık çizgilerden oluşan simgeler: içleri doldurulursa bozulur. */
+const LINE_ONLY = new Set<IconName>([
+  'add', 'remove', 'checkmark', 'checkmark-done-outline', 'close', 'chevron-forward', 'chevron-back', 'chevron-down', 'play-back', 'play-forward',
+  'refresh', 'refresh-circle-outline', 'sync-outline', 'reset', 'undo', 'radio-outline', 'stats-chart-outline', 'options-outline', 'text', 'list', 'offline',
+  'restaurant-outline', 'share-social-outline', 'person', 'color-wand-outline', 'download-outline', 'cloud-download-outline', 'ellipsis-horizontal', 'cloud-offline-outline',
+  'notifications-off-outline', 'eye-off-outline', 'search', 'phone-portrait-outline', 'locate-outline', 'hand-left-outline', 'hand-right-outline', 'pray', 'music',
+  'checkmark-circle-outline', 'checkmark-circle', 'close-circle-outline', 'remove-circle-outline', 'ellipse-outline', 'radio-button-on', 'radio-button-off', 'sunrise', 'sunset',
+]);
+
+/** Seçilen simge stiline göre çizer (Ayarlar → Görünümü özelleştir): çizgi, iki ton ya da dolu. */
 export const Icon = memo(function Icon({ name, size = 20, color, strokeWidth = 1.9 }: Props) {
+  const theme = useTheme();
   const entry: { icon: LucideIcon; filled?: boolean } = ICONS[name];
   const Glyph = entry.icon;
-  return <Glyph size={size} color={color} strokeWidth={strokeWidth} fill={entry.filled ? color : 'none'} />;
+  const ink = color ?? theme.text;
+  const soft = !entry.filled && theme.iconStyle !== 'cizgi' && !LINE_ONLY.has(name);
+  return <Glyph size={size} color={ink} strokeWidth={strokeWidth} fill={entry.filled || soft ? ink : 'none'} fillOpacity={soft ? (theme.iconStyle === 'dolu' ? 0.55 : 0.2) : 1} />;
 });

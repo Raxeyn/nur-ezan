@@ -9,7 +9,7 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 
 ## Özellikler
 - **Vakitler (ana ekran):** Siyah-lila marka teması, dairesel geri sayım, altı vakit, günlük ilerleme (namaz, Kur’an, zikir, seri), günün ayeti / duası / hadisi, kıble, hicrî takvim ve hava durumu (MET Norway).
-- **Bildirim paneli:** Küçük ve genişletilmiş vakit kartı; `NurPrayerNotification.java` uygulama kapalıyken ve telefon yeniden başlayınca da günceller. 5–30 dk ön uyarı, ezan, hicrî gün ve hatırlatmalar Ayarlar → Bildirimleri düzenle ekranından yönetilir.
+- **Bildirim paneli:** Küçük ve genişletilmiş vakit kartı; `NurPrayerNotification.java` ve `NurTick.java` (alarmlar) uygulama kapalıyken ve telefon yeniden başlayınca da günceller. 5–30 dk ön uyarı, ezan, hicrî gün ve hatırlatmalar Ayarlar → Bildirimleri düzenle ekranından yönetilir.
 - **Benimle Kıl:** Erkek veya kadın hoca seçimi, rekat takibi ve Kıyam → Rükû → Secde → Ka'de postür akışı. Arapça metin, okunuş ve anlam birlikte gösterilir. Karaoke vurgusu, gerçek insan sesi MP3 anlatım (yapay ses/TTS yok) ve titreşim var. Geçiş otomatik ya da manuel olabilir.
 - **Dualar & Ramazan:** İftar ve sahur sayacı, günün Ramazan ayeti veya hadisi, Sabah / Huzur / Şifa duaları, titreşimli zikirmatik ve mübarek günler takvimi.
 - **Takip:** Beş vakit namaz takibi (kılındı / cemaatle / kaza / kılınmadı / muaf), haftalık görünüm, seri, kaza borcu hesabı. Namaz sonrası bildirimdeki "Kıldım" düğmesiyle de işaretlenir. Veri yalnızca cihazda (`nur.tracker.v1`).
@@ -20,7 +20,7 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 - **Mübarek günler:** resmî tarihler `data/diniGunler.ts` (her yıl sonunda yeni yılı ekleyin); kandilden bir akşam önce ve günü gelince bildirim.
 - **Google Play sürümü:** `play` dalına gönderilince `.github/workflows/play.yml` mağaza dosyasını (AAB) derler. Farkları `app.config.ts` (izinler, OTA kapalı) ve `scripts/play-hazirla.js` içindedir.
 - **Çevrimdışı:** AlAdhan API'den (Diyanet metodu, `method=13`) 30 günlük vakit alınır ve cihazda saklanır.
-- **Widget'lar:** Android'de Namaz Vakitleri (camili), Kilit Ekranı Vakti (Samsung: LockStar), Günün Ayeti, Hicrî Takvim ve Günlük Dua. Cami çizimi `scripts/widget-art.py` ile üretilir. iOS için şablon `widgets/ios/` klasöründe.
+- **Widget'lar:** Android'de 13 widget (`constants/widgets.ts`, `NurWidgets.java`, `plugins/withAndroidWidget.js` aynı listeyi taşır; test denetler). Çizim `NurPainter.java` içinde Canvas ile yapılır, geri sayımı sistemin Chronometer'ı yürütür. iOS için şablon `widgets/ios/` klasöründe.
 - **Güncelleme:** Arayüz değişiklikleri `expo-updates` ile OTA gelir (açılışta sessizce indirilir, sonraki açılışta ya da onayla uygulanır). Yeni APK sadece yerel (native) bir değişiklik olduğunda önerilir.
 
 ## Mimari özeti
@@ -40,7 +40,8 @@ Node.js **22.13+** gerekir.
 ## Özelleştirme (Ayarlar sekmesinden)
 - **Tema ve Renkler** (`app/tema-ayar.tsx`): Vakte Göre (Seher / Gündüz / İkindi / Akşam / Gece tonları), Koyu, Açık, AMOLED siyah; vurgu rengi; yazı boyutu ölçeği.
 - **Bildirimleri Düzenle** (`app/bildirim-ayar.tsx`): her vakit için ayrı aç/kapat, ezan sesi (`assets/audio/ezan/*.mp3`), tam vakit + 5 dk önce uyarı, titreşim, sessiz / sadece görsel. Ses ve titreşim Android bildirim kanallarına bağlıdır; kanal seçimi `services/notificationService.ts` → `planFor`.
-- **Widget'ı Düzenle** (`app/widget-ayar.tsx`): arka plan rengi ve saydamlığı, yazı boyutu, sayaç, kompakt/geniş, sadece sıradaki / tüm vakitler; canlı önizleme. Ayarlar `nur.widget` verisiyle widget'a gider; `modules/nur-widget` (yerel Expo modülü) değişiklikte widget'ı anında yeniler.
+- **Widget'lar ekranı** (`app/widget-ayar.tsx`): önizlemeler telefondaki gerçek çizimdir, dokununca ana ekrana eklenir; renk, yoğunluk, yazı boyutu, sayaç. Ayarlar `nur.widget` verisiyle widget'a gider.
+- **Görünümü özelleştir** (`app/gorunum.tsx`): simge stili, cam etkisi, ana ekranda görünen bölümler.
 - **Karşılama**: ana ekranda saate göre selam + isim/hitap, Cuma / Kandil / Ramazan / Arefe / Bayram mesajları (`services/greeting.ts`, hicrî tarih vakit önbelleğinden gelir, çevrimdışı çalışır).
 
 Tüm ayarlar `nur.settings.v1` altında kalıcıdır; eski sürümlerin `prayerToggles` / `preAlert5` ayarları açılışta `prayerNotifs`'e taşınır.
