@@ -107,7 +107,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     if (!ready || !cache) return;
     const changed = widgetSigRef.current !== null && widgetSigRef.current !== widgetSig;
     widgetSigRef.current = widgetSig;
-    const t = setTimeout(() => void syncWidgetData(cache.days, settings, cache.location.label, changed), changed ? 350 : 800);
+    const t = setTimeout(() => void syncWidgetData(cache.days, settings, cache.location.label), changed ? 350 : 800);
     return () => clearTimeout(t);
   }, [ready, cache, dayKey, widgetSig]); // eslint-disable-line react-hooks/exhaustive-deps
 

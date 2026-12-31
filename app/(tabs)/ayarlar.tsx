@@ -76,20 +76,9 @@ export default function AyarlarScreen() {
       </GlassCard>
 
       <Section title="Görünüm" dense>
+        <SettingRow icon="customize" title="Görünümü özelleştir" subtitle="Tema, simgeler, cam etkisi ve ana ekran bölümleri" onPress={() => router.push('/gorunum')} />
         <SettingRow icon="leaf-outline" title="Hafif Mod" subtitle="Animasyonları kapatır; eski telefonlarda akıcılık ve pil kazandırır." value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />
         <SettingRow icon="phone-portrait-outline" title="Titreşim" subtitle="Rehber, zikirmatik ve butonlarda dokunsal geri bildirim" value={settings.haptics} onValueChange={(v) => update({ haptics: v })} />
-        <SettingRow
-          icon="grid-outline"
-          title="Ana ekran görünümü"
-          subtitle={`${HOME_VIEWS.find((v) => v.id === settings.homeView)?.label} · ${HOME_VIEWS.length} görünüm`}
-          onPress={() => router.push('/ana-ekran-gorunumu')}
-        />
-        <SettingRow
-          icon="color-palette-outline"
-          title="Tema ve Renkler"
-          subtitle={`${THEME_OPTIONS.find((t) => t.id === settings.appTheme)?.label ?? 'Vakte Göre'} · yazı boyutu ve vurgu rengi`}
-          onPress={() => router.push('/tema-ayar')}
-        />
       </Section>
 
       <Section title="Karşılama">
@@ -158,7 +147,7 @@ export default function AyarlarScreen() {
 
       <Section title={HAS_LOCK_SCREEN ? "Kilit ekranı ve widget'lar" : "Widget'lar"} dense>
         {HAS_LOCK_SCREEN ? <SettingRow icon="lock-screen" title="Kilit ekranında vakit" subtitle={settings.lockScreen.enabled ? 'Açık' : 'Şifre girmeden önce sıradaki vakti gör'} onPress={() => router.push('/kilit-ekrani')} /> : null}
-        <SettingRow icon="grid-outline" title="Widget'ı düzenle" subtitle="Camili veya sade görünüm, renk, saydamlık, sayaç" onPress={() => router.push('/widget-ayar')} />
+        <SettingRow icon="grid-outline" title="Widget'lar" subtitle="13 tasarım: beğendiğini ana ekranına ekle" onPress={() => router.push('/widget-ayar')} />
       </Section>
 
       <Section title="Konum">

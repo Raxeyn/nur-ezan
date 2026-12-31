@@ -1,23 +1,20 @@
-import {  } from './Icon';
 import * as Location from 'expo-location';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
-import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import { useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Polygon, RadialGradient, Stop } from 'react-native-svg';
+import { Glass, tint } from '@/components/Glass';
+import { Icon } from '@/components/Icon';
 import { Txt } from '@/components/Txt';
 import { usePrayer } from '@/context/PrayerContext';
 import { useHaptics } from '@/hooks/useHaptics';
+import { useMotion } from '@/hooks/useMotion';
 import { useTheme } from '@/hooks/useTheme';
 
 const KAABA_LAT = 21.422487;
 const KAABA_LNG = 39.826206;
-
-function toRad(deg: number) {
-  return (deg * Math.PI) / 180;
-}
-
-function toDeg(rad: number) {
-  return (rad * 180) / Math.PI;
-}
+const toRad = (deg: number) => (deg * Math.PI) / 180;
+const toDeg = (rad: number) => (rad * 180) / Math.PI;
 
 /** Konumdan Kâbe'ye (21.4225° N, 39.8262° E) büyük daire açısını (0-360°) hesaplar. */
 export function calculateQiblaBearing(lat: number, lng: number): number {
@@ -29,135 +26,201 @@ export function calculateQiblaBearing(lat: number, lng: number): number {
   return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
 
-/** En kısa açı farkı (-180..+180) ile sarsıntısız pusula yumuşatması */
-function smoothAngle(prev: number, next: number, factor = 0.25): number {
-  const delta = ((next - prev + 540) % 360) - 180;
-  return (prev + delta * factor + 360) % 360;
+/** Kâbe'ye kuş uçuşu uzaklık (km) */
+export function distanceToKaaba(lat: number, lng: number): number {
+  const a = Math.sin(toRad(KAABA_LAT - lat) / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(KAABA_LAT)) * Math.sin(toRad(KAABA_LNG - lng) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
-const TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
+/** En kısa açı farkı (-180..+180) */
+const delta = (from: number, to: number) => ((to - from + 540) % 360) - 180;
+
+const NUM = new Intl.NumberFormat('tr-TR');
+/** Çizim kutusu ve yarıçaplar */
+const S = 320;
+const M = S / 2;
+const RIM = 136;
+const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 const CARDINALS = [
   { deg: 0, label: 'K' },
   { deg: 90, label: 'D' },
   { deg: 180, label: 'G' },
   { deg: 270, label: 'B' },
 ];
-/** Çizim merkezi */
-const C0 = 132;
+const at = (deg: number, r: number) => ({ x: M + r * Math.cos(toRad(deg - 90)), y: M + r * Math.sin(toRad(deg - 90)) });
+
+/** Tepeden kıbleye dönülecek yönü gösteren yay */
+function turnArc(diff: number, r: number): string {
+  const e = at(diff, r);
+  return `M ${M} ${M - r} A ${r} ${r} 0 0 ${diff > 0 ? 1 : 0} ${e.x} ${e.y}`;
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  const theme = useTheme();
+  return (
+    <View className="flex-1 items-center py-3" style={{ borderRadius: 22, overflow: 'hidden', backgroundColor: theme.glass, borderWidth: 1, borderColor: theme.glassBorder }}>
+      <Glass radius={22} />
+      <Txt variant="small">{label}</Txt>
+      <Txt className="mt-0.5 text-lg font-bold" style={{ fontVariant: ['tabular-nums'] }}>
+        {value}
+      </Txt>
+    </View>
+  );
+}
 
 /** Yalnızca ekranda olduğu sürece kurulmalı: pusula sensörü açık kaldıkça pil harcar. */
 export function QiblaCompass() {
   const { location } = usePrayer();
   const theme = useTheme();
   const h = useHaptics();
+  const motion = useMotion();
+  const { width } = useWindowDimensions();
   const [heading, setHeading] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [status, setStatus] = useState<'loading' | 'active' | 'unavailable'>('loading');
-  const [alignedNotified, setAlignedNotified] = useState(false);
-  const smoothRef = useRef<number | null>(null);
+  const smooth = useRef<number | null>(null);
+  const wasAligned = useRef(false);
+  /** Sarılmamış açı: 359° → 1° geçişinde kadran ters yöne tur atmaz */
+  const turn = useSharedValue(0);
 
-  const qiblaAngle = useMemo(
-    () => calculateQiblaBearing(location.latitude, location.longitude),
-    [location.latitude, location.longitude],
-  );
+  const qibla = useMemo(() => calculateQiblaBearing(location.latitude, location.longitude), [location.latitude, location.longitude]);
+  const km = useMemo(() => Math.round(distanceToKaaba(location.latitude, location.longitude)), [location.latitude, location.longitude]);
 
   useEffect(() => {
     let sub: Location.LocationSubscription | null = null;
     let mounted = true;
-
     (async () => {
       try {
         const perm = await Location.getForegroundPermissionsAsync();
-        if (!perm.granted) {
-          const req = await Location.requestForegroundPermissionsAsync();
-          if (!req.granted) {
-            if (mounted) setStatus('unavailable');
-            return;
-          }
+        if (!perm.granted && !(await Location.requestForegroundPermissionsAsync()).granted) {
+          if (mounted) setStatus('unavailable');
+          return;
         }
-        sub = await Location.watchHeadingAsync((data) => {
+        const s = await Location.watchHeadingAsync((data) => {
           if (!mounted) return;
           const raw = data.trueHeading >= 0 ? data.trueHeading : data.magHeading;
           if (raw < 0 || Number.isNaN(raw)) return;
-          const next = smoothRef.current === null ? raw : smoothAngle(smoothRef.current, raw, 0.3);
-          smoothRef.current = next;
-          setHeading(next);
+          const prev = smooth.current ?? raw;
+          smooth.current = (prev + delta(prev, raw) * 0.3 + 360) % 360;
+          setHeading(smooth.current);
           setAccuracy(data.accuracy);
           setStatus('active');
         });
+        // Ekran bu sırada kapandıysa sensör açık kalmasın
+        if (mounted) sub = s;
+        else s.remove();
       } catch {
         if (mounted) setStatus('unavailable');
       }
     })();
-
     return () => {
       mounted = false;
       sub?.remove();
     };
   }, []);
 
-  const diff = heading !== null ? ((qiblaAngle - heading + 540) % 360) - 180 : 0;
-  const isAligned = heading !== null && Math.abs(diff) <= 5;
-  const tone = isAligned ? theme.success : theme.accent;
-  const dialRotate = heading !== null ? -heading : 0;
-
+  const target = useRef(0);
   useEffect(() => {
-    if (isAligned && !alignedNotified) {
-      h.success();
-      setAlignedNotified(true);
-    } else if (!isAligned && alignedNotified) {
-      setAlignedNotified(false);
-    }
-  }, [isAligned, alignedNotified, h]);
+    if (heading === null) return;
+    target.current += delta(((-target.current % 360) + 360) % 360, heading) * -1;
+    turn.value = motion ? withTiming(target.current, { duration: 140, easing: Easing.out(Easing.quad) }) : target.current;
+  }, [heading, motion, turn]);
 
-  const status_ =
+  const diff = heading !== null ? delta(heading, qibla) : 0;
+  const aligned = heading !== null && Math.abs(diff) <= 5;
+  useEffect(() => {
+    if (aligned && !wasAligned.current) h.success();
+    wasAligned.current = aligned;
+  }, [aligned, h]);
+
+  const tone = aligned ? theme.success : theme.accent;
+  const dial = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
+  const upright = useAnimatedStyle(() => ({ transform: [{ rotate: `${-turn.value}deg` }] }));
+  const size = Math.min(width - 36, 340);
+  const k = size / S;
+  const spot = (deg: number, r: number, box: number) => {
+    const p = at(deg, r);
+    return { position: 'absolute' as const, left: p.x * k - box / 2, top: p.y * k - box / 2, width: box, height: box, alignItems: 'center' as const, justifyContent: 'center' as const };
+  };
+
+  const text =
     status === 'unavailable'
-      ? { title: `Kuzeyden ${Math.round(qiblaAngle)}° sağa`, note: 'Bu telefonda pusula sensörü kullanılamıyor. Yönü başka bir pusulayla bulabilirsin.' }
+      ? { big: `${Math.round(qibla)}°`, small: 'kuzeyden sağa', note: 'Bu telefonda pusula sensörü kullanılamıyor. Yönü başka bir pusulayla bulabilirsin.' }
       : heading === null
-        ? { title: 'Pusula başlatılıyor', note: 'Telefonu yere paralel tut.' }
-        : isAligned
-          ? { title: 'Kıbleye dönüksün', note: 'Allah kabul etsin.' }
-          : { title: `${Math.abs(Math.round(diff))}° ${diff > 0 ? 'sağa' : 'sola'} dön`, note: 'Telefonu yere paralel tut.' };
+        ? { big: '…', small: 'Pusula açılıyor', note: 'Telefonu yere paralel tut.' }
+        : aligned
+          ? { big: 'Kıble', small: 'Tam karşında', note: 'Allah kabul etsin.' }
+          : { big: `${Math.abs(Math.round(diff))}°`, small: diff > 0 ? 'sağa dön' : 'sola dön', note: 'Telefonu yere paralel tut.' };
+  const weak = status === 'active' && accuracy !== null && accuracy < 2;
 
   return (
     <View className="items-center">
-      <Txt variant="muted">
-        {location.label} · Kâbe yönü {Math.round(qiblaAngle)}°
-      </Txt>
-      <View className="my-5" accessible accessibilityLabel={`Kıble pusulası. ${status_.title}`}>
-        <Svg width={264} height={264} viewBox="0 0 264 264">
-          <Polygon points="132,2 124,17 140,17" fill={tone} />
-          <Circle cx={C0} cy={C0} r={110} stroke={isAligned ? theme.success : theme.accent} strokeOpacity={isAligned ? 1 : 0.35} strokeWidth={2} fill={theme.glass} />
-          <G rotation={dialRotate} origin="132, 132">
-            {TICKS.map((deg) => (
-              <G key={deg} rotation={deg} origin="132, 132">
-                <Line x1={C0} y1={28} x2={C0} y2={deg % 90 === 0 ? 40 : 34} stroke={deg % 90 === 0 ? theme.text : theme.textMuted} strokeOpacity={deg % 90 === 0 ? 0.9 : 0.4} strokeWidth={deg % 90 === 0 ? 2 : 1} />
-              </G>
-            ))}
-            {CARDINALS.map((c) => {
-              const rad = toRad(c.deg - 90);
+      <View style={{ width: size, height: size }} accessible accessibilityLabel={`Kıble pusulası. ${text.big} ${text.small}`}>
+        {/* Sabit katman: cam kadran, dönüş yayı ve tepedeki işaret */}
+        <Svg width={size} height={size} viewBox={`0 0 ${S} ${S}`} style={{ position: 'absolute' }}>
+          <Defs>
+            <RadialGradient id="kible-isik" cx="0.5" cy="0.5" r="0.5">
+              <Stop offset="0.55" stopColor={tone} stopOpacity={aligned ? 0.34 : 0.12} />
+              <Stop offset="1" stopColor={tone} stopOpacity={0} />
+            </RadialGradient>
+            <LinearGradient id="kible-cam" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={theme.mode === 'light' ? 0.9 : 0.16} />
+              <Stop offset="1" stopColor="#FFFFFF" stopOpacity={theme.mode === 'light' ? 0.4 : 0.03} />
+            </LinearGradient>
+          </Defs>
+          <Circle cx={M} cy={M} r={M} fill="url(#kible-isik)" />
+          <Circle cx={M} cy={M} r={RIM} fill="url(#kible-cam)" stroke={aligned ? theme.success : theme.glassBorder} strokeWidth={aligned ? 2.5 : 1.2} />
+          <Circle cx={M} cy={M} r={78} fill={theme.glass} stroke={theme.glassBorder} strokeWidth={1} />
+          {heading !== null && !aligned ? <Path d={turnArc(diff, 92)} stroke={tone} strokeWidth={5} strokeLinecap="round" fill="none" strokeOpacity={0.85} /> : null}
+          {aligned ? <Circle cx={M} cy={M} r={92} stroke={theme.success} strokeWidth={5} fill="none" /> : null}
+          <Polygon points={`${M},${M - RIM + 3} ${M - 9},${M - RIM - 13} ${M + 9},${M - RIM - 13}`} fill={tone} stroke={tone} strokeWidth={3} strokeLinejoin="round" />
+        </Svg>
+        {/* Telefonla dönen katman: çizgiler, yönler ve Kâbe */}
+        <Animated.View style={[{ position: 'absolute', width: size, height: size }, dial]}>
+          <Svg width={size} height={size} viewBox={`0 0 ${S} ${S}`} style={{ position: 'absolute' }}>
+            {TICKS.map((deg) => {
+              const main = deg % 90 === 0;
+              const mid = deg % 30 === 0;
               return (
-                <SvgText key={c.label} x={C0 + 78 * Math.cos(rad)} y={C0 + 78 * Math.sin(rad) + 5} textAnchor="middle" fill={c.deg === 0 ? theme.accent : theme.textMuted} fontSize={15} fontWeight="bold">
-                  {c.label}
-                </SvgText>
+                <G key={deg} rotation={deg} origin={`${M}, ${M}`}>
+                  <Line x1={M} y1={M - RIM + 6} x2={M} y2={M - RIM + (main ? 17 : mid ? 14 : 11)} stroke={deg === 0 ? theme.accent : theme.text} strokeOpacity={main ? 0.95 : mid ? 0.55 : 0.24} strokeWidth={main ? 2.6 : 1.4} strokeLinecap="round" />
+                </G>
               );
             })}
-            <G rotation={qiblaAngle} origin="132, 132">
-              <Line x1={C0} y1={C0} x2={C0} y2={62} stroke={tone} strokeWidth={4} strokeLinecap="round" />
-              {/* Kâbe */}
-              <Rect x={C0 - 15} y={30} width={30} height={30} rx={5} fill="#0B0B0F" stroke={tone} strokeWidth={2} />
-              <Line x1={C0 - 15} y1={40} x2={C0 + 15} y2={40} stroke="#E9C46A" strokeWidth={3} />
-            </G>
-          </G>
-          <Circle cx={C0} cy={C0} r={7} fill={tone} />
-        </Svg>
+          </Svg>
+          {CARDINALS.map((c) => (
+            <Animated.View key={c.label} style={[spot(c.deg, 108, 28), upright]}>
+              <Txt allowFontScaling={false} style={{ fontSize: 16 / theme.fontScale, fontWeight: '800', color: c.deg === 0 ? theme.accent : theme.text }}>
+                {c.label}
+              </Txt>
+            </Animated.View>
+          ))}
+          <Animated.View style={[spot(qibla, RIM, 50), upright]}>
+            <View style={{ width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.bg, borderWidth: 2, borderColor: tone, shadowColor: tone, shadowOpacity: 0.6, shadowRadius: 10, elevation: 6 }}>
+              <Icon name="kaaba" size={27} color={tone} />
+            </View>
+          </Animated.View>
+        </Animated.View>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt allowFontScaling={false} style={{ fontSize: (aligned ? 34 : 44) / theme.fontScale, lineHeight: 50 / theme.fontScale, fontWeight: '800', color: aligned ? theme.success : theme.text, fontVariant: ['tabular-nums'] }}>
+            {text.big}
+          </Txt>
+          <Txt allowFontScaling={false} style={{ fontSize: 15 / theme.fontScale, fontWeight: '600', color: aligned ? theme.success : theme.textMuted }}>
+            {text.small}
+          </Txt>
+        </View>
       </View>
-      <Txt className="text-center text-xl font-bold" style={{ color: isAligned ? theme.success : theme.text }}>
-        {status_.title}
-      </Txt>
-      <Txt variant="muted" className="mt-1 text-center">
-        {status === 'active' && accuracy !== null && accuracy < 2 ? 'Hassasiyet düşük: telefonu havada 8 çizerek ayarla ve metalden uzak tut.' : status_.note}
-      </Txt>
+
+      <View className="mt-5 flex-row self-stretch" style={{ gap: 10 }}>
+        <Fact label="Kâbe yönü" value={`${Math.round(qibla)}°`} />
+        <Fact label="Uzaklık" value={`${NUM.format(km)} km`} />
+      </View>
+      <View className="mt-3 flex-row items-center self-stretch px-4 py-3" style={{ borderRadius: 20, backgroundColor: weak ? tint(theme.accent, 0.14) : 'transparent' }}>
+        <Icon name={weak ? 'warning' : 'information-circle-outline'} size={18} color={weak ? theme.accent : theme.textMuted} />
+        <Txt variant="muted" className="ml-2.5 flex-1">
+          {weak ? 'Pusula hassas değil. Telefonu havada 8 çizer gibi gezdir, metalden ve mıknatıslı kılıftan uzak tut.' : `${text.note} ${location.label}`}
+        </Txt>
+      </View>
     </View>
   );
 }

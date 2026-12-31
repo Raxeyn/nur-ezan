@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:initialLayout="@layout/nur_w_start"
+  android:minWidth="250dp" android:minHeight="40dp"
+  android:minResizeWidth="200dp" android:minResizeHeight="70dp"
+  android:targetCellWidth="4" android:targetCellHeight="1"
+  android:resizeMode="horizontal|vertical"
+  android:updatePeriodMillis="1800000"
+  android:description="@string/nur_widget_takip_desc"
+  android:previewImage="@drawable/nur_preview_takip"
+  android:widgetCategory="home_screen" />

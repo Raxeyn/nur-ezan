@@ -2,6 +2,7 @@ import { Icon, type IconName } from './Icon';
 import type { ReactNode } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
+import { Glass } from './Glass';
 import { Txt } from './Txt';
 
 interface Props {
@@ -18,8 +19,9 @@ export function SettingRow({ icon, title, subtitle, value, onValueChange, onPres
   const theme = useTheme();
   const content = (
     <View className="flex-row items-center py-3">
-      <View className="mr-3 h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: theme.accent + '22' }}>
-        <Icon name={icon} size={18} color={theme.accent} />
+      <View className="mr-3 h-10 w-10 items-center justify-center" style={{ borderRadius: 14, overflow: 'hidden' }}>
+        <Glass radius={14} tone={theme.accent} strength={0.2} />
+        <Icon name={icon} size={20} color={theme.accent} />
       </View>
       <View className="flex-1 pr-2">
         <Txt className="text-base font-medium">{title}</Txt>

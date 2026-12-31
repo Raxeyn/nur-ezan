@@ -1,7 +1,7 @@
 import { Icon } from '@/components/Icon';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { Image, Pressable, ScrollView, Switch, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
@@ -10,10 +10,12 @@ import { PostureFigure } from '@/components/PostureFigure';
 import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
+import { Springy } from '@/components/Springy';
 import { Txt } from '@/components/Txt';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTracker } from '@/context/TrackerContext';
+import { ABDEST, GUSUL } from '@/data/abdest';
 import { buildFlow, POSTURE_STRIP, PRAYER_PLANS, stripPosture, type Hoca } from '@/data/namaz';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
@@ -225,6 +227,34 @@ export default function BenimleKilScreen() {
             </View>
             <Button className="mt-4" label="Başlayalım" icon="play" onPress={() => setStarted(true)} />
           </GlassCard>
+
+          <Txt className="mb-2.5 ml-1 mt-7 text-base font-semibold" accessibilityRole="header">
+            Namazdan önce
+          </Txt>
+          <View className="flex-row" style={{ gap: 12 }}>
+            {[
+              { guide: ABDEST, image: ABDEST.steps[4].image, hint: 'Resimli, adım adım' },
+              { guide: GUSUL, image: GUSUL.steps[6].image, hint: 'Boy abdesti alınışı' },
+            ].map(({ guide, image, hint }) => (
+              <Springy
+                key={guide.id}
+                outer={{ flex: 1 }}
+                onPress={() => {
+                  h.tap();
+                  router.push({ pathname: '/abdest', params: { tur: guide.id } });
+                }}
+                style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: theme.glass, borderWidth: 1, borderColor: theme.glassBorder }}
+                accessibilityRole="button"
+                accessibilityLabel={`${guide.label}: ${hint}`}
+              >
+                <Image source={image} style={{ width: '100%', height: 128 }} resizeMode="cover" accessible={false} />
+                <View className="p-3">
+                  <Txt className="font-semibold">{guide.label}</Txt>
+                  <Txt variant="small">{hint}</Txt>
+                </View>
+              </Springy>
+            ))}
+          </View>
 
           <GlassCard className="mt-4">
             <View className="flex-row">

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { HolyDays } from '@/components/HolyDays';
 import { QiblaCompass } from '@/components/QiblaCompass';
+import { Glass, tint } from '@/components/Glass';
 import { Springy } from '@/components/Springy';
 import { Txt } from '@/components/Txt';
 import { useSettings } from '@/context/SettingsContext';
@@ -23,7 +24,7 @@ export function QuickActions({ hijri }: { hijri?: HijriInfo }) {
   const playing = audio.key === `ses:${settings.adhanSound}` && (audio.status === 'playing' || audio.status === 'loading');
 
   const items: { id: string; label: string; icon: IconName; active?: boolean; onPress: () => void }[] = [
-    { id: 'kible', label: 'Kıble', icon: 'compass-outline', onPress: () => setSheet('kible') },
+    { id: 'kible', label: 'Kıble', icon: 'kaaba', onPress: () => setSheet('kible') },
     { id: 'takvim', label: 'Takvim', icon: 'calendar-outline', onPress: () => setSheet('takvim') },
     { id: 'ezan', label: playing ? 'Durdur' : 'Ezan', icon: playing ? 'stop' : 'volume-high-outline', active: playing, onPress: () => void toggleUnifiedSound(settings, settings.adhanSound) },
     { id: 'bildirim', label: 'Bildirim', icon: settings.adhanEnabled ? 'notifications-outline' : 'notifications-off-outline', onPress: () => router.push('/bildirim-ayar') },
@@ -40,11 +41,12 @@ export function QuickActions({ hijri }: { hijri?: HijriInfo }) {
               h.tap();
               it.onPress();
             }}
-            style={{ alignItems: 'center', justifyContent: 'center', minHeight: 70, borderRadius: 18, backgroundColor: it.active ? theme.accent + '26' : theme.glass, borderWidth: 1, borderColor: it.active ? theme.accent : theme.glassBorder }}
+            style={{ alignItems: 'center', justifyContent: 'center', minHeight: 82, borderRadius: 24, overflow: 'hidden', backgroundColor: theme.glass, borderWidth: 1, borderColor: it.active ? tint(theme.accent, 0.6) : theme.glassBorder }}
             accessibilityRole="button"
             accessibilityLabel={it.id === 'ezan' ? (playing ? 'Ezanı durdur' : 'Seçili ezanı dinle') : it.label}
           >
-            <Icon name={it.icon} size={22} color={theme.accent} />
+            <Glass radius={24} tone={it.active ? theme.accent : undefined} />
+            <Icon name={it.icon} size={26} color={theme.accent} />
             <Txt variant="small" className="mt-1.5" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: theme.text }}>
               {it.label}
             </Txt>

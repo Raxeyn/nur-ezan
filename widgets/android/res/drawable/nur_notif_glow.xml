@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sağ üstten süzülen ışık; rengi vurgu renginden gelir -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><gradient android:type="radial" android:centerX="0.9" android:centerY="0" android:gradientRadius="75%p" android:startColor="#4DFFFFFF" android:endColor="#00FFFFFF" /></shape>

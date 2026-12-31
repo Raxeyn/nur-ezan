@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
+import { Glass, tint } from './Glass';
 import { Txt } from './Txt';
 
 /** Seçilebilir küçük hap düğme; isteğe bağlı renk noktası ile. */
@@ -14,13 +15,14 @@ export function Chip({ label, active, onPress, color, disabled }: { label: strin
         h.select();
         onPress();
       }}
-      className="flex-row items-center rounded-full px-3 py-1.5"
-      style={{ backgroundColor: active ? theme.accent : theme.fill, borderWidth: 1, borderColor: active ? theme.accent : theme.glassBorder, opacity: disabled ? 0.4 : 1 }}
+      className="flex-row items-center justify-center rounded-full px-3.5"
+      style={{ minHeight: 36, overflow: 'hidden', backgroundColor: theme.fill, borderWidth: 1, borderColor: active ? tint(theme.accent, 0.6) : theme.glassBorder, opacity: disabled ? 0.4 : 1 }}
       accessibilityRole="button"
       accessibilityState={{ selected: active, disabled }}
     >
+      <Glass radius={18} tone={active ? theme.accent : undefined} strength={0.28} />
       {color ? <View className="mr-1.5 h-3 w-3 rounded-full" style={{ backgroundColor: color, borderWidth: 1, borderColor: theme.fillStrong }} /> : null}
-      <Txt className="text-xs font-semibold" style={{ color: active ? theme.onAccent : theme.text }}>
+      <Txt className="text-sm font-semibold" style={{ color: active ? (theme.mode === 'light' ? theme.accent : theme.accentSoft) : theme.text }}>
         {label}
       </Txt>
     </Pressable>

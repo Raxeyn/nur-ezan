@@ -82,6 +82,15 @@ async function computedEvents(currentHijriYear: number | undefined, today: strin
   return (events.length ? events : cache?.events ?? []).filter((e) => e.date >= today);
 }
 
+/** İnternete çıkmadan, telefondaki takvimden yaklaşan günler (widget verisi için). */
+export async function cachedEvents(): Promise<ReligiousEvent[]> {
+  const today = iso(new Date());
+  const cache = await readJSON<EventsCache>(KEYS.events);
+  return withOfficialDays(cache?.events ?? [])
+    .filter((e) => e.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function daysUntil(date: string): number {
   const [y, m, d] = date.split('-').map(Number);
   const target = new Date(y, m - 1, d).getTime();

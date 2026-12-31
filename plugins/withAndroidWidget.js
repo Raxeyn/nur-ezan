@@ -1,17 +1,26 @@
 /**
- * Taha Android ana ekran widget'larını (Namaz Vakitleri, Kilit Ekranı, Günün Ayeti, Hicrî Takvim, Günlük Dua) prebuild sırasında
+ * Taha Android ana ekran widget'larını prebuild sırasında
  * native projeye ekleyen Expo config plugin'i. Şablonlar: widgets/android/
  */
 const fs = require('fs');
 const path = require('path');
 const { withAndroidManifest, withDangerousMod, withStringsXml, AndroidConfig } = require('expo/config-plugins');
 
+/** NurWidgets.java içindeki listeyle aynı */
 const WIDGETS = [
-  { name: 'NurPrayerWidget', info: 'nur_widget_prayer_info', label: 'Namaz Vakitleri' },
-  { name: 'NurAyetWidget', info: 'nur_widget_ayet_info', label: 'Günün Ayeti' },
-  { name: 'NurHijriWidget', info: 'nur_widget_hijri_info', label: 'Günlük Hicrî Takvim' },
-  { name: 'NurDuaWidget', info: 'nur_widget_dua_info', label: 'Günlük Dua' },
-  { name: 'NurLockWidget', info: 'nur_widget_lock_info', label: 'Küçük Vakit Çubuğu' },
+  { name: 'NurPrayerWidget', kind: 'ufuk', label: 'Ufuk', desc: 'Güneşin gün boyu yolu, geri sayım ve bütün vakitler' },
+  { name: 'NurListWidget', kind: 'liste', label: 'Vakit Listesi', desc: 'Büyük geri sayım ve günün altı vakti' },
+  { name: 'NurSkyWidget', kind: 'gokyuzu', label: 'Gökyüzü', desc: 'Vaktin gökyüzü, cami ve geri sayım' },
+  { name: 'NurRingWidget', kind: 'halka', label: 'Halka', desc: 'Vakit yaklaştıkça dolan halka' },
+  { name: 'NurPlainWidget', kind: 'sade', label: 'Sade', desc: 'Tek bakışta sıradaki vakit' },
+  { name: 'NurDialWidget', kind: 'kadran', label: 'Kadran', desc: '24 saatlik vakit saati' },
+  { name: 'NurLockWidget', kind: 'cubuk', label: 'Çubuk', desc: 'İnce çubukta sıradaki vakit ve geri sayım' },
+  { name: 'NurStripWidget', kind: 'serit', label: 'Vakit Şeridi', desc: 'Altı vakit yan yana' },
+  { name: 'NurHijriWidget', kind: 'hicri', label: 'Hicrî Takvim', desc: 'Hicrî gün ve yaklaşan kandil ya da bayram' },
+  { name: 'NurAyetWidget', kind: 'ayet', label: 'Günün Ayeti', desc: 'Her gün yeni bir ayet ve anlamı' },
+  { name: 'NurDuaWidget', kind: 'dua', label: 'Günün Duası', desc: 'Her gün yeni bir dua' },
+  { name: 'NurEsmaWidget', kind: 'esma', label: 'Günün İsmi', desc: 'Esmaül Hüsna’dan her gün bir isim' },
+  { name: 'NurTrackerWidget', kind: 'takip', label: 'Namaz Takibi', desc: 'Bugün kıldığın vakitler ve serin' },
 ];
 
 function copyDir(src, dest, transform) {
@@ -41,11 +50,7 @@ const withWidgetFiles = (config) =>
 const withWidgetStrings = (config) =>
   withStringsXml(config, (cfg) => {
     const add = (name, value) => AndroidConfig.Strings.setStringItem([{ $: { name }, _: value }], cfg.modResults);
-    cfg.modResults = add('nur_widget_prayer_desc', 'Sıradaki vakit ve tüm vakitler tek bakışta');
-    cfg.modResults = add('nur_widget_ayet_desc', 'Her gün ilham veren ayetler');
-    cfg.modResults = add('nur_widget_hijri_desc', 'Hicrî tarih, kalan gün sayısı ve özel günler');
-    cfg.modResults = add('nur_widget_dua_desc', 'Her gün yeni bir dua ile manevi destek');
-    cfg.modResults = add('nur_widget_lock_desc', 'Ana ekran için sıradaki vakit ve geri sayım');
+    for (const w of WIDGETS) cfg.modResults = add(`nur_widget_${w.kind}_desc`, w.desc);
     cfg.modResults = add('nur_lock_service_label', 'Taha kilit ekranı vakti');
     cfg.modResults = add('nur_lock_service_desc', 'Sıradaki namaz vaktini kilit ekranında gösterir. Ekranınızdaki yazıları okumaz, şifrenizi ve nereye dokunduğunuzu görmez; vakti kilit ekranının üstüne çizer, ekrana dokunulunca çekilir.');
     return cfg;
@@ -59,7 +64,7 @@ const withWidgetManifest = (config, { lockScreen }) =>
       app.receiver.push({
         $: { 'android:name': `.widget.${w.name}`, 'android:exported': 'false', 'android:label': w.label },
         'intent-filter': [{ action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }] }],
-        'meta-data': [{ $: { 'android:name': 'android.appwidget.provider', 'android:resource': `@xml/${w.info}` } }],
+        'meta-data': [{ $: { 'android:name': 'android.appwidget.provider', 'android:resource': `@xml/nur_widget_${w.kind}_info` } }],
       });
     }
     // Bildirim panelindeki vakit kartı: uygulama kapalıyken ve yeniden başlatınca güncellenir

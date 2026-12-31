@@ -1,45 +1,37 @@
 package expo.modules.nurwidget
 
-import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.util.Base64
+import android.util.Log
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
  * Taha ana ekran widget'larını anında yeniler (widget ayarları değişince).
- * Widget sınıfları plugins/withAndroidWidget.js ile `<paket>.widget` altına eklenir; bu modül onlara
- * sistemin kendi APPWIDGET_UPDATE yayınını gönderir, böylece widget en güncel "nur.widget" verisini yeniden okur.
+ * Widget sınıfları plugins/withAndroidWidget.js ile `<paket>.widget` altına eklenir.
  */
 class NurWidgetModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("NurWidget")
 
-    // Yerleştirilmiş widget sayısını döndürür (0 = ana ekranda Taha widget'ı yok).
-    Function("refresh") {
-      val context = appContext.reactContext ?: return@Function 0
-      val manager = AppWidgetManager.getInstance(context)
-      var count = 0
-      for (name in PROVIDERS) {
-        val cls = try {
-          Class.forName("${context.packageName}.widget.$name")
-        } catch (e: ClassNotFoundException) {
-          continue
-        }
-        val ids = manager.getAppWidgetIds(ComponentName(context, cls))
-        if (ids.isEmpty()) continue
-        val intent = Intent(context, cls)
-          .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-          .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-        context.sendBroadcast(intent)
-        count += ids.size
-      }
-      count
+    // Widget'ın gerçek çizimi, uygulama içi galeri için ("data:image/png;base64,…").
+    AsyncFunction("preview") { kind: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction null
+      val png = widgets("preview", arrayOf(Context::class.java, String::class.java), arrayOf(context, kind)) as? ByteArray
+      png?.let { "data:image/png;base64," + Base64.encodeToString(it, Base64.NO_WRAP) }
     }
 
-    // Bildirim panelindeki vakit kartını "nur.widget" verisiyle yeniden çizdirir (açık/kapalı bilgisi de verinin içinde).
-    Function("refreshPrayerNotification") {
+    // Sistemin "ana ekrana ekle" penceresi; ana ekran desteklemiyorsa false.
+    Function("pin") { kind: String ->
+      val context = appContext.reactContext ?: return@Function false
+      widgets("pin", arrayOf(Context::class.java, String::class.java), arrayOf(context, kind)) as? Boolean ?: false
+    }
+
+    // Widget'ları ve bildirim panelindeki vakit kartını "nur.widget" verisiyle yeniden çizdirir (açık/kapalı bilgisi de verinin içinde).
+    Function("refresh") {
       val context = appContext.reactContext ?: return@Function false
       val cls = try {
         Class.forName("${context.packageName}.widget.NurNotificationReceiver")
@@ -67,7 +59,11 @@ class NurWidgetModule : Module() {
     }
   }
 
-  companion object {
-    private val PROVIDERS = listOf("NurPrayerWidget", "NurAyetWidget", "NurHijriWidget", "NurDuaWidget", "NurLockWidget")
+  /** Widget sınıfları uygulamaya prebuild sırasında eklenir; bu modül onları derlemede göremediği için adıyla çağırır. */
+  private fun widgets(method: String, types: Array<Class<*>>, args: Array<Any>): Any? = try {
+    Class.forName("${appContext.reactContext?.packageName}.widget.NurWidgets").getMethod(method, *types).invoke(null, *args)
+  } catch (e: Exception) {
+    Log.e("TahaWidget", "$method çağrılamadı", e)
+    null
   }
 }

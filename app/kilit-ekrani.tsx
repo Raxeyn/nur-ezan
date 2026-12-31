@@ -10,7 +10,7 @@ import { SettingRow } from '@/components/SettingRow';
 import { Stepper } from '@/components/Stepper';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
-import { LockBar } from '@/components/WidgetPreview';
+import { LockBar } from '@/components/LockBar';
 import { useSettings } from '@/context/SettingsContext';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
