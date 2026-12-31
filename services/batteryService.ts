@@ -2,7 +2,7 @@ import * as Application from 'expo-application';
 import * as Device from 'expo-device';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { Linking, Platform } from 'react-native';
-import { STORE } from './premium';
+import { STORE } from './magaza';
 
 export interface BrandTip {
   brand: string;

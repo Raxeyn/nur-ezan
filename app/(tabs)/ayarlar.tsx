@@ -20,7 +20,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { getBrandTip, openAutoStart, openBatteryOptimization, openExactAlarmSettings } from '@/services/batteryService';
 import { isExactAlarmGranted, requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
-import { HAS_LOCK_SCREEN, STORE } from '@/services/premium';
+import { HAS_LOCK_SCREEN, STORE } from '@/services/magaza';
 import { applyOtaUpdate, checkForApkUpdate, currentVersion, fetchOtaUpdate, interfaceDate, rollbackReason, type ApkRelease } from '@/services/updateService';
 
 const NAME_SUGGESTIONS = ['Kardeşim', 'Efendim', 'Hocam', 'Canım'];
@@ -72,7 +72,7 @@ export default function AyarlarScreen() {
       <PageHeader title="Ayarlar" subtitle="Taha’da reklam yok." />
 
       <GlassCard dense highlight>
-        <SettingRow icon="sparkles-outline" title="Taha Premium" subtitle="Rapor, hatim ve kaza planı, özel kartlar" onPress={() => router.push('/premium')} />
+        <SettingRow icon="heart-outline" title="Taha tamamen ücretsiz" subtitle="Tek karşılığı duanız" onPress={() => router.push('/destek')} />
       </GlassCard>
 
       <Section title="Görünüm" dense>

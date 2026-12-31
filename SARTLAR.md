@@ -2,18 +2,17 @@
 
 Bu şartlar, Google Play’de **Taha: Ezan Vakti, Namaz, Kıble** adıyla sunulan Taha uygulaması (com.nur.ezan) için geçerlidir. Uygulamayı Raxeyn geliştirir. Uygulamayı kullanarak bu şartları kabul etmiş olursun.
 
-Son güncelleme: 30 Aralık 2026
+Son güncelleme: 31 Aralık 2026
 
 ## Kısaca
 
-- Ezan, vakitler, Kur’an, kıble, dualar ve namaz takibi ücretsizdir. Reklam ve üyelik yoktur.
-- Premium isteğe bağlıdır; ödemesi Google Play üzerinden yapılır.
+- Taha’nın bütün özellikleri ücretsizdir. Uygulama içinde satın alma, reklam ve üyelik yoktur.
 - Vakitler ve kıble yardımcı bilgidir; tereddüt ettiğinde resmî kaynağa bak.
 
 ## Uygulamanın kullanımı
 
 - Taha’yı kişisel ibadetin ve öğrenmen için kullanabilirsin.
-- Uygulama 13 yaş ve üstü içindir. 18 yaşından küçüksen satın alma için velinin izni gerekir.
+- Uygulama 13 yaş ve üstü içindir.
 - Uygulamayı yasalara aykırı bir amaçla, başkalarının hakkını ihlal edecek ya da kullandığı servislere zarar verecek şekilde kullanamazsın.
 
 ## Vakitler, kıble ve dinî içerik
@@ -23,16 +22,6 @@ Son güncelleme: 30 Aralık 2026
 - Kıble yönü telefonunun pusulasına bağlıdır; metal ve mıknatıs yanılmaya yol açabilir.
 - Ezan ve bildirimler telefonunun pil, sessiz mod ve izin ayarlarından etkilenebilir, gecikebilir ya da hiç gelmeyebilir.
 - İçindeki bilgiler öğrenmene yardım içindir, fetva yerine geçmez. Dinî soruların için müftülüğe ya da ehline danış.
-
-## Premium ve ödeme
-
-- Premium iki şekilde alınır: her ay yenilenen aylık abonelik ya da tek seferlik ömür boyu satın alma.
-- Geçerli fiyatı satın almadan önce Google Play ekranında görürsün. Ödemeyi Google Play alır; kart bilgilerin geliştiriciye gelmez.
-- Aylık abonelik, sen iptal edene kadar kendiliğinden yenilenir. Google Play → Ödemeler ve abonelikler bölümünden istediğin an iptal edebilirsin; iptal edince dönem sonuna kadar kullanmaya devam edersin.
-- Uygulamayı silmek aboneliği iptal etmez.
-- Abonelik fiyatı değişirse Google Play sana önceden bildirir.
-- Ömür boyu satın alma, uygulama sunulduğu sürece satın aldığın Google hesabında geçerlidir. Telefon değiştirince “Satın aldıklarımı geri getir” ile açılır.
-- İade isteklerinde Google Play’in iade kuralları uygulanır. Tüketici olarak yasadan doğan hakların saklıdır.
 
 ## Hazırladığın kartlar
 
@@ -65,4 +54,4 @@ Son güncelleme: 30 Aralık 2026
 
 ## İletişim
 
-- Soruların için: github.com/Raxeyn/nur-ezan/issues
+- Soruların için: github.com/tahaezan/tahaezan.github.io/issues

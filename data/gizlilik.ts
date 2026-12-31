@@ -1,7 +1,7 @@
-import { HAS_LOCK_SCREEN } from '@/services/premium';
+import { HAS_LOCK_SCREEN } from '@/services/magaza';
 
 /** Gizlilik metni: uygulama ekranı (app/gizlilik.tsx) ve GIZLILIK.md aynı içeriği anlatır; birini değiştirince diğerini de güncelleyin. */
-export const PRIVACY_DATE = '30 Aralık 2026';
+export const PRIVACY_DATE = '31 Aralık 2026';
 
 const SECTIONS: { title: string; items: string[] }[] = [
   {
@@ -25,7 +25,6 @@ const SECTIONS: { title: string; items: string[] }[] = [
       'Al Quran Cloud ve Islamic Network: Kur’an meali ve tilavet.',
       'Radio Browser ve radyoların kendi yayın adresleri: radyo dinlerken.',
       'Expo ve GitHub: güncelleme kontrolü ve indirme (Google Play’den kurulan sürümde yoktur).',
-      'Google Play: Premium satın alma. Kart bilgilerin Google’da kalır, uygulamaya ve geliştiriciye gelmez.',
       'Her internet bağlantısında olduğu gibi, bu servisler IP adresini görebilir. Kendi gizlilik kuralları geçerlidir.',
     ],
   },
@@ -56,7 +55,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       'Yedek dosyası yalnızca senin seçtiğin yere kaydedilir ve şifreli değildir.',
     ],
   },
-  { title: 'İletişim', items: ['Uygulama: Taha (Google Play’deki adı: Taha: Ezan Vakti, Namaz, Kıble). Paket adı: com.nur.ezan. Geliştirici: Raxeyn.', 'Soruların için: github.com/Raxeyn/nur-ezan/issues'] },
+  { title: 'İletişim', items: ['Uygulama: Taha (Google Play’deki adı: Taha: Ezan Vakti, Namaz, Kıble). Paket adı: com.nur.ezan. Geliştirici: Raxeyn.', 'Soruların için: github.com/tahaezan/tahaezan.github.io/issues'] },
 ];
 
 export const PRIVACY = SECTIONS.filter((s) => HAS_LOCK_SCREEN || s.title !== 'Kilit ekranı izni');

@@ -44,7 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     extra: {
       ...config.extra,
       githubRepo,
-      // 'play' = Google Play sürümü (Premium satılır); boş = GitHub'dan dağıtılan sürüm (hepsi açık)
+      // 'play' = Google Play sürümü ; boş = GitHub'dan dağıtılan sürüm
       store: play ? 'play' : 'github',
       ...(projectId ? { eas: { projectId } } : {}),
     },

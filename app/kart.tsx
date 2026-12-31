@@ -15,7 +15,6 @@ import { SubScreen } from '@/components/SubScreen';
 import { MarkaCami, MarkaSimge } from '@/components/taha/Marka';
 import { Txt } from '@/components/Txt';
 import { ARABIC_FONT } from '@/constants/typography';
-import { usePremium } from '@/context/PremiumContext';
 import { AYETLER } from '@/data/ayetler';
 import { DUALAR } from '@/data/dualar';
 import { HADISLER } from '@/data/hadisler';
@@ -39,7 +38,6 @@ interface Look {
   colors: [string, string, string];
   ink: string;
   gold: string;
-  premium?: boolean;
 }
 const LOOKS: Look[] = [
   { id: 'cami', label: 'Yeşil altın', colors: ['#03150F', '#0A3227', '#1B5140'], ink: '#FFF8E8', gold: '#E9C88A' },
@@ -48,10 +46,10 @@ const LOOKS: Look[] = [
   { id: 'cini', label: 'Çini', colors: ['#04304F', '#0A5A78', '#1C8587'], ink: '#F2FCFF', gold: '#FFE0A0' },
   { id: 'gul', label: 'Gül', colors: ['#FBEDEE', '#F6D8DB', '#EDB9C0'], ink: '#4A1526', gold: '#A33C57' },
   { id: 'kagit', label: 'Kâğıt', colors: ['#FFFFFF', '#F4F6F2', '#E3EADF'], ink: '#15251D', gold: '#1F6B52' },
-  { id: 'siyah', label: 'Siyah altın', colors: ['#000000', '#0E0C08', '#2A2110'], ink: '#FFFDF6', gold: '#E7C167', premium: true },
-  { id: 'erguvan', label: 'Erguvan', colors: ['#1D0826', '#4A1A57', '#8A3F86'], ink: '#FFF3FE', gold: '#FFD3EE', premium: true },
-  { id: 'kum', label: 'Çöl', colors: ['#3A2110', '#7D4B22', '#B9803F'], ink: '#FFF8EA', gold: '#FFE3AE', premium: true },
-  { id: 'inci', label: 'İnci', colors: ['#F4F1FF', '#E2DCFA', '#C9BEF0'], ink: '#231A4A', gold: '#5B3A9E', premium: true },
+  { id: 'siyah', label: 'Siyah altın', colors: ['#000000', '#0E0C08', '#2A2110'], ink: '#FFFDF6', gold: '#E7C167' },
+  { id: 'erguvan', label: 'Erguvan', colors: ['#1D0826', '#4A1A57', '#8A3F86'], ink: '#FFF3FE', gold: '#FFD3EE' },
+  { id: 'kum', label: 'Çöl', colors: ['#3A2110', '#7D4B22', '#B9803F'], ink: '#FFF8EA', gold: '#FFE3AE' },
+  { id: 'inci', label: 'İnci', colors: ['#F4F1FF', '#E2DCFA', '#C9BEF0'], ink: '#231A4A', gold: '#5B3A9E' },
 ];
 /** Kullanıcının fotoğrafının üstündeki yazı rengi */
 const ON_PHOTO = { ink: '#FFFFFF', gold: '#FFE1A6' };
@@ -73,7 +71,6 @@ export default function KartScreen() {
 function Studio({ initial }: { initial: (typeof TEBRIKLER)[number] }) {
   const theme = useTheme();
   const h = useHaptics();
-  const { store, owned } = usePremium();
   const { width } = useWindowDimensions();
   const [kind, setKind] = useState<Kind>('tebrik');
   const [occasion, setOccasion] = useState(initial);
@@ -97,7 +94,6 @@ function Studio({ initial }: { initial: (typeof TEBRIKLER)[number] }) {
   const at = index % list.length;
   const item = greeting ? null : TEXTS[kind][at];
   const body = item ? item.meaning : message.trim();
-  const signature = signed || !owned;
 
   const w = shape === 'kare' ? Math.min(width - 36, 420) : Math.min(width - 110, 300);
   const height = shape === 'kare' ? w : (w * 16) / 9;
@@ -110,7 +106,7 @@ function Studio({ initial }: { initial: (typeof TEBRIKLER)[number] }) {
   const picture = mosque && (greeting || shape === 'hikaye') && !photo;
 
   const paddingTop = 24 * k;
-  const paddingBottom = (signature ? 46 : 24) * k;
+  const paddingBottom = (signed ? 46 : 24) * k;
   const room = height - paddingTop - paddingBottom;
 
   const choose = (t: (typeof TEBRIKLER)[number]) => {
@@ -199,7 +195,7 @@ function Studio({ initial }: { initial: (typeof TEBRIKLER)[number] }) {
               ) : null}
             </View>
           </View>
-          {signature ? (
+          {signed ? (
             <View style={{ position: 'absolute', left: 0, right: 0, bottom: 21 * k, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
               <MarkaSimge size={15 * k} />
               <Text allowFontScaling={false} style={[{ marginLeft: 5 * k, color: ink, opacity: 0.7, fontSize: 9.5 * k }, shadow]}>
@@ -274,27 +270,20 @@ function Studio({ initial }: { initial: (typeof TEBRIKLER)[number] }) {
         <View className="mt-4 flex-row flex-wrap" style={{ gap: 8 }}>
           {LOOKS.map((l) => {
             const on = !photo && l.id === look.id;
-            const locked = Boolean(l.premium) && store === 'play' && !owned;
             return (
               <Pressable
                 key={l.id}
                 onPress={() => {
                   h.select();
-                  if (locked) {
-                    router.push('/premium');
-                    return;
-                  }
                   setPhoto(null);
                   setLook(l);
                 }}
                 accessibilityRole="radio"
-                accessibilityLabel={`${l.label} zemin${locked ? ', Premium' : ''}`}
+                accessibilityLabel={`${l.label} zemin`}
                 accessibilityState={{ checked: on }}
                 style={{ padding: 3, borderRadius: 26, borderWidth: 2, borderColor: on ? theme.accent : 'transparent' }}
               >
-                <LinearGradient colors={l.colors} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: theme.glassBorder, alignItems: 'center', justifyContent: 'center' }}>
-                  {locked ? <Icon name="sparkles-outline" size={16} color={l.gold} /> : null}
-                </LinearGradient>
+                <LinearGradient colors={l.colors} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: theme.glassBorder }} />
               </Pressable>
             );
           })}
@@ -304,8 +293,9 @@ function Studio({ initial }: { initial: (typeof TEBRIKLER)[number] }) {
         <SettingRow
           icon="heart-outline"
           title="Taha imzası"
-          subtitle={owned ? 'Kartın altındaki küçük yazı' : 'Kartlar ücretsizdir; altında uygulamanın adı küçük yazar'}
-          {...(owned ? { value: signed, onValueChange: setSigned } : store === 'play' ? { onPress: () => router.push('/premium') } : {})}
+          subtitle="Kartın altındaki küçük yazı"
+          value={signed}
+          onValueChange={setSigned}
         />
       </Section>
     </>

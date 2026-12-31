@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { GlassCard } from '@/components/GlassCard';
-import { PremiumGate } from '@/components/PremiumGate';
 import { Section } from '@/components/Section';
 import { StateView } from '@/components/StateView';
 import { Stepper } from '@/components/Stepper';
@@ -26,9 +25,7 @@ const fmt = (d: string) => DATE.format(new Date(`${d}T12:00:00`));
 export default function KazaPlaniScreen() {
   return (
     <SubScreen title="Kaza planı" subtitle="Her gün birkaç namazla borcun ne zaman biter, gör." back="Geri">
-      <PremiumGate feature="kazaPlani" pitch="Günde kaç kaza kılacağını seç; borcunun hangi gün biteceğini ve bugünkü payını Taha göstersin.">
-        <Plan />
-      </PremiumGate>
+      <Plan />
     </SubScreen>
   );
 }

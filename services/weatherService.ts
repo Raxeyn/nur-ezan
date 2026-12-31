@@ -57,7 +57,7 @@ interface MetResponse {
 }
 
 /** MET Norway, isteği yapan uygulamanın kendini tanıtmasını şart koşar. */
-const USER_AGENT = `Taha/${Constants.expoConfig?.version ?? '1.0'} github.com/Raxeyn/nur-ezan`;
+const USER_AGENT = `Taha/${Constants.expoConfig?.version ?? '1.0'} tahaezan.github.io`;
 
 /**
  * MET Norway Locationforecast (anahtar gerektirmez, CC BY 4.0, ticari kullanıma açık). Konum ~1 km'ye yuvarlanarak

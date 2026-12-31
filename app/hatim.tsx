@@ -4,7 +4,6 @@ import { Alert, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { GlassCard } from '@/components/GlassCard';
-import { PremiumGate } from '@/components/PremiumGate';
 import { Section } from '@/components/Section';
 import { Stepper } from '@/components/Stepper';
 import { SubScreen } from '@/components/SubScreen';
@@ -25,9 +24,7 @@ const fmt = (d: string) => DATE.format(new Date(`${d}T12:00:00`));
 export default function HatimScreen() {
   return (
     <SubScreen title="Hatim planı" subtitle="Az ama devamlı. Bir gün aksarsa kalan sayfalar günlere yeniden bölünür." back="Geri">
-      <PremiumGate feature="hatim" pitch="Hatmini hangi güne kadar bitirmek istediğini söyle; her gün okuyacağın sayfaları Taha hesaplasın.">
-        <Hatim />
-      </PremiumGate>
+      <Hatim />
     </SubScreen>
   );
 }

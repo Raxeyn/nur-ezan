@@ -4,7 +4,6 @@ import { Alert, AppState, Dimensions, Image, Platform, Text, View } from 'react-
 import { Button } from '@/components/Button';
 import { GlassCard } from '@/components/GlassCard';
 import { Icon } from '@/components/Icon';
-import { PremiumGate } from '@/components/PremiumGate';
 import { Section } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
 import { SettingRow } from '@/components/SettingRow';
@@ -83,7 +82,7 @@ export default function KilitEkraniScreen() {
 
   return (
     <SubScreen title="Kilit ekranı" subtitle="Telefonuna her baktığında günün ayetini ve sıradaki vakte kalan süreyi gör. Samsung, Xiaomi ve diğer Android telefonlarda çalışır.">
-      <PremiumGate feature="kilit" pitch="Telefonuna her baktığında sıradaki vakti ve kalan süreyi gör.">
+      <>
         <GlassCard className="mt-5" dense>
           <SettingRow
             icon="lock-screen"
@@ -182,7 +181,7 @@ export default function KilitEkraniScreen() {
             <Button className="mt-3" variant="ghost" icon="settings-outline" label="Pil ayarını aç" onPress={() => void openBatteryOptimization()} />
           </Section>
         ) : null}
-      </PremiumGate>
+      </>
     </SubScreen>
   );
 }

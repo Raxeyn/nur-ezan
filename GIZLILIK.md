@@ -2,7 +2,7 @@
 
 Bu politika, Google Play’de **Taha: Ezan Vakti, Namaz, Kıble** adıyla sunulan Taha uygulaması (com.nur.ezan) için geçerlidir.
 
-Son güncelleme: 30 Aralık 2026
+Son güncelleme: 31 Aralık 2026
 
 ## Kısaca
 
@@ -24,7 +24,6 @@ Son güncelleme: 30 Aralık 2026
 - Al Quran Cloud ve Islamic Network: Kur’an meali ve tilavet.
 - Radio Browser ve radyoların kendi yayın adresleri: radyo dinlerken.
 - Expo ve GitHub: güncelleme kontrolü ve indirme (Google Play’den kurulan sürümde yoktur).
-- Google Play: Premium satın alma. Kart bilgilerin Google’da kalır, uygulamaya ve geliştiriciye gelmez.
 - Her internet bağlantısında olduğu gibi, bu servisler IP adresini görebilir. Kendi gizlilik kuralları geçerlidir.
 
 ## Kilit ekranı izni
@@ -54,4 +53,4 @@ Son güncelleme: 30 Aralık 2026
 ## İletişim
 
 - Uygulama: Taha (Google Play’deki adı: Taha: Ezan Vakti, Namaz, Kıble). Paket adı: com.nur.ezan. Geliştirici: Raxeyn.
-- Soruların için: github.com/Raxeyn/nur-ezan/issues
+- Soruların için: github.com/tahaezan/tahaezan.github.io/issues
