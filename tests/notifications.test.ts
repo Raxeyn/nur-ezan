@@ -4,6 +4,8 @@ import { ESMA_SES } from '@/data/esmaSes';
 import { ESMA, esmaOfDay } from '@/data/esma';
 import { planFor } from '@/services/notificationService';
 import { DEFAULT_SETTINGS, normalizeSettings, type PrayerNotifs, type Settings } from '@/services/settings';
+import { applyOffsets } from '@/services/prayerTimeService';
+import { ILLER, searchIller } from '@/data/iller';
 import { makeDays } from './helpers';
 import { memory } from './stubs/async-storage';
 import { scheduled } from './stubs/notifications';
@@ -62,12 +64,32 @@ test('ezan iki kez çalmaz: aynı vakte tek alarm, yeniden kurulum çoğaltmaz, 
   expect(JSON.parse(memory.get('nur.notif.alarms.v1')!)[first.identifier!]).toBeLessThan(Date.now());
 });
 
-test('vakit öncesi uyarı hiçbir ezan sesini çalmaz', () => {
-  for (const adhanSound of ['istanbul', 'mekke', 'medine', 'custom', 'kisa_ezan_1'] as Settings['adhanSound'][]) {
+test('vakit öncesi uyarı seçili sesi hiç çalmaz', () => {
+  for (const adhanSound of ['istanbul', 'mekke', 'medine', 'custom', 'kisa_ezan_1', 'melodi_1', 'sistem'] as Settings['adhanSound'][]) {
     const pre = planFor({ ...DEFAULT_SETTINGS.prayerNotifs.ogle, preAlert: true }, { adhanSound, customSound: null } as never, 'pre');
     expect([pre.sound, pre.kind, pre.custom]).toEqual(['default', 'pre', false]);
   }
-  expect(planFor(DEFAULT_SETTINGS.prayerNotifs.ogle, { adhanSound: 'melodi_1' } as never, 'pre').sound).toBe('melodi_1.mp3');
+  expect(planFor(DEFAULT_SETTINGS.prayerNotifs.ogle, { adhanSound: 'melodi_1' } as never, 'at').channelId).toBe('uyari-melodi_1-v2');
+  const own = (channelId?: string) => planFor(DEFAULT_SETTINGS.prayerNotifs.ogle, { adhanSound: 'custom', customSound: { uri: 'x', name: 'x', channelId } }, 'at');
+  expect([own('ezan-ozel-1').channelId, own('ezan-ozel-1').custom, own().custom]).toEqual(['ezan-ozel-1', false, true]);
+});
+
+test('dakika ayarı vakti ve alarmı kaydırır, kayıtlı vakti değiştirmez', async () => {
+  const days = makeDays(3);
+  const off = normalizeSettings({ timeOffsets: { aksam: 4, yatsi: 999, ogle: -3 } } as never).timeOffsets;
+  expect([off.aksam, off.yatsi, off.ogle, off.imsak]).toEqual([4, 30, -3, 0]);
+  const moved = applyOffsets(days, off);
+  expect([moved[0].times.aksam, moved[0].times.yatsi, moved[0].times.ogle, days[0].times.aksam]).toEqual(['17:50', '19:50', '13:04', '17:46']);
+  await scheduleAll(moved, DEFAULT_SETTINGS);
+  const t = new Date(kind('adhan').filter((r) => r.content.data.prayer === 'aksam').at(-1)!.trigger.date);
+  expect([t.getHours(), t.getMinutes(), t.getSeconds()]).toEqual([17, 50, 0]);
+  expect(applyOffsets(days, DEFAULT_SETTINGS.timeOffsets)).toBe(days);
+});
+
+test('il araması Türkçe harfe takılmaz; 81 il Türkiye içinde', () => {
+  expect(ILLER).toHaveLength(81);
+  expect(ILLER.every((x) => x.latitude > 35.8 && x.latitude < 42.2 && x.longitude > 25.6 && x.longitude < 44.9)).toBe(true);
+  for (const [q, want] of [['izmir', 'İzmir'], ['IĞDIR', 'Iğdır'], ['sanliurfa', 'Şanlıurfa'], ['İST', 'İstanbul']]) expect(searchIller(q)[0]?.label).toBe(want);
 });
 
 test('esmaül hüsna: 99 ayrı isim, günün ismi sırayla döner', () => {

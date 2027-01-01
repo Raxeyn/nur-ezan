@@ -8,10 +8,11 @@ import { PlayButton } from '@/components/PlayButton';
 import { Section } from '@/components/Section';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
-import { ADHAN_SOUNDS, ALERT_SOUNDS, type AlertSoundId, type UnifiedSoundId } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, type UnifiedSoundId } from '@/constants/sounds';
 import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
+import { customSoundChannel } from '@/modules/nur-widget';
 import { stopSound, toggleUnifiedSound } from '@/services/audioService';
 import { logWarn } from '@/services/http';
 
@@ -25,7 +26,7 @@ function SoundRow({ id, title, note, first }: { id: UnifiedSoundId; title: strin
       <Pressable
         onPress={() => {
           h.select();
-          update({ adhanSound: id, preAlertSound: ALERT_SOUNDS.some((a) => a.id === id) ? (id as AlertSoundId) : 'sistem' });
+          update({ adhanSound: id });
         }}
         className="min-h-[56px] flex-1 flex-row items-center py-2 active:opacity-70"
         accessibilityRole="radio"
@@ -63,11 +64,12 @@ export default function SesAyarScreen() {
     } catch (e) {
       logWarn('ses', e); // kopyalanamazsa önbellekteki dosyayla devam
     }
-    update({ customSound: { uri, name: asset.name }, adhanSound: 'custom' });
+    const channelId = (await customSoundChannel(uri, asset.name)) ?? undefined;
+    update({ customSound: { uri, name: asset.name, channelId }, adhanSound: 'custom' });
   };
 
   return (
-    <SubScreen title="Ezan ve bildirim sesi" subtitle="Seçtiğin ses vakit girince ve ön uyarıda çalar. Tek bir vakte farklı ses vermek için Bildirimler sayfasını kullan.">
+    <SubScreen title="Ezan ve bildirim sesi" subtitle="Seçtiğin ses vakit girince çalar; ön uyarı telefonun bildirim sesiyle gelir. Tek bir vakte farklı ses vermek için Bildirimler sayfasını kullan.">
       <Section title="Ezanlar" dense>
         {ADHAN_SOUNDS.map((s, i) => (
           <SoundRow key={s.id} id={s.id} title={s.label} note={s.description.replace(/ \(gerçek müezzin kaydı\)/, '')} first={i === 0} />
@@ -80,7 +82,7 @@ export default function SesAyarScreen() {
       </Section>
       <Section title="Diğer">
         <SoundRow id="sistem" title="Telefonun bildirim sesi" first />
-        {settings.customSound ? <SoundRow id="custom" title={settings.customSound.name} note="Kendi dosyan · uygulama açıkken çalar, kapalıyken telefonun bildirim sesi duyulur" /> : null}
+        {settings.customSound ? <SoundRow id="custom" title={settings.customSound.name} note={settings.customSound.channelId ? 'Kendi dosyan' : 'Kendi dosyan. Bu telefonda yalnızca uygulama açıkken çalar, kapalıyken telefonun bildirim sesi duyulur'} /> : null}
         <Button className="mt-3" variant="ghost" icon="add" label={settings.customSound ? 'Başka dosya seç' : 'Kendi MP3 dosyanı ekle'} onPress={() => void pickCustom()} />
       </Section>
     </SubScreen>

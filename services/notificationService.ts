@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Alert, Platform } from 'react-native';
 import { isWidgetModuleAvailable } from '@/modules/nur-widget';
 import { PRAYER_LABELS, type PrayerKey } from '@/constants/prayers';
-import { ADHAN_SOUNDS, ALERT_SOUNDS, getAlertSound, getSound, LEGACY_ADHAN_CHANNEL_IDS, noVibrateChannelId, PRE_ALERT } from '@/constants/sounds';
+import { ADHAN_SOUNDS, ALERT_SOUNDS, getAlertSound, getSound, LEGACY_ADHAN_CHANNEL_IDS, LEGACY_ALERT_CHANNEL_IDS, noVibrateChannelId, PRE_ALERT } from '@/constants/sounds';
 import { BRAND_ACCENT, notificationAccent } from '@/constants/theme';
 import { ayetOfDay } from '@/data/ayetler';
 import { getUpcomingEvents, type ReligiousEvent } from './eventsService';
@@ -37,7 +37,8 @@ export const SPECIAL_CHANNEL_ID = 'nur-ozel-gun-v1';
 const VAKIT_SILENT_VIBRATE_CHANNEL_ID = 'vakit-sessiz-v1';
 const VAKIT_VISUAL_CHANNEL_ID = 'vakit-gorsel-v1';
 const STICKY_CHANNEL_ID = 'nur-sabit-vakit-v1';
-const NOTIFICATION_DEFAULT_CHANNEL_ID = 'nur-bildirim-varsayilan-v1';
+const NOTIFICATION_DEFAULT_CHANNEL = { channelId: 'nur-bildirim-varsayilan-v2' };
+const LEGACY_DEFAULT_CHANNEL_ID = 'nur-bildirim-varsayilan-v1';
 const STICKY_NOTIFICATION_ID = 'nur-sticky-prayer-bar';
 const UPDATE_CHANNEL_ID = 'nur-guncelleme-v1';
 const UPDATE_NOTIFICATION_ID = 'nur-guncelleme';
@@ -113,7 +114,7 @@ export function ensureChannels(): Promise<void> {
 }
 
 async function createChannels(): Promise<void> {
-  for (const id of [...PRE_ALERT.legacyChannelIds, ...LEGACY_ADHAN_CHANNEL_IDS]) {
+  for (const id of [...PRE_ALERT.legacyChannelIds, ...LEGACY_ADHAN_CHANNEL_IDS, ...LEGACY_ALERT_CHANNEL_IDS, LEGACY_DEFAULT_CHANNEL_ID]) {
     await Notifications.deleteNotificationChannelAsync(id).catch(() => {});
   }
   for (const s of ADHAN_SOUNDS) {
@@ -158,17 +159,19 @@ async function createChannels(): Promise<void> {
   for (const a of ALERT_SOUNDS) {
     await Notifications.setNotificationChannelAsync(a.channelId, {
       name: `Uyarı – ${a.label}`,
-      description: 'Vakitten 5 dakika önce seçili uyarı sesi çalar',
-      importance: Notifications.AndroidImportance.HIGH,
+      description: 'Vakit girdiğinde seçili kısa ses çalar',
+      importance: Notifications.AndroidImportance.MAX,
       sound: a.file,
+      audioAttributes: ADHAN_AUDIO,
       vibrationPattern: [0, 200],
       lightColor: '#F5C26B',
     });
     await Notifications.setNotificationChannelAsync(noVibrateChannelId(a), {
       name: `Uyarı – ${a.label} (titreşimsiz)`,
-      description: 'Vakitten 5 dakika önce seçili uyarı sesi, titreşim yok',
-      importance: Notifications.AndroidImportance.HIGH,
+      description: 'Vakit girdiğinde seçili kısa ses çalar, titreşim yok',
+      importance: Notifications.AndroidImportance.MAX,
       sound: a.file,
+      audioAttributes: ADHAN_AUDIO,
       enableVibrate: false,
       lightColor: '#F5C26B',
     });
@@ -205,14 +208,17 @@ async function createChannels(): Promise<void> {
     vibrationPattern: [0, 200],
     lightColor: '#F5C26B',
   });
-  await Notifications.setNotificationChannelAsync(NOTIFICATION_DEFAULT_CHANNEL_ID, {
-    name: 'Vakit Bildirimi (Varsayılan Ses)',
-    description: 'Seçilen genel sistem bildirim sesi',
-    importance: Notifications.AndroidImportance.HIGH,
-    sound: 'default',
-    vibrationPattern: [0, 300, 200, 300],
-    lightColor: '#B9A6FF',
-  });
+  for (const vibrate of [true, false]) {
+    await Notifications.setNotificationChannelAsync(vibrate ? NOTIFICATION_DEFAULT_CHANNEL.channelId : noVibrateChannelId(NOTIFICATION_DEFAULT_CHANNEL), {
+      name: `Vakit Bildirimi (telefonun sesi${vibrate ? '' : ', titreşimsiz'})`,
+      description: 'Vakit girdiğinde telefonun bildirim sesi çalar',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: 'default',
+      audioAttributes: ADHAN_AUDIO,
+      ...(vibrate ? { vibrationPattern: [0, 300, 200, 300] } : { enableVibrate: false }),
+      lightColor: '#B9A6FF',
+    });
+  }
   await Notifications.setNotificationChannelAsync(UPDATE_CHANNEL_ID, {
     name: 'Uygulama Güncellemeleri',
     description: 'Yeni Taha sürümü yayınlandığında haber verir',
@@ -363,36 +369,22 @@ export function planFor(cfg: PrayerNotif, settings: Pick<Settings, 'adhanSound' 
   }
 
   const chosen = cfg.sound !== 'varsayilan' ? cfg.sound : settings.adhanSound;
-  // Vakit öncesi uyarı hiçbir zaman ezan okumaz: yoksa ezan önce uyarıda, sonra vaktinde iki kez duyulur.
-  // Seçili ses kısa bir melodiyse uyarı da onu çalar, ezansa telefonun bildirim sesi çalar.
-  const adhanLike = chosen === 'custom' || chosen.startsWith('kisa_ezan') || (chosen !== 'sistem' && !getAlertSound(chosen as Parameters<typeof getAlertSound>[0]));
-  if (stage === 'pre' && adhanLike) {
+  // Vakit öncesi uyarı her zaman telefonun bildirim sesiyle gelir. Seçili ses çalsaydı vakit girmiş sanılırdı.
+  if (stage === 'pre') {
     return { channelId: cfg.vibrate ? PRE_ALERT.channelId : PRE_ALERT.noVibrateChannelId, sound: 'default', kind: 'pre', custom: false };
   }
-  const selected = chosen;
-  if (selected === 'sistem') {
-    return { channelId: NOTIFICATION_DEFAULT_CHANNEL_ID, sound: 'default', kind: stage === 'pre' ? 'pre' : 'vakit', custom: false };
+  const pick = (c: { channelId: string }) => (cfg.vibrate ? c.channelId : noVibrateChannelId(c));
+  if (chosen === 'custom') {
+    const channelId = settings.customSound?.channelId;
+    // Dosya kendi kanalına bağlandıysa uygulama kapalıyken de çalar; bağlanamadıysa uygulama açıkken içeriden çalınır
+    if (channelId) return { channelId: pick({ channelId }), sound: 'default', kind: 'adhan', custom: false };
+    return { channelId: pick(NOTIFICATION_DEFAULT_CHANNEL), sound: 'default', kind: 'adhan', custom: true };
   }
-  const alert = getAlertSound(selected as Parameters<typeof getAlertSound>[0]);
-  if (alert) {
-    return {
-      channelId: cfg.vibrate ? alert.channelId : noVibrateChannelId(alert),
-      sound: alert.file,
-      kind: stage === 'pre' ? 'pre' : 'vakit',
-      custom: false,
-    };
-  }
-  if (selected === 'custom') {
-    // Kullanıcının özel MP3'ü uygulama içi oynatıcıda çalınır; Android bildirim kanalı için varsayılan ses kullanılır.
-    return { channelId: cfg.vibrate ? PRE_ALERT.channelId : PRE_ALERT.noVibrateChannelId, sound: 'default', kind: stage === 'pre' ? 'pre' : 'adhan', custom: true };
-  }
-  const sound = getSound(selected as Parameters<typeof getSound>[0]);
-  return {
-    channelId: cfg.vibrate ? sound.channelId : noVibrateChannelId(sound),
-    sound: sound.file,
-    kind: stage === 'pre' ? 'pre' : 'adhan',
-    custom: false,
-  };
+  if (chosen === 'sistem') return { channelId: pick(NOTIFICATION_DEFAULT_CHANNEL), sound: 'default', kind: 'vakit', custom: false };
+  const alert = getAlertSound(chosen as Parameters<typeof getAlertSound>[0]);
+  if (alert) return { channelId: pick(alert), sound: alert.file, kind: 'vakit', custom: false };
+  const sound = getSound(chosen as Parameters<typeof getSound>[0]);
+  return { channelId: pick(sound), sound: sound.file, kind: 'adhan', custom: false };
 }
 
 type ScheduleInput = Parameters<typeof Notifications.scheduleNotificationAsync>[0];
@@ -477,10 +469,13 @@ const alarmId = (stage: 'at' | 'pre', m: { key: PrayerKey; day: DayTimes }) => `
 /** Çalmasına bu kadar az kalan alarma dokunulmaz (iptal edilip yeniden kurulurken ezan kaçmasın) */
 const HANDS_OFF_MS = 5000;
 
+/** Ezan kontrolü sayfasındaki deneme; yeniden kurulum onu silmez */
+const TRIAL_ID = 'nur-deneme';
+
 /** Bu kurulumda yer almayan eski alarmları kaldırır. */
 async function cancelStale(keep: Set<string>): Promise<void> {
   const old = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
-  for (const r of old) if (!keep.has(r.identifier)) await Notifications.cancelScheduledNotificationAsync(r.identifier).catch(() => {});
+  for (const r of old) if (!keep.has(r.identifier) && r.identifier !== TRIAL_ID) await Notifications.cancelScheduledNotificationAsync(r.identifier).catch(() => {});
 }
 
 async function scheduleAllNow(days: DayTimes[], settings: Settings): Promise<number> {
@@ -710,4 +705,24 @@ export async function sendTestNotification(settings: Settings, prayer: PrayerKey
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: plan.channelId },
   });
+}
+
+/** Gerçek ezan alarmının aynısını kısa süre sonraya kurar: uygulama kapatılıp telefon kilitlenerek denenebilir. */
+export async function scheduleAdhanTrial(settings: Settings, seconds = 60): Promise<Date | null> {
+  await ensureChannels();
+  const plan = planFor({ ...settings.prayerNotifs.aksam, mode: 'ezan' }, settings, 'at');
+  const at = new Date(Date.now() + seconds * 1000);
+  const ok = await safeSchedule({
+    identifier: TRIAL_ID,
+    content: {
+      title: 'Ezan denemesi 🕌',
+      body: 'Bunu duyuyorsan ezan vaktinde de çalar.',
+      sound: plan.sound,
+      color: BRAND_ACCENT,
+      priority: Notifications.AndroidNotificationPriority.MAX,
+      data: { kind: plan.kind, custom: plan.custom } satisfies NurNotificationData,
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: plan.channelId, delivery: CRITICAL_DELIVERY },
+  });
+  return ok ? at : null;
 }

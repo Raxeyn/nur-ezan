@@ -197,6 +197,8 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+          # Küçültme, adıyla çağrılan widget kodunu sildiyse yayınlama (önizlemeler boş kalır)
+          grep -q '^com.nur.ezan.widget.NurWidgets -> com.nur.ezan.widget.NurWidgets:' app/build/outputs/mapping/release/mapping.txt || { echo '::error::NurWidgets pakette yok'; exit 1; }
 
       - name: Gömülü runtimeVersion'ı doğrula
         run: |

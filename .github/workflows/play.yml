@@ -51,6 +51,8 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+          # Küçültme, adıyla çağrılan widget kodunu sildiyse yayınlama (önizlemeler boş kalır)
+          grep -q '^com.nur.ezan.widget.NurWidgets -> com.nur.ezan.widget.NurWidgets:' app/build/outputs/mapping/release/mapping.txt || { echo '::error::NurWidgets pakette yok'; exit 1; }
       - name: İzinleri denetle
         run: |
           M=$(find android/app/build/intermediates -path '*merged_manifest*' -name AndroidManifest.xml | grep -i release | head -1)
@@ -85,3 +87,9 @@ jobs:
           files: dist/*.aab
           prerelease: true
           make_latest: false
+      - name: Google Play kapalı testine gönder
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::notice::Play anahtarı yok; dosya elle yüklenecek."; exit 0; fi
+          node scripts/play-yukle.mjs "dist/Taha-Play-v${APP_VERSION}.aab" "$APP_VERSION"

@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Image, Platform, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, View, useWindowDimensions } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
@@ -37,6 +37,7 @@ export default function WidgetAyarScreen() {
   const w = settings.widget;
   const set = (patch: Partial<WidgetSettings>) => update({ widget: { ...w, ...patch } });
   const [shots, setShots] = useState<Partial<Record<string, string>>>({});
+  const [failed, setFailed] = useState(!isWidgetModuleAvailable);
 
   // Ayar değişince önce veri yazılır, sonra her widget yeniden çizdirilir
   useEffect(() => {
@@ -48,6 +49,7 @@ export default function WidgetAyarScreen() {
         const uri = await widgetPreview(kind);
         if (!alive) return;
         if (uri) setShots((s) => ({ ...s, [kind]: uri }));
+        setFailed(!uri);
       }
     }, 150);
     return () => {
@@ -74,7 +76,15 @@ export default function WidgetAyarScreen() {
                 {shots[x.kind] ? (
                   <Image source={{ uri: shots[x.kind] }} style={{ width: inner, height: (inner * x.h) / x.w }} accessible={false} />
                 ) : (
-                  <View style={{ width: inner, height: (inner * x.h) / x.w, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.25)' }} />
+                  <View style={{ width: inner, height: (inner * x.h) / x.w, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center' }}>
+                    {failed ? (
+                      <Txt variant="small" style={{ color: '#FFFFFFB0' }}>
+                        Önizleme yok
+                      </Txt>
+                    ) : (
+                      <ActivityIndicator color="#FFFFFFB0" />
+                    )}
+                  </View>
                 )}
               </LinearGradient>
               <View className="mb-2 mt-2 flex-row items-center px-1">

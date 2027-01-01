@@ -134,7 +134,7 @@ export async function loadCache(): Promise<PrayerCache | null> {
   return { location: raw.location, fetchedAt: Number(raw.fetchedAt) || 0, days };
 }
 
-/** Önbellek 7 günden eskiyse, 10 günden az veri kaldıysa veya konum ~20 km değiştiyse yenilenmeli. */
+/** Önbellek 7 günden eskiyse, 10 günden az veri kaldıysa veya konum ~5 km değiştiyse yenilenmeli. */
 export function cacheNeedsRefresh(cache: PrayerCache | null, loc?: UserLocation | null): boolean {
   if (!cache || cache.days.length === 0) return true;
   const today = ymd(new Date());
@@ -145,9 +145,26 @@ export function cacheNeedsRefresh(cache: PrayerCache | null, loc?: UserLocation 
   if (loc) {
     const dLat = Math.abs(loc.latitude - cache.location.latitude);
     const dLon = Math.abs(loc.longitude - cache.location.longitude);
-    if (dLat > 0.2 || dLon > 0.2) return true;
+    if (dLat > MOVED_DEG || dLon > MOVED_DEG) return true;
   }
   return false;
+}
+
+/** Bu kadar yer değişince vakitler yeniden alınır (~5 km; vakitte en fazla 12 saniye) */
+const MOVED_DEG = 0.05;
+
+/** Kullanıcının vakitlere eklediği dakikalar. Kayıtlı vakitler değişmez; yalnızca gösterilen ve çalan vakit kayar. */
+export function applyOffsets(days: DayTimes[], offsets: Record<PrayerKey, number>): DayTimes[] {
+  if (PRAYER_ORDER.every((k) => !offsets[k])) return days;
+  return days.map((d) => {
+    const times = { ...d.times };
+    for (const k of PRAYER_ORDER) {
+      const [h, m] = d.times[k].split(':').map(Number);
+      const t = Math.min(1439, Math.max(0, h * 60 + m + (offsets[k] || 0)));
+      times[k] = `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
+    }
+    return { ...d, times };
+  });
 }
 
 export function toDate(day: string, hhmm: string): Date {

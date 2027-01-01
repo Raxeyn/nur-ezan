@@ -118,20 +118,26 @@ export interface AlertSound {
 }
 
 export const ALERT_SOUNDS: AlertSound[] = [
-  { id: 'melodi_1', label: 'Melodi 1', mp3Path: 'assets/audio/uyari/melodi_1.mp3', file: 'melodi_1.mp3', channelId: 'uyari-melodi_1-v1', source: require('../assets/audio/uyari/melodi_1.mp3') as AudioSource },
-  { id: 'melodi_2', label: 'Melodi 2', mp3Path: 'assets/audio/uyari/melodi_2.mp3', file: 'melodi_2.mp3', channelId: 'uyari-melodi_2-v1', source: require('../assets/audio/uyari/melodi_2.mp3') as AudioSource },
-  { id: 'melodi_3', label: 'Melodi 3', mp3Path: 'assets/audio/uyari/melodi_3.mp3', file: 'melodi_3.mp3', channelId: 'uyari-melodi_3-v1', source: require('../assets/audio/uyari/melodi_3.mp3') as AudioSource },
-  { id: 'uyandirma_1', label: 'Uyandırma Sesi 1', mp3Path: 'assets/audio/uyari/uyandirma_1.mp3', file: 'uyandirma_1.mp3', channelId: 'uyari-uyandirma_1-v1', source: require('../assets/audio/uyari/uyandirma_1.mp3') as AudioSource },
-  { id: 'uyandirma_3', label: 'Uyandırma Sesi 3', mp3Path: 'assets/audio/uyari/uyandirma_3.mp3', file: 'uyandirma_3.mp3', channelId: 'uyari-uyandirma_3-v1', source: require('../assets/audio/uyari/uyandirma_3.mp3') as AudioSource },
-  { id: 'siren', label: 'Yüksek Siren', mp3Path: 'assets/audio/uyari/siren.mp3', file: 'siren.mp3', channelId: 'uyari-siren-v1', source: require('../assets/audio/uyari/siren.mp3') as AudioSource },
-  { id: 'kisa_ezan_1', label: 'Kısa Ezan 1', mp3Path: 'assets/audio/uyari/kisa_ezan_1.mp3', file: 'kisa_ezan_1.mp3', channelId: 'uyari-kisa_ezan_1-v1', source: require('../assets/audio/uyari/kisa_ezan_1.mp3') as AudioSource },
-  { id: 'kisa_ezan_2', label: 'Kısa Ezan 2', mp3Path: 'assets/audio/uyari/kisa_ezan_2.mp3', file: 'kisa_ezan_2.mp3', channelId: 'uyari-kisa_ezan_2-v1', source: require('../assets/audio/uyari/kisa_ezan_2.mp3') as AudioSource },
-  { id: 'kisa_ezan_3', label: 'Kısa Ezan 3', mp3Path: 'assets/audio/uyari/kisa_ezan_3.mp3', file: 'kisa_ezan_3.mp3', channelId: 'uyari-kisa_ezan_3-v1', source: require('../assets/audio/uyari/kisa_ezan_3.mp3') as AudioSource },
-  { id: 'kus_sesi', label: 'Kuş Sesi', mp3Path: 'assets/audio/uyari/kus_sesi.mp3', file: 'kus_sesi.mp3', channelId: 'uyari-kus_sesi-v1', source: require('../assets/audio/uyari/kus_sesi.mp3') as AudioSource },
-  { id: 'ding_dong', label: 'Ding Dong', mp3Path: 'assets/audio/uyari/ding_dong.mp3', file: 'ding_dong.mp3', channelId: 'uyari-ding_dong-v1', source: require('../assets/audio/uyari/ding_dong.mp3') as AudioSource },
-  { id: 'davul', label: 'Ramazan Davulu', mp3Path: 'assets/audio/uyari/davul.mp3', file: 'davul.mp3', channelId: 'uyari-davul-v1', source: require('../assets/audio/uyari/davul.mp3') as AudioSource },
-  { id: 'masa_saati', label: 'Masa Saati', mp3Path: 'assets/audio/uyari/masa_saati.mp3', file: 'masa_saati.mp3', channelId: 'uyari-masa_saati-v1', source: require('../assets/audio/uyari/masa_saati.mp3') as AudioSource },
+  { id: 'melodi_1', label: 'Melodi 1', mp3Path: 'assets/audio/uyari/melodi_1.mp3', file: 'melodi_1.mp3', channelId: 'uyari-melodi_1-v2', source: require('../assets/audio/uyari/melodi_1.mp3') as AudioSource },
+  { id: 'melodi_2', label: 'Melodi 2', mp3Path: 'assets/audio/uyari/melodi_2.mp3', file: 'melodi_2.mp3', channelId: 'uyari-melodi_2-v2', source: require('../assets/audio/uyari/melodi_2.mp3') as AudioSource },
+  { id: 'melodi_3', label: 'Melodi 3', mp3Path: 'assets/audio/uyari/melodi_3.mp3', file: 'melodi_3.mp3', channelId: 'uyari-melodi_3-v2', source: require('../assets/audio/uyari/melodi_3.mp3') as AudioSource },
+  { id: 'uyandirma_1', label: 'Uyandırma Sesi 1', mp3Path: 'assets/audio/uyari/uyandirma_1.mp3', file: 'uyandirma_1.mp3', channelId: 'uyari-uyandirma_1-v2', source: require('../assets/audio/uyari/uyandirma_1.mp3') as AudioSource },
+  { id: 'uyandirma_3', label: 'Uyandırma Sesi 3', mp3Path: 'assets/audio/uyari/uyandirma_3.mp3', file: 'uyandirma_3.mp3', channelId: 'uyari-uyandirma_3-v2', source: require('../assets/audio/uyari/uyandirma_3.mp3') as AudioSource },
+  { id: 'siren', label: 'Yüksek Siren', mp3Path: 'assets/audio/uyari/siren.mp3', file: 'siren.mp3', channelId: 'uyari-siren-v2', source: require('../assets/audio/uyari/siren.mp3') as AudioSource },
+  { id: 'kisa_ezan_1', label: 'Kısa Ezan 1', mp3Path: 'assets/audio/uyari/kisa_ezan_1.mp3', file: 'kisa_ezan_1.mp3', channelId: 'uyari-kisa_ezan_1-v2', source: require('../assets/audio/uyari/kisa_ezan_1.mp3') as AudioSource },
+  { id: 'kisa_ezan_2', label: 'Kısa Ezan 2', mp3Path: 'assets/audio/uyari/kisa_ezan_2.mp3', file: 'kisa_ezan_2.mp3', channelId: 'uyari-kisa_ezan_2-v2', source: require('../assets/audio/uyari/kisa_ezan_2.mp3') as AudioSource },
+  { id: 'kisa_ezan_3', label: 'Kısa Ezan 3', mp3Path: 'assets/audio/uyari/kisa_ezan_3.mp3', file: 'kisa_ezan_3.mp3', channelId: 'uyari-kisa_ezan_3-v2', source: require('../assets/audio/uyari/kisa_ezan_3.mp3') as AudioSource },
+  { id: 'kus_sesi', label: 'Kuş Sesi', mp3Path: 'assets/audio/uyari/kus_sesi.mp3', file: 'kus_sesi.mp3', channelId: 'uyari-kus_sesi-v2', source: require('../assets/audio/uyari/kus_sesi.mp3') as AudioSource },
+  { id: 'ding_dong', label: 'Ding Dong', mp3Path: 'assets/audio/uyari/ding_dong.mp3', file: 'ding_dong.mp3', channelId: 'uyari-ding_dong-v2', source: require('../assets/audio/uyari/ding_dong.mp3') as AudioSource },
+  { id: 'davul', label: 'Ramazan Davulu', mp3Path: 'assets/audio/uyari/davul.mp3', file: 'davul.mp3', channelId: 'uyari-davul-v2', source: require('../assets/audio/uyari/davul.mp3') as AudioSource },
+  { id: 'masa_saati', label: 'Masa Saati', mp3Path: 'assets/audio/uyari/masa_saati.mp3', file: 'masa_saati.mp3', channelId: 'uyari-masa_saati-v2', source: require('../assets/audio/uyari/masa_saati.mp3') as AudioSource },
 ];
+
+/** Bildirim ses akışında çalan eski uyarı kanalları: telefon titreşimdeyken duyulmuyordu. Yenileri alarm akışındadır. */
+export const LEGACY_ALERT_CHANNEL_IDS: string[] = ALERT_SOUNDS.flatMap((s) => {
+  const old = s.channelId.replace(/-v2$/, '-v1');
+  return [old, `${old}-nv`];
+});
 
 export function getAlertSound(id: AlertSoundId): AlertSound | null {
   if (id === 'sistem') return null;

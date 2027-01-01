@@ -29,7 +29,7 @@ const MODES: { id: NotifMode; label: string }[] = [
 
 const MODE_NOTE: Record<NotifMode, string> = {
   bildirim: 'Eski ayarlardan taşınan mod; ortak ses seçimini kullanır.',
-  ezan: 'Seçtiğiniz ortak ses hem vakit geldiğinde hem de ön uyarıda çalar.',
+  ezan: 'Seçtiğin ses vakit girince çalar. Ön uyarı telefonun bildirim sesiyle gelir.',
   sessiz: 'Ses çalmaz; bildirim görünür, titreşim ayarına uyar.',
   gorsel: 'Ses ve titreşim yok; yalnızca bildirim kartı görünür.',
 };

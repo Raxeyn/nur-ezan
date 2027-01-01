@@ -1,8 +1,8 @@
 import { Icon } from '@/components/Icon';
 import { router } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Platform, Pressable, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { GlassCard } from '@/components/GlassCard';
@@ -18,8 +18,7 @@ import { THEME_OPTIONS } from '@/constants/theme';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
-import { getBrandTip, openAutoStart, openBatteryOptimization, openExactAlarmSettings } from '@/services/batteryService';
-import { isExactAlarmGranted, requestNotificationPermission, sendTestNotification } from '@/services/notificationService';
+import { requestNotificationPermission } from '@/services/notificationService';
 import { HAS_LOCK_SCREEN, STORE } from '@/services/magaza';
 import { applyOtaUpdate, checkForApkUpdate, currentVersion, fetchOtaUpdate, interfaceDate, rollbackReason, type ApkRelease } from '@/services/updateService';
 
@@ -27,22 +26,11 @@ const NAME_SUGGESTIONS = ['Kardeşim', 'Efendim', 'Hocam', 'Canım'];
 
 export default function AyarlarScreen() {
   const { settings, update } = useSettings();
-  const { location, refresh, loading } = usePrayer();
+  const { location } = usePrayer();
   const theme = useTheme();
   const [checking, setChecking] = useState(false);
   const [release, setRelease] = useState<ApkRelease | null>(null);
-  const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
   const { isUpdatePending } = Updates.useUpdates();
-  const tip = getBrandTip();
-
-  // Tam zamanlı alarm izni durumu (ayarlardan dönünce yeniden okunur)
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const read = () => void isExactAlarmGranted().then(setExactAlarm);
-    read();
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && read());
-    return () => sub.remove();
-  }, []);
 
   const uiDate = interfaceDate();
   const rollback = rollbackReason();
@@ -140,7 +128,7 @@ export default function AyarlarScreen() {
               }}
             />
             <SettingRow icon="heart-outline" title="Bildirimlerde ayet ve hadis göster" subtitle="Vakit bildirimlerinde kalbe dokunan kısa ayet veya hadis" value={settings.showHadithInNotifications ?? true} onValueChange={(v) => update({ showHadithInNotifications: v })} />
-            <SettingRow icon="paper-plane-outline" title="Test bildirimi gönder" subtitle="5 saniye içinde Akşam vaktinin ayarlarıyla örnek bildirim" onPress={() => void sendTestNotification(settings)} />
+            <SettingRow icon="checkmark-circle-outline" title="Ezan kontrolü" subtitle="Ezan erken, geç ya da sessizse nedenini bulur; deneme ezanı çalar" onPress={() => router.push('/ezan-kontrol')} />
           </>
         ) : null}
       </Section>
@@ -150,26 +138,9 @@ export default function AyarlarScreen() {
         <SettingRow icon="grid-outline" title="Widget'lar" subtitle="13 tasarım: beğendiğini ana ekranına ekle" onPress={() => router.push('/widget-ayar')} />
       </Section>
 
-      <Section title="Konum">
-        <SettingRow icon="location-outline" title={location.label} subtitle="Vakitler Diyanet yöntemiyle hesaplanır, 30 gün çevrimdışı saklanır." />
-        <Button variant="ghost" icon="locate-outline" label={loading ? 'Yenileniyor…' : 'Konumu ve vakitleri yenile'} onPress={() => void refresh({ force: true, relocate: true })} disabled={loading} />
+      <Section title="Konum ve vakitler" dense>
+        <SettingRow icon="location-outline" title={location.label} subtitle="Yerini değiştir, vakitlere dakika ekle ya da çıkar" onPress={() => router.push('/konum')} />
       </Section>
-
-      {Platform.OS === 'android' ? (
-        <Section title="Pil ve arka plan">
-          <Txt variant="small">
-            Ezanın vaktinde okunması için {tip.brand} cihazınızda pil kısıtlamasını kapatın: {tip.steps}
-          </Txt>
-          <SettingRow icon="battery-charging-outline" title="Pil optimizasyonunu kapat" onPress={() => void openBatteryOptimization()} />
-          <SettingRow icon="rocket-outline" title="Otomatik başlatmaya izin ver" subtitle="Xiaomi, Huawei, Oppo, Vivo vb." onPress={() => void openAutoStart()} />
-          <SettingRow
-            icon="alarm-outline"
-            title="Tam zamanlı alarm izni"
-            subtitle={exactAlarm === false ? 'Kapalı: ezan birkaç dakika gecikebilir. Açmak için dokunun.' : exactAlarm ? 'Açık: ezan tam vaktinde okunur.' : 'Android 12+ için ezanın dakikasında okunması'}
-            onPress={() => void openExactAlarmSettings()}
-          />
-        </Section>
-      ) : null}
 
       <Section title="Verilerin" dense>
         <SettingRow icon="save-outline" title="Yedekle ve geri yükle" subtitle="Ayarlar, namaz takibi, zikir ve Kur’an ilerlemesi" onPress={() => router.push('/yedek')} />

@@ -6,6 +6,26 @@ interface NurWidgetNative {
   pin(kind: string): boolean;
   isLockServiceEnabled(): boolean;
   refreshLockOverlay(preview: boolean): boolean;
+  health(channelId: string): SoundHealth | null;
+  raiseAlarmVolume(): boolean;
+  customSoundChannel(uri: string, name: string): Promise<string | null>;
+}
+
+/** Ezanın duyulmasını ve vaktinde çalmasını etkileyen telefon ayarları */
+export interface SoundHealth {
+  notifications: boolean;
+  exact: boolean;
+  alarmVolume: number;
+  alarmMax: number;
+  /** "Tam sessizlik": alarmlar da susar */
+  totalSilence: boolean;
+  /** Pil kısıtlamasından muaf */
+  battery: boolean;
+  /** Seçili sesin bildirim kanalı telefon ayarlarından kapatılmış ya da sessize alınmış mı (kanal yoksa null) */
+  channelOn: boolean | null;
+  channelSound: boolean | null;
+  /** Telefonun en yakın alarmı Taha'nınsa anı (ms) */
+  nextAlarm: number | null;
 }
 
 // Yalnızca Android'de ve modülü içeren bir derlemede vardır (Expo Go / iOS / web'de null).
@@ -55,5 +75,31 @@ export function refreshLockOverlay(preview = false): boolean {
     return native?.refreshLockOverlay(preview) ?? false;
   } catch {
     return false;
+  }
+}
+
+export function readSoundHealth(channelId: string): SoundHealth | null {
+  try {
+    return native?.health(channelId) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Alarm sesini duyulur düzeye getirir; telefon izin vermezse false. */
+export function raiseAlarmVolume(): boolean {
+  try {
+    return native?.raiseAlarmVolume() ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/** Kullanıcının ses dosyasını, uygulama kapalıyken de çalan bir bildirim kanalına bağlar; olmazsa null. */
+export async function customSoundChannel(uri: string, name: string): Promise<string | null> {
+  try {
+    return (await native?.customSoundChannel(uri, name)) ?? null;
+  } catch {
+    return null;
   }
 }
