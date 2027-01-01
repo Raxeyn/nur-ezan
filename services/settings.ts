@@ -57,7 +57,7 @@ export interface WidgetSettings {
 
 /** Ana ekranda gösterilebilen bölümler, ekrandaki sırayla */
 export const HOME_SECTIONS = [
-  { id: 'kisayol', label: 'Kısayollar', hint: 'Kıble, takvim, ezan ve bildirim' },
+  { id: 'kisayol', label: 'Kısayollar', hint: 'Kıble, takip, abdest, zikir, takvim ve radyo' },
   { id: 'bugun', label: 'Bugün', hint: 'Namaz takibi ve günlük ilerleme' },
   { id: 'gunun', label: 'Günün köşesi', hint: 'Ayet, dua, hadis ve günün ismi' },
   { id: 'taha', label: 'Vaktin ışığı', hint: 'Tâhâ suresinden vaktin durağı' },
@@ -89,6 +89,31 @@ export interface LockScreenSettings {
   backdrop: boolean;
 }
 
+/** Kilit ekranı kartı (NurPaper.java aynı adları okur) */
+export const PAPER_CONTENTS = [
+  { id: 'vakitler', label: 'Vakitler' },
+  { id: 'ayet', label: 'Günün ayeti' },
+  { id: 'dua', label: 'Günün duası' },
+  { id: 'esma', label: 'Günün ismi' },
+  { id: 'sade', label: 'Sıradaki vakit' },
+] as const;
+export const PAPER_BACKGROUNDS = [
+  { id: 'gok', label: 'Vaktin göğü' },
+  { id: 'gece', label: 'Yıldızlı gece' },
+  { id: 'tema', label: 'Temam' },
+  { id: 'zumrut', label: 'Zümrüt' },
+  { id: 'siyah', label: 'Siyah' },
+  { id: 'foto', label: 'Fotoğrafım' },
+] as const;
+export interface PaperSettings {
+  enabled: boolean;
+  content: (typeof PAPER_CONTENTS)[number]['id'];
+  bg: (typeof PAPER_BACKGROUNDS)[number]['id'];
+  place: 'orta' | 'alt';
+  /** Kendi fotoğrafı (uygulamanın klasöründeki kopya) */
+  photo?: string;
+}
+
 export const LOCK_POSITION = { min: 10, max: 85, step: 5 };
 
 export interface Settings {
@@ -114,6 +139,8 @@ export interface Settings {
   prayerNotifs: PrayerNotifs;
   widget: WidgetSettings;
   lockScreen: LockScreenSettings;
+  /** Kilit ekranı duvar kâğıdındaki kart */
+  paper: PaperSettings;
   /** Bildirimlerde ayet ve hadis göster */
   showHadithInNotifications: boolean;
   /** Bildirim çubuğunda sabit vakit kartı */
@@ -130,7 +157,7 @@ export interface Settings {
   prayedReminder: boolean;
   /** Cuma, kandil, bayram ve Ramazan sessiz tebrikleri */
   specialNotifs: boolean;
-  /** Tek seferlik geçişler için görünüm sürümü (2 = siyah-lila marka teması) */
+  /** Tek seferlik geçişler için görünüm sürümü (2 = siyah-lila marka teması, 3 = sade ana ekran) */
   uiVersion: number;
   adhanSound: UnifiedSoundId;
   /** Vakitten 5 dk önce ön uyarı sesi ('sistem' veya uyarı sesi) */
@@ -187,7 +214,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quranHideMeal: false,
   quranJoined: false,
   homeView: DEFAULT_HOME_VIEW,
-  homeSections: ['kisayol', 'bugun', 'gunun'],
+  homeSections: ['kisayol', 'gunun'],
   iconStyle: 'ikiton',
   glass: 'cam',
   accent: 'otomatik',
@@ -197,6 +224,7 @@ export const DEFAULT_SETTINGS: Settings = {
   prayerNotifs: DEFAULT_PRAYER_NOTIFS,
   widget: DEFAULT_WIDGET,
   lockScreen: { enabled: false, place: 'alt', position: 45, times: false, style: 'sade', backdrop: true },
+  paper: { enabled: false, content: 'vakitler', bg: 'gok', place: 'orta' },
   showHadithInNotifications: true,
   stickyBarEnabled: true,
   stickyBarStyle: 'detailed',
@@ -205,7 +233,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hijriDayNotif: false,
   prayedReminder: true,
   specialNotifs: true,
-  uiVersion: 2,
+  uiVersion: 3,
   adhanSound: 'istanbul',
   preAlertSound: 'sistem',
   timeOffsets: NO_OFFSETS,
@@ -311,7 +339,9 @@ export function normalizeSettings(saved?: unknown): Settings {
     if (typeof merged[k] !== 'boolean') merged[k] = DEFAULT_SETTINGS[k];
   }
   // Siyah-lila marka temasına tek seferlik geçiş: yalnızca tema seçmemiş (otomatik) kullanıcılar; seçilmiş tema korunur
-  if (Object.keys(stored).length > 0 && stored.uiVersion !== DEFAULT_SETTINGS.uiVersion && merged.appTheme === 'vakit') merged.appTheme = 'nur';
+  if (Object.keys(stored).length > 0 && (stored.uiVersion ?? 0) < 2 && merged.appTheme === 'vakit') merged.appTheme = 'nur';
+  // Sade ana ekran: bölümlerine hiç dokunmamış olanlarda kalabalık azalır, kendi seçimi olanlarınki korunur
+  if ((stored.uiVersion ?? 0) < 3 && merged.homeSections.join() === 'kisayol,bugun,gunun') merged.homeSections = [...DEFAULT_SETTINGS.homeSections];
   merged.uiVersion = DEFAULT_SETTINGS.uiVersion;
   const lock = (merged.lockScreen ?? {}) as Partial<LockScreenSettings>;
   merged.lockScreen = {
@@ -322,6 +352,15 @@ export function normalizeSettings(saved?: unknown): Settings {
     times: lock.style !== undefined && lock.times === true,
     style: lock.style === 'kutu' ? 'kutu' : 'sade',
     backdrop: lock.backdrop !== false,
+  };
+  const paper = (merged.paper ?? {}) as Partial<PaperSettings>;
+  const photo = typeof paper.photo === 'string' && paper.photo ? paper.photo : undefined;
+  merged.paper = {
+    enabled: paper.enabled === true,
+    content: PAPER_CONTENTS.some((x) => x.id === paper.content) ? paper.content! : 'vakitler',
+    bg: PAPER_BACKGROUNDS.some((x) => x.id === paper.bg) && (paper.bg !== 'foto' || photo) ? paper.bg! : 'gok',
+    place: paper.place === 'alt' ? 'alt' : 'orta',
+    ...(photo ? { photo } : {}),
   };
   if (typeof merged.stickyShowHijri !== 'boolean') merged.stickyShowHijri = DEFAULT_SETTINGS.stickyShowHijri;
   return merged;

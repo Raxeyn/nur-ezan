@@ -6,7 +6,7 @@ import { Txt } from '@/components/Txt';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
-import { requestNotificationPermission, updateStickyPrayerBar } from '@/services/notificationService';
+import { promptExactAlarmIfNeeded, requestNotificationPermission, updateStickyPrayerBar } from '@/services/notificationService';
 
 export function WelcomeModal({ visible, onDone }: { visible: boolean; onDone: () => void }) {
   const theme = useTheme();
@@ -19,8 +19,10 @@ export function WelcomeModal({ visible, onDone }: { visible: boolean; onDone: ()
     if (granted && days.length > 0) {
       await updateStickyPrayerBar(days, { ...settings, stickyBarEnabled: true }, location.label);
     }
-    void refresh({ relocate: true });
+    // Sırayla sorulur: bildirim, konum, alarm izni. Pencereler üst üste gelmez.
+    await refresh({ relocate: true }).catch(() => {});
     onDone();
+    if (granted) void promptExactAlarmIfNeeded({ force: true });
   };
 
   const handleSkip = () => {

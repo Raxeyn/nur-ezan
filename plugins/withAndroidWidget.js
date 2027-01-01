@@ -4,7 +4,7 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { withAndroidManifest, withDangerousMod, withStringsXml, AndroidConfig } = require('expo/config-plugins');
+const { withAndroidManifest, withDangerousMod, withGradleProperties, withStringsXml, AndroidConfig } = require('expo/config-plugins');
 
 /** NurWidgets.java içindeki listeyle aynı */
 const WIDGETS = [
@@ -95,6 +95,14 @@ const withWidgetManifest = (config, { lockScreen }) =>
   });
 
 /** lockScreen: false → erişilebilirlik hizmeti eklenmez (Google Play sürümü) */
+/** Hareketli WebP desteği (abdest anlatımı): şablonda kapalı gelir */
+const withAnimatedWebp = (config) =>
+  withGradleProperties(config, (cfg) => {
+    const key = 'expo.webp.animated';
+    cfg.modResults = [...cfg.modResults.filter((x) => x.type !== 'property' || x.key !== key), { type: 'property', key, value: 'true' }];
+    return cfg;
+  });
+
 module.exports = function withAndroidWidget(config, { lockScreen = true } = {}) {
-  return withWidgetManifest(withWidgetStrings(withWidgetFiles(config)), { lockScreen });
+  return withAnimatedWebp(withWidgetManifest(withWidgetStrings(withWidgetFiles(config)), { lockScreen }));
 };

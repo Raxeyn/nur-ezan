@@ -40,3 +40,13 @@ test('her temada düğme yazısı okunur', () => {
     expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), id).toBeGreaterThan(4);
   }
 });
+
+test('abdest ve gusülde her adımın resmi ve animasyonu var', async () => {
+  // @ts-expect-error: node türleri uygulamaya eklenmez, yalnızca testte kullanılır
+  const { existsSync, readFileSync } = await import('node:fs');
+  const src = readFileSync('data/abdest.ts', 'utf8');
+  const files = [...src.matchAll(/require\('\.\.\/(assets\/images\/abdest\/[^']+)'\)/g)].map((m) => m[1]);
+  expect(files.length).toBe(36);
+  for (const f of files) expect(existsSync(f), f).toBe(true);
+  expect(src.match(/image: IMG\.(\w+), anim: ANIM\.\1,/g)).toHaveLength(23);
+});

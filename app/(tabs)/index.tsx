@@ -1,10 +1,9 @@
 import { Icon } from '@/components/Icon';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
-import { GlassButton } from '@/components/GlassButton';
 import { GlassCard } from '@/components/GlassCard';
 import { EzanWarning } from '@/components/home/EzanWarning';
 import { HomeHero } from '@/components/home/HomeHero';
@@ -24,6 +23,7 @@ import { useWeather } from '@/services/weatherService';
 import { formatGreeting, greetingFor, specialDayFor } from '@/services/greeting';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useNow } from '@/hooks/useNow';
+import { showIpucu } from '@/services/ipucu';
 import { useTheme } from '@/hooks/useTheme';
 import { getCurrentAndNext, ymd } from '@/services/prayerTimeService';
 
@@ -31,7 +31,7 @@ const DATE_FMT = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numer
 
 export default function HomeScreen() {
   const { settings, update } = useSettings();
-  const { days, today, location, loading, error, offline, refresh } = usePrayer();
+  const { days, today, location, loading, error, offline, locationUnknown, refresh } = usePrayer();
   const theme = useTheme();
   const h = useHaptics();
   const lite = settings.liteMode;
@@ -52,18 +52,37 @@ export default function HomeScreen() {
     const todayDay = days.find((d) => d.date === ymd(minute));
     const tomorrow = new Date(minute.getFullYear(), minute.getMonth(), minute.getDate() + 1);
     const tomorrowDay = days.find((d) => d.date === ymd(tomorrow));
-    return specialDayFor(minute, todayDay?.hijri, tomorrowDay?.hijri);
-  }, [days, minute.toDateString(), settings.specialDayMessages]); // eslint-disable-line react-hooks/exhaustive-deps
+    return specialDayFor(minute, todayDay?.hijri, tomorrowDay?.hijri, todayDay?.times.aksam);
+  }, [days, minute, settings.specialDayMessages]); // eslint-disable-line react-hooks/exhaustive-deps
   const weather = useWeather(location, minute.getHours());
   const todayKey = ymd(minute);
   const goalDone = settings.microGoalDone.includes(todayKey);
   const streak = settings.microGoalDone.length;
 
+  // Konuma dokununca yer bu sayfada yenilenir; sonuç kısa bir balonla söylenir
+  const [locating, setLocating] = useState(false);
+  const wasLoading = useRef(false);
+  useEffect(() => {
+    if (locating && wasLoading.current && !loading) {
+      setLocating(false);
+      if (offline) showIpucu('İnternet yok', 'Vakitler bağlanınca yenilenecek.');
+      else if (locationUnknown) showIpucu('Konumun bulunamadı', 'Telefonun konumunu aç ya da Ayarlar’dan ilini seç.', 5000);
+      else showIpucu(location.label, settings.manualLocation ? 'Bu ili elle seçtin. Vakitler yenilendi.' : 'Konumun ve vakitlerin güncel.');
+    }
+    wasLoading.current = loading;
+  }, [loading, locating, offline, locationUnknown, location.label, settings.manualLocation]);
+  const relocate = () => {
+    if (locating) return;
+    h.tap();
+    setLocating(true);
+    void refresh({ force: true, relocate: true });
+  };
+
   const show = (id: HomeSectionId) => settings.homeSections.includes(id);
   const Enter = (i: number) => (lite ? undefined : FadeInDown.delay(80 * i).duration(450));
 
   return (
-    <Screen tabFade refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh({ force: true, relocate: true })} tintColor={theme.accent} />}>
+    <Screen tabFade refreshControl={<RefreshControl refreshing={loading && !locating} onRefresh={() => refresh({ force: true, relocate: true })} tintColor={theme.accent} />}>
       <View className="mb-5">
         <View className="flex-row items-center">
           <MarkaSimge size={44} />
@@ -71,20 +90,19 @@ export default function HomeScreen() {
             <Txt accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 21, lineHeight: 28, fontWeight: '700' }}>
               {settings.greetingEnabled ? formatGreeting(greeting, settings.userName) : 'Taha'}
             </Txt>
-            <Pressable className="flex-row items-center self-start" hitSlop={8} onPress={() => router.push('/konum')} accessibilityRole="button" accessibilityLabel={`Konum ${location.label}, değiştir`}>
-              <Icon name="location-outline" size={14} color={theme.accent} />
+            <Pressable className="flex-row items-center self-start" hitSlop={8} onPress={relocate} accessibilityRole="button" accessibilityLabel={`Konum ${location.label}, yenile`}>
+              {locating ? <ActivityIndicator size={14} color={theme.accent} /> : <Icon name="location-outline" size={14} color={theme.accent} />}
               <Txt variant="small" className="ml-1 shrink" numberOfLines={1}>
-                {location.label}
+                {locating ? 'Konum güncelleniyor…' : location.label}
               </Txt>
             </Pressable>
           </View>
           {weather ? (
-            <View className="ml-2 mr-3 flex-row items-center" accessible accessibilityLabel={`Hava ${weather.temp} derece, ${weather.label}`}>
-              <Icon name={weather.icon} size={20} color={theme.accent} />
-              <Txt className="ml-1.5 text-base font-semibold">{weather.temp}°</Txt>
-            </View>
+            <Pressable className="ml-2 flex-row items-center active:opacity-70" hitSlop={10} onPress={() => showIpucu(`Hava ${weather.temp}°, ${weather.label.toLocaleLowerCase('tr-TR')}`, `${location.label} için şu anki hava`)} accessibilityRole="button" accessibilityLabel={`Hava ${weather.temp} derece, ${weather.label}`}>
+              <Icon name={weather.icon} size={22} color={theme.accent} />
+              <Txt className="ml-1.5 text-lg font-semibold">{weather.temp}°</Txt>
+            </Pressable>
           ) : null}
-          <GlassButton icon="customize" label="Görünümü özelleştir" onPress={() => router.push('/gorunum')} />
         </View>
         {homeView === 'takvim' ? null : (
           <View className="mt-4 flex-row items-center justify-between">
@@ -98,24 +116,30 @@ export default function HomeScreen() {
         )}
       </View>
 
-      <EzanWarning />
-
-      {special ? (
-        <Animated.View entering={Enter(0)} style={{ marginBottom: 16 }}>
+      {/* Uyarı ve tebrik ayrı satırlardır; aralık kabın kendisindedir, kartlar hiçbir telefonda birleşmez */}
+      <View style={{ gap: 14, marginBottom: 14 }}>
+        <EzanWarning />
+        {special ? (
           <GlassCard highlight>
-            <View className="flex-row items-center">
-              <Icon name="sparkles-outline" size={24} color={theme.accent} />
-              <View className="ml-3 flex-1">
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Icon name="sparkles-outline" size={22} color={theme.accent} />
+              <View style={{ flex: 1, marginLeft: 12 }}>
                 <Txt className="font-semibold">{special.title}</Txt>
-                <Txt variant="muted" className="mt-1">
+                <Txt variant="small" className="mt-0.5">
                   {special.message}
                 </Txt>
               </View>
             </View>
-            {TEBRIKLER.some((t) => t.id === special.id) ? <Button className="mt-3" variant="ghost" icon="paper-plane-outline" label="Kart hazırla ve gönder" onPress={() => router.push({ pathname: '/kart', params: { tur: special.id } })} /> : null}
+            {TEBRIKLER.some((t) => t.id === special.id) ? (
+              <Pressable onPress={() => router.push({ pathname: '/kart', params: { tur: special.id } })} hitSlop={8} style={{ marginTop: 10, marginLeft: 34, alignSelf: 'flex-start' }} className="active:opacity-70" accessibilityRole="button">
+                <Txt variant="accent" className="font-semibold">
+                  Kart hazırla ve gönder
+                </Txt>
+              </Pressable>
+            ) : null}
           </GlassCard>
-        </Animated.View>
-      ) : null}
+        ) : null}
+      </View>
 
       {offline ? (
         <View className="mb-3 flex-row items-center self-start rounded-full px-3 py-1" style={{ backgroundColor: theme.fill }}>

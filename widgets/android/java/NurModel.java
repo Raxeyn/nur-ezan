@@ -34,6 +34,14 @@ final class NurModel {
   float scale = 1f;
   boolean countdown = true, light;
 
+  /** Kilit ekranı kartı: vakitler, ayet, dua, esma, sade */
+  String paperContent = "vakitler";
+  /** Zemin: gok (vaktin göğü), gece, tema, zumrut, siyah, foto */
+  String paperBg = "gok";
+  /** Kart ekranın alt yarısında mı (yoksa ortada) */
+  boolean paperLow;
+  Bitmap photo;
+
   Bitmap mosque, windows;
   Typeface arabic;
 

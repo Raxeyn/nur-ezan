@@ -30,6 +30,19 @@ class NurWidgetModule : Module() {
       widgets("pin", arrayOf(Context::class.java, String::class.java), arrayOf(context, kind)) as? Boolean ?: false
     }
 
+    // Kilit ekranı kartının önizlemesi ("data:image/jpeg;base64,…"); config: seçimler, JSON
+    AsyncFunction("paperPreview") { config: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction null
+      val jpg = widgets("paperPreview", arrayOf(Context::class.java, String::class.java), arrayOf(context, config)) as? ByteArray
+      jpg?.let { "data:image/jpeg;base64," + Base64.encodeToString(it, Base64.NO_WRAP) }
+    }
+
+    // Kayıtlı ayara göre kilit ekranı kartını yazar ya da kaldırır; telefon izin vermezse false.
+    AsyncFunction("applyPaper") {
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      widgets("applyPaper", arrayOf(Context::class.java), arrayOf(context)) as? Boolean ?: false
+    }
+
     // Widget'ları ve bildirim panelindeki vakit kartını "nur.widget" verisiyle yeniden çizdirir (açık/kapalı bilgisi de verinin içinde).
     Function("refresh") {
       val context = appContext.reactContext ?: return@Function false

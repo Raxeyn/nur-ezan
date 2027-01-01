@@ -5,48 +5,45 @@ import { View } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { HolyDays } from '@/components/HolyDays';
 import { QiblaCompass } from '@/components/QiblaCompass';
-import { Glass, tint } from '@/components/Glass';
+import { Glass } from '@/components/Glass';
 import { Springy } from '@/components/Springy';
 import { Txt } from '@/components/Txt';
-import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
-import { toggleUnifiedSound, useAudio } from '@/services/audioService';
 import type { HijriInfo } from '@/services/prayerTimeService';
 
-/** Kıble, hicrî takvim, sesli ezan ve bildirim ayarları için dört kısa yol. */
+/** En çok kullanılan altı sayfa: büyük, adı yazan düğmeler. */
 export function QuickActions({ hijri }: { hijri?: HijriInfo }) {
   const theme = useTheme();
   const h = useHaptics();
-  const { settings } = useSettings();
   const [sheet, setSheet] = useState<'kible' | 'takvim' | null>(null);
-  const audio = useAudio();
-  const playing = audio.key === `ses:${settings.adhanSound}` && (audio.status === 'playing' || audio.status === 'loading');
 
-  const items: { id: string; label: string; icon: IconName; active?: boolean; onPress: () => void }[] = [
+  const items: { id: string; label: string; icon: IconName; onPress: () => void }[] = [
     { id: 'kible', label: 'Kıble', icon: 'kaaba', onPress: () => setSheet('kible') },
+    { id: 'takip', label: 'Namaz takibi', icon: 'checkmark-circle-outline', onPress: () => router.navigate('/takip') },
+    { id: 'abdest', label: 'Abdest', icon: 'water', onPress: () => router.push('/abdest') },
+    { id: 'zikir', label: 'Zikir', icon: 'tesbih', onPress: () => router.navigate({ pathname: '/dualar-ramazan', params: { bolum: 'zikir' } }) },
     { id: 'takvim', label: 'Takvim', icon: 'calendar-outline', onPress: () => setSheet('takvim') },
-    { id: 'ezan', label: playing ? 'Durdur' : 'Ezan', icon: playing ? 'stop' : 'volume-high-outline', active: playing, onPress: () => void toggleUnifiedSound(settings, settings.adhanSound) },
-    { id: 'bildirim', label: 'Bildirim', icon: settings.adhanEnabled ? 'notifications-outline' : 'notifications-off-outline', onPress: () => router.push('/bildirim-ayar') },
+    { id: 'radyo', label: 'Radyo', icon: 'radio-outline', onPress: () => router.navigate('/radyo') },
   ];
 
   return (
     <>
-      <View className="flex-row" style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 }}>
         {items.map((it) => (
           <Springy
             key={it.id}
-            outer={{ flex: 1 }}
+            outer={{ width: '33.333%', padding: 5 }}
             onPress={() => {
               h.tap();
               it.onPress();
             }}
-            style={{ alignItems: 'center', justifyContent: 'center', minHeight: 82, borderRadius: 24, overflow: 'hidden', backgroundColor: theme.glass, borderWidth: 1, borderColor: it.active ? tint(theme.accent, 0.6) : theme.glassBorder }}
+            style={{ alignItems: 'center', justifyContent: 'center', minHeight: 92, borderRadius: 24, overflow: 'hidden', backgroundColor: theme.glass, borderWidth: 1, borderColor: theme.glassBorder }}
             accessibilityRole="button"
-            accessibilityLabel={it.id === 'ezan' ? (playing ? 'Ezanı durdur' : 'Seçili ezanı dinle') : it.label}
+            accessibilityLabel={it.label}
           >
-            <Glass radius={24} tone={it.active ? theme.accent : undefined} />
-            <Icon name={it.icon} size={26} color={theme.accent} />
+            <Glass radius={24} />
+            <Icon name={it.icon} size={28} color={theme.accent} />
             <Txt variant="small" className="mt-1.5" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: theme.text }}>
               {it.label}
             </Txt>

@@ -9,6 +9,7 @@ import { Glass, tint } from '@/components/Glass';
 import { opaque } from '@/constants/theme';
 import { useMotion } from '@/hooks/useMotion';
 import { useTheme } from '@/hooks/useTheme';
+import { firstVisitIpucu, showIpucu } from '@/services/ipucu';
 
 const TAB_HEIGHT = 66;
 
@@ -34,6 +35,14 @@ const icon = (name: IconName) =>
     );
   };
 
+const TABS = [
+  { name: 'index', title: 'Vakitler', icon: icon('mosque'), hint: 'Ezana kalan süre, günün vakitleri ve kısa yollar' },
+  { name: 'benimle-kil', title: 'Namaz', icon: icon('person'), hint: 'Adım adım namaz, abdest ve gusül' },
+  { name: 'kuran', title: 'Kur’an', icon: icon('book-outline'), hint: 'Sureler, meal, dinleme ve Elif-Bâ' },
+  { name: 'dualar-ramazan', title: 'Dualar', icon: icon('pray'), hint: 'Dualar, zikirmatik, kıble ve dinî günler' },
+  { name: 'ayarlar', title: 'Ayarlar', icon: icon('settings-outline'), hint: 'Ezan sesi, kilit ekranı, widget ve görünüm' },
+];
+
 export default function TabsLayout() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -42,14 +51,16 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <Tabs
+        // Takip ve Radyo'dan geri dönünce gelinen sayfa açılır
+        backBehavior="history"
         screenOptions={{
           headerShown: false,
           // Görünmeyen sekmeler yeniden çizilmez (sayaç, pusula, listeler)
           freezeOnBlur: true,
           tabBarActiveTintColor: theme.accent,
           tabBarInactiveTintColor: theme.textMuted,
-          tabBarLabelStyle: { fontSize: width < 360 ? 8.5 : 10, fontWeight: '600' },
-          // 7 sekme: büyük sistem yazı boyutunda etiketler kesilmesin
+          tabBarLabelStyle: { fontSize: width < 360 ? 10 : 11.5, fontWeight: '600' },
+          // Büyük sistem yazı boyutunda etiketler kesilmesin
           tabBarAllowFontScaling: false,
           tabBarHideOnKeyboard: true,
           tabBarItemStyle: { paddingHorizontal: 0 },
@@ -76,13 +87,17 @@ export default function TabsLayout() {
           ),
         }}
       >
-        <Tabs.Screen name="index" options={{ title: 'Vakitler', tabBarIcon: icon('mosque') }} />
-        <Tabs.Screen name="takip" options={{ title: 'Takip', tabBarIcon: icon('checkmark-circle-outline') }} />
-        <Tabs.Screen name="benimle-kil" options={{ title: 'Namaz', tabBarIcon: icon('person') }} />
-        <Tabs.Screen name="dualar-ramazan" options={{ title: 'Dualar', tabBarIcon: icon('pray') }} />
-        <Tabs.Screen name="kuran" options={{ title: 'Kur’an', tabBarIcon: icon('book-outline') }} />
-        <Tabs.Screen name="radyo" options={{ title: 'Radyo', tabBarIcon: icon('radio-outline') }} />
-        <Tabs.Screen name="ayarlar" options={{ title: 'Ayarlar', tabBarIcon: icon('settings-outline') }} />
+        {TABS.map((t) => (
+          <Tabs.Screen
+            key={t.name}
+            name={t.name}
+            options={{ title: t.title, tabBarIcon: t.icon }}
+            listeners={{ tabPress: () => void firstVisitIpucu(t.name, t.title, t.hint), tabLongPress: () => showIpucu(t.title, t.hint) }}
+          />
+        ))}
+        {/* Ana ekrandaki düğmelerden açılır; çubukta yer kaplamaz */}
+        <Tabs.Screen name="takip" options={{ title: 'Takip', href: null }} />
+        <Tabs.Screen name="radyo" options={{ title: 'Radyo', href: null }} />
       </Tabs>
       <MiniPlayer bottom={bottom + TAB_HEIGHT + 8} />
     </View>

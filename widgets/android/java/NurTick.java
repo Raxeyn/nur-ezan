@@ -48,7 +48,7 @@ final class NurTick {
     AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
     if (am == null) return;
     PendingIntent moment = intent(context, 48), step = intent(context, 49);
-    if (!NurPrayerNotification.enabled(context) && NurWidgets.count(context) == 0) {
+    if (!NurPrayerNotification.enabled(context) && NurWidgets.count(context) == 0 && !NurPaper.enabled(context)) {
       am.cancel(moment);
       am.cancel(step);
       return;

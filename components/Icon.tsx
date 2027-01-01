@@ -26,6 +26,7 @@ import CloudMoon from 'lucide-react-native/icons/cloud-moon';
 import CloudOff from 'lucide-react-native/icons/cloud-off';
 import CloudRain from 'lucide-react-native/icons/cloud-rain';
 import CloudSnow from 'lucide-react-native/icons/cloud-snow';
+import Droplets from 'lucide-react-native/icons/droplets';
 import CloudSun from 'lucide-react-native/icons/cloud-sun';
 import Compass from 'lucide-react-native/icons/compass';
 import Copy from 'lucide-react-native/icons/copy';
@@ -87,6 +88,7 @@ import Paintbrush from 'lucide-react-native/icons/paintbrush';
 import Users from 'lucide-react-native/icons/users';
 import Utensils from 'lucide-react-native/icons/utensils';
 import Vibrate from 'lucide-react-native/icons/vibrate';
+import VolumeX from 'lucide-react-native/icons/volume-x';
 import Volume2 from 'lucide-react-native/icons/volume-2';
 import WandSparkles from 'lucide-react-native/icons/wand-sparkles';
 import WifiOff from 'lucide-react-native/icons/wifi-off';
@@ -136,6 +138,7 @@ const ICONS = {
   'book-outline': { icon: BookOpen },
   'book-text': { icon: BookOpenText },
   'calendar-outline': { icon: CalendarDays },
+  water: { icon: Droplets },
   'flame-outline': { icon: Flame },
   'eye-outline': { icon: Eye },
   'eye-off-outline': { icon: EyeOff },
@@ -153,6 +156,7 @@ const ICONS = {
   'timer-outline': { icon: Timer },
   'alarm-outline': { icon: AlarmClock },
   'volume-high-outline': { icon: Volume2 },
+  'volume-mute-outline': { icon: VolumeX },
   'person': { icon: PersonStanding },
   'mosque': { icon: Mosque },
   'tesbih': { icon: Tesbih },

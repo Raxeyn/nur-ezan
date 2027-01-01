@@ -64,11 +64,13 @@ function guessTomorrow(today: HijriLite): HijriLite | undefined {
  * Bugüne ait özel gün mesajı (yoksa null). Öncelik: Bayram > Arefe > Kandil > Ramazan > Cuma.
  * Kandiller, hicrî gününden bir önceki akşam idrak edildiği için "yarın" hicrî tarihine bakılır
  * (uygulamadaki Kandil bildirimleriyle aynı mantık).
+ * Cuma tebriği akşam ezanına kadar görünür: dinen gün akşamla değişir, cuma akşamı artık cumartesidir.
  * @param today bugünün hicrî tarihi (vakit önbelleğinden)
  * @param tomorrow yarının hicrî tarihi (önbellekte varsa; yoksa bugünden tahmin edilir)
  */
-export function specialDayFor(now: Date, today?: HijriLite, tomorrow?: HijriLite): SpecialDay | null {
-  const isFriday = now.getDay() === 5;
+export function specialDayFor(now: Date, today?: HijriLite, tomorrow?: HijriLite, aksam = '18:00'): SpecialDay | null {
+  const [h, m] = aksam.split(':').map(Number);
+  const isFriday = now.getDay() === 5 && now.getHours() * 60 + now.getMinutes() < h * 60 + m;
   const next = tomorrow ?? (today ? guessTomorrow(today) : undefined);
 
   if (today) {
