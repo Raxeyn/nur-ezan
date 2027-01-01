@@ -1,0 +1,41 @@
+name: Play'e gönder (hazır dosya)
+
+# Yeniden derlemeden, daha önce çıkmış bir Play dosyasını kapalı teste gönderir (anahtar sonradan eklendiyse ya da gönderim düştüyse).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Sürüm (ör. 1.2.7)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-gonder
+  cancel-in-progress: false
+
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Dosyayı indir ve imzasını denetle
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^1\.2\.[0-9]+$ ]] || { echo "::error::Sürüm 1.2.x olmalı"; exit 1; }
+          gh release download "play-v$VERSION" -p "Taha-Play-v$VERSION.aab" -D dist
+          keytool -printcert -jarfile "dist/Taha-Play-v$VERSION.aab" | grep -q 'CN=Taha'
+      - name: Google Play kapalı testine gönder
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::error::PLAY_SERVICE_ACCOUNT_JSON eklenmemiş"; exit 1; fi
+          node scripts/play-yukle.mjs "dist/Taha-Play-v$VERSION.aab" "$VERSION"
