@@ -20,7 +20,7 @@ Namaz kılmayı hiç bilmeyen birini bile yargılamadan, adım adım namaza alı
 - **İmza:** kendi anahtarımızla imzalama `IMZA.md` içinde anlatılır.
 - **Ücretsiz:** bütün özellikler herkese açıktır, satın alma yoktur; dua isteği sayfası `app/destek.tsx`. Dağıtım farkları `services/magaza.ts`.
 - **Mübarek günler:** resmî tarihler `data/diniGunler.ts` (her yıl sonunda yeni yılı ekleyin); kandilden bir akşam önce ve günü gelince bildirim.
-- **Google Play sürümü:** `play` dalına gönderilince `.github/workflows/play.yml` mağaza dosyasını (AAB) derler. Farkları `app.config.ts` (izinler, OTA kapalı) ve `scripts/play-hazirla.js` içindedir.
+- **Google Play sürümü:** `play` dalına gönderilince `.github/workflows/play.yml` mağaza dosyasını (AAB) derler. Farkları `app.config.ts` içindedir (izinler, OTA kapalı).
 - **Çevrimdışı:** AlAdhan API'den (Diyanet metodu, `method=13`) 30 günlük vakit alınır ve cihazda saklanır.
 - **Widget'lar:** Android'de 13 widget (`constants/widgets.ts`, `NurWidgets.java`, `plugins/withAndroidWidget.js` aynı listeyi taşır; test denetler). Çizim `NurPainter.java` içinde Canvas ile yapılır, geri sayımı sistemin Chronometer'ı yürütür. iOS için şablon `widgets/ios/` klasöründe.
 - **Güncelleme:** Arayüz değişiklikleri `expo-updates` ile OTA gelir (açılışta sessizce indirilir, sonraki açılışta ya da onayla uygulanır). Yeni APK sadece yerel (native) bir değişiklik olduğunda önerilir.

@@ -29,7 +29,7 @@ import java.util.Locale;
  */
 final class NurPrayerNotification {
   private static final String TAG = "NurBildirim";
-  private static final String CHANNEL = "nur-sabit-vakit-v1";
+  private static final String CHANNEL = "nur-kilit-v1", OLD_CHANNEL = "nur-sabit-vakit-v1";
   private static final int ID = 4701;
   private static final int MUTED = 0xFF9A98A5;
   private static final int SOFT = 0xFFE4E2EA;
@@ -215,7 +215,7 @@ final class NurPrayerNotification {
     if (!sky && !ring) big.setViewVisibility(R.id.nur_nb_ayet, showAyet ? View.VISIBLE : View.GONE);
     if (showAyet) big.setTextViewText(R.id.nur_nb_ayet, "“" + ayet.optString("meaning") + "” " + ayet.optString("ref"));
 
-    Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context).setPriority(Notification.PRIORITY_LOW);
+    Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT);
     if (Build.VERSION.SDK_INT >= 26) {
       // Telefon alarmı geciktirirse sayaç eksiye saymasın: vakit geçince sistem kartı kaldırır, güncelleme gelince döner
       b.setTimeoutAfter(Math.max(1000, next.at - now) + (NurTick.exact(context) ? 60000L : 8L * 60000L));
@@ -254,10 +254,17 @@ final class NurPrayerNotification {
 
   private static void ensureChannel(NotificationManager nm) {
     if (Build.VERSION.SDK_INT < 26 || nm.getNotificationChannel(CHANNEL) != null) return;
-    NotificationChannel c = new NotificationChannel(CHANNEL, "Sabit Vakit Çubuğu", NotificationManager.IMPORTANCE_LOW);
-    c.setDescription("Bildirim panelinde günün tüm namaz vakitlerini sabit gösterir");
+    // Birçok telefon "sessiz" kanalları kilit ekranında gizler: kanal normal önemde ama sessizdir.
+    // Eski kanalı kapatmış olanın seçimi korunur.
+    NotificationChannel old = nm.getNotificationChannel(OLD_CHANNEL);
+    boolean off = old != null && old.getImportance() == NotificationManager.IMPORTANCE_NONE;
+    NotificationChannel c = new NotificationChannel(CHANNEL, "Kilit ekranı vakit kartı", off ? NotificationManager.IMPORTANCE_NONE : NotificationManager.IMPORTANCE_DEFAULT);
+    c.setDescription("Kilit ekranında ve bildirim panelinde sıradaki vakti ve kalan süreyi sessizce gösterir");
+    c.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+    c.setShowBadge(false);
     c.setSound(null, null);
     c.enableVibration(false);
     nm.createNotificationChannel(c);
+    if (old != null) nm.deleteNotificationChannel(OLD_CHANNEL);
   }
 }

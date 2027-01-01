@@ -4,6 +4,7 @@ import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { GlassCard } from '@/components/GlassCard';
 import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
@@ -12,6 +13,8 @@ import { SettingRow } from '@/components/SettingRow';
 import { Txt } from '@/components/Txt';
 import { UpdateModal } from '@/components/UpdateModal';
 import { ADHAN_SOUNDS, ALERT_SOUNDS } from '@/constants/sounds';
+import { HOME_VIEWS } from '@/constants/homeViews';
+import { THEME_OPTIONS } from '@/constants/theme';
 import { usePrayer } from '@/context/PrayerContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/useTheme';
@@ -19,11 +22,12 @@ import { requestNotificationPermission } from '@/services/notificationService';
 import { STORE } from '@/services/magaza';
 import { applyOtaUpdate, checkForApkUpdate, currentVersion, fetchOtaUpdate, interfaceDate, rollbackReason, type ApkRelease } from '@/services/updateService';
 
+const NAME_SUGGESTIONS = ['Kardeşim', 'Efendim', 'Hocam', 'Canım'];
+
 export default function AyarlarScreen() {
   const { settings, update } = useSettings();
   const { location } = usePrayer();
   const theme = useTheme();
-  const [more, setMore] = useState(false);
   const [checking, setChecking] = useState(false);
   const [release, setRelease] = useState<ApkRelease | null>(null);
   const { isUpdatePending } = Updates.useUpdates();
@@ -53,81 +57,96 @@ export default function AyarlarScreen() {
 
   return (
     <Screen>
-      <PageHeader title="Ayarlar" />
+      <PageHeader title="Ayarlar" subtitle="Taha’da reklam yok." />
 
-      <Section title="Ezan" dense>
-        <SettingRow
-          icon="notifications-outline"
-          title="Ezan okunsun"
-          subtitle={settings.adhanEnabled ? `Açık, ${enabledPrayers} vakitte` : 'Kapalı'}
-          value={settings.adhanEnabled}
-          onValueChange={async (v) => {
-            if (v) await requestNotificationPermission();
-            update({ adhanEnabled: v });
-          }}
-        />
-        <SettingRow icon="music" title="Ezan sesi" subtitle={soundLabel} onPress={() => router.push('/ses-ayar')} />
-        <SettingRow icon="checkmark-circle-outline" title="Ezan kontrolü" subtitle="Ezan geç ya da sessizse nedenini bulur" onPress={() => router.push('/ezan-kontrol')} />
-        <SettingRow icon="location-outline" title="Konum" subtitle={location.label} onPress={() => router.push('/konum')} />
-      </Section>
-
-      <Section title="Ekran" dense>
-        <SettingRow icon="lock-screen" title="Kilit ekranı" subtitle="Vakitleri telefon kilitliyken de gör" onPress={() => router.push('/kilit-ekrani')} />
-        <SettingRow icon="grid-outline" title="Widget’lar" subtitle="Ana ekranına vakit kartı ekle" onPress={() => router.push('/widget-ayar')} />
-        <SettingRow icon="customize" title="Görünüm" subtitle="Renkler, simgeler ve ana ekran" onPress={() => router.push('/gorunum')} />
-      </Section>
-
-      <GlassCard className="mt-5" dense>
-        <SettingRow icon="options-outline" title="Diğer ayarlar" subtitle="Bildirimler, isim, yedek, gizlilik" onPress={() => setMore((v) => !v)} right={<Icon name={more ? 'chevron-down' : 'chevron-forward'} size={18} color={theme.textMuted} />} />
+      <GlassCard dense highlight>
+        <SettingRow icon="grid-outline" title="Tüm özellikler" subtitle="Uygulamadaki her şey tek listede" onPress={() => router.push('/hepsi')} />
+        <SettingRow icon="heart-outline" title="Taha tamamen ücretsiz" subtitle="Tek karşılığı duanız" onPress={() => router.push('/destek')} />
       </GlassCard>
 
-      {more ? (
-        <>
-          <Section title="Bildirimler" dense>
-            <SettingRow icon="options-outline" title="Vakitleri tek tek ayarla" subtitle="Ses, titreşim ve vakitten önce uyarı" onPress={() => router.push('/bildirim-ayar')} />
-            <SettingRow
-              icon="pin-outline"
-              title="Vakit kartı"
-              subtitle="Bildirim panelinde geri sayım ve vakitler"
-              value={settings.stickyBarEnabled ?? true}
-              onValueChange={async (v) => {
-                if (v) await requestNotificationPermission();
-                update({ stickyBarEnabled: v });
-              }}
-            />
-            <SettingRow icon="heart-outline" title="Ayet ve hadis" subtitle="Ezan bildiriminde kısa bir söz" value={settings.showHadithInNotifications ?? true} onValueChange={(v) => update({ showHadithInNotifications: v })} />
-            <SettingRow icon="sparkles-outline" title="Cuma ve kandil mesajları" value={settings.specialDayMessages} onValueChange={(v) => update({ specialDayMessages: v })} />
-          </Section>
+      <Section title="Görünüm" dense>
+        <SettingRow icon="customize" title="Görünümü özelleştir" subtitle="Tema, simgeler, cam etkisi ve ana ekran bölümleri" onPress={() => router.push('/gorunum')} />
+        <SettingRow icon="leaf-outline" title="Hafif Mod" subtitle="Animasyonları kapatır; eski telefonlarda akıcılık ve pil kazandırır." value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />
+        <SettingRow icon="phone-portrait-outline" title="Titreşim" subtitle="Rehber, zikirmatik ve butonlarda dokunsal geri bildirim" value={settings.haptics} onValueChange={(v) => update({ haptics: v })} />
+      </Section>
 
-          <Section title="Kullanım">
-            <Txt variant="small" className="mb-1">
-              Sana nasıl seslenelim?
+      <Section title="Karşılama">
+        <SettingRow icon="hand-right-outline" title="Akıllı karşılama" subtitle="Ana ekranda saate göre Günaydın, İyi günler, İyi akşamlar…" value={settings.greetingEnabled} onValueChange={(v) => update({ greetingEnabled: v })} />
+        {settings.greetingEnabled ? (
+          <>
+            <Txt variant="small" className="mb-1 mt-2">
+              Hitap / isim
             </Txt>
             <TextInput
               value={settings.userName}
               onChangeText={(t) => update({ userName: t.slice(0, 24) })}
               onEndEditing={() => update({ userName: settings.userName.trim() })}
               maxLength={24}
-              placeholder="Adın (isteğe bağlı)"
+              placeholder="Adın veya hitap şeklin (isteğe bağlı)"
               placeholderTextColor={theme.textMuted}
-              className="mb-2 rounded-2xl px-4 py-3 text-base"
+              className="rounded-2xl px-4 py-3 text-base"
               style={{ color: theme.text, backgroundColor: theme.fill, borderWidth: 1, borderColor: theme.glassBorder }}
               returnKeyType="done"
             />
-            <SettingRow icon="leaf-outline" title="Hafif mod" subtitle="Eski telefonlarda daha hızlı çalışır" value={settings.liteMode} onValueChange={(v) => update({ liteMode: v })} />
-            <SettingRow icon="phone-portrait-outline" title="Titreşim" value={settings.haptics} onValueChange={(v) => update({ haptics: v })} />
-          </Section>
+            <View className="mt-2 flex-row flex-wrap gap-2">
+              {NAME_SUGGESTIONS.map((n) => (
+                <Chip key={n} label={n} active={settings.userName === n} onPress={() => update({ userName: settings.userName === n ? '' : n })} />
+              ))}
+            </View>
+          </>
+        ) : null}
+        <SettingRow icon="sparkles-outline" title="Özel gün mesajları" subtitle="Cuma, Kandiller, Ramazan, Arefe ve Bayramlarda özel karşılama" value={settings.specialDayMessages} onValueChange={(v) => update({ specialDayMessages: v })} />
+      </Section>
 
-          <Section title="Verilerin" dense>
-            <SettingRow icon="save-outline" title="Yedekle ve geri yükle" onPress={() => router.push('/yedek')} />
-            <SettingRow icon="shield-outline" title="Gizlilik" onPress={() => router.push('/gizlilik')} />
-          </Section>
-        </>
-      ) : null}
+      <Section title="Ezan ve bildirimler" dense>
+        <SettingRow
+          icon="notifications-outline"
+          title="Vakit bildirimleri"
+          subtitle="Ana şalter: vakit girdiğinde ezan veya bildirim"
+          value={settings.adhanEnabled}
+          onValueChange={async (v) => {
+            if (v) await requestNotificationPermission();
+            update({ adhanEnabled: v });
+          }}
+        />
+        <SettingRow icon="music" title="Ezan ve bildirim sesi" subtitle={soundLabel} onPress={() => router.push('/ses-ayar')} />
+        {settings.adhanEnabled ? (
+          <>
+            <SettingRow
+              icon="options-outline"
+              title="Bildirimleri düzenle"
+              subtitle={`Akıllı bildirimler, ses, ön uyarı, titreşim · ${enabledPrayers}/6 vakit açık`}
+              onPress={() => router.push('/bildirim-ayar')}
+            />
+            <SettingRow
+              icon="pin-outline"
+              title="Bildirim panelinde vakit kartı"
+              subtitle="İzin verildiğinde günün tüm vakitlerini bildirim çubuğunda sabit gösterir"
+              value={settings.stickyBarEnabled ?? true}
+              onValueChange={async (v) => {
+                if (v) await requestNotificationPermission();
+                update({ stickyBarEnabled: v });
+              }}
+            />
+            <SettingRow icon="heart-outline" title="Bildirimlerde ayet ve hadis göster" subtitle="Vakit bildirimlerinde kalbe dokunan kısa ayet veya hadis" value={settings.showHadithInNotifications ?? true} onValueChange={(v) => update({ showHadithInNotifications: v })} />
+            <SettingRow icon="checkmark-circle-outline" title="Ezan kontrolü" subtitle="Ezan erken, geç ya da sessizse nedenini bulur; deneme ezanı çalar" onPress={() => router.push('/ezan-kontrol')} />
+          </>
+        ) : null}
+      </Section>
 
-      <GlassCard className="mt-4" dense>
-        <SettingRow icon="heart-outline" title="Taha tamamen ücretsiz" subtitle="Tek karşılığı duanız" onPress={() => router.push('/destek')} />
-      </GlassCard>
+      <Section title="Kilit ekranı ve widget’lar" dense>
+        <SettingRow icon="lock-screen" title="Kilit ekranında vakit" subtitle="Arka planın değişmeden geri sayım ve vakitler" onPress={() => router.push('/kilit-ekrani')} />
+        <SettingRow icon="grid-outline" title="Widget’lar" subtitle="13 tasarım: beğendiğini ana ekranına ekle" onPress={() => router.push('/widget-ayar')} />
+      </Section>
+
+      <Section title="Konum ve vakitler" dense>
+        <SettingRow icon="location-outline" title={location.label} subtitle="Yerini değiştir, vakitlere dakika ekle ya da çıkar" onPress={() => router.push('/konum')} />
+      </Section>
+
+      <Section title="Verilerin" dense>
+        <SettingRow icon="save-outline" title="Yedekle ve geri yükle" subtitle="Ayarlar, namaz takibi, zikir ve Kur’an ilerlemesi" onPress={() => router.push('/yedek')} />
+        <SettingRow icon="shield-outline" title="Gizlilik" subtitle="Hangi bilgi nereye gider, ne telefonda kalır" onPress={() => router.push('/gizlilik')} />
+      </Section>
 
       {STORE === 'play' ? (
         <Txt variant="small" className="mt-6 text-center">

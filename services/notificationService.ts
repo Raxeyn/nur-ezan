@@ -36,7 +36,7 @@ export const SPECIAL_CHANNEL_ID = 'nur-ozel-gun-v1';
 /** Vakit bildirimi: ses yok, titreşim var / ses ve titreşim yok (sadece görsel) */
 const VAKIT_SILENT_VIBRATE_CHANNEL_ID = 'vakit-sessiz-v1';
 const VAKIT_VISUAL_CHANNEL_ID = 'vakit-gorsel-v1';
-const STICKY_CHANNEL_ID = 'nur-sabit-vakit-v1';
+const STICKY_CHANNEL_ID = 'nur-kilit-v1';
 const NOTIFICATION_DEFAULT_CHANNEL = { channelId: 'nur-bildirim-varsayilan-v2' };
 const LEGACY_DEFAULT_CHANNEL_ID = 'nur-bildirim-varsayilan-v1';
 const STICKY_NOTIFICATION_ID = 'nur-sticky-prayer-bar';
@@ -230,10 +230,12 @@ async function createChannels(): Promise<void> {
   await Notifications.setNotificationCategoryAsync(TRACK_CATEGORY_ID, [
     { identifier: ACTION_PRAYED, buttonTitle: 'Kıldım ✓', options: { opensAppToForeground: true } },
   ]).catch(() => {});
+  // Yerel kart kendi kanalını kurar (eski kanalın ayarını taşır)
+  if (isWidgetModuleAvailable) return;
   await Notifications.setNotificationChannelAsync(STICKY_CHANNEL_ID, {
-    name: 'Sabit Vakit Çubuğu',
-    description: 'Bildirim panelinde günün tüm namaz vakitlerini sabit gösterir',
-    importance: Notifications.AndroidImportance.LOW,
+    name: 'Kilit ekranı vakit kartı',
+    description: 'Kilit ekranında ve bildirim panelinde sıradaki vakti sessizce gösterir',
+    importance: Notifications.AndroidImportance.DEFAULT,
     sound: null,
     enableVibrate: false,
     lightColor: '#F5C26B',

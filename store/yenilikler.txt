@@ -1,6 +1,6 @@
-• Uygulama sadeleşti: 5 sekme, büyük düğmeler, kısa ayarlar
-• Kilit ekranına vakit kartı: 5 içerik, 6 arka plan
-• Namaz abdesti ve gusül artık hareketli ve sesli anlatımlı
-• Ezanın tam vaktinde okunması için alarm izni tek dokunuşla açılır
-• Konuma dokununca yerin hemen güncellenir
-• Hatalar düzeltildi
+• Kilit ekranı: kart eklenince arka planın artık değişmiyor
+• Bildirim gelince ve müzik çalarken nasıl görüneceğini önceden gör
+• Kartın yerini kendi resminin üstünde ayarla
+• Takip ve Radyo sekmeleri, “Bugün” kartı ve bütün ayarlar geri geldi
+• Yeni: Tüm özellikler sayfası, aramayla her şeyi bul
+• Esmaül Hüsna artık sesli

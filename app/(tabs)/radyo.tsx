@@ -52,7 +52,7 @@ export default function RadyoScreen() {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={loading && stations.length > 0} onRefresh={() => void load()} tintColor={theme.accent} />}>
-      <PageHeader back title="Radyo" subtitle="Canlı Kur’an, ilahi ve sohbet yayınları" />
+      <PageHeader title="Radyo" subtitle="Canlı Kur’an, ilahi ve sohbet yayınları" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
         {FILTERS.map((f) => (
           <Chip key={f.id} label={f.label} active={filter === f.id} onPress={() => setFilter(f.id)} />

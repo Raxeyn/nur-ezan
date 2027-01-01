@@ -57,7 +57,7 @@ export interface WidgetSettings {
 
 /** Ana ekranda gösterilebilen bölümler, ekrandaki sırayla */
 export const HOME_SECTIONS = [
-  { id: 'kisayol', label: 'Kısayollar', hint: 'Kıble, takip, abdest, zikir, takvim ve radyo' },
+  { id: 'kisayol', label: 'Kısayollar', hint: 'Kıble, abdest, zikir, takvim, ezan, bildirim ve daha fazlası' },
   { id: 'bugun', label: 'Bugün', hint: 'Namaz takibi ve günlük ilerleme' },
   { id: 'gunun', label: 'Günün köşesi', hint: 'Ayet, dua, hadis ve günün ismi' },
   { id: 'taha', label: 'Vaktin ışığı', hint: 'Tâhâ suresinden vaktin durağı' },
@@ -103,17 +103,19 @@ export const PAPER_BACKGROUNDS = [
   { id: 'tema', label: 'Temam' },
   { id: 'zumrut', label: 'Zümrüt' },
   { id: 'siyah', label: 'Siyah' },
-  { id: 'foto', label: 'Fotoğrafım' },
+  { id: 'foto', label: 'Kendi resmim' },
 ] as const;
 export interface PaperSettings {
   enabled: boolean;
   content: (typeof PAPER_CONTENTS)[number]['id'];
   bg: (typeof PAPER_BACKGROUNDS)[number]['id'];
-  place: 'orta' | 'alt';
+  /** Kartın üst kenarı, ekran yüksekliğinin yüzdesi */
+  top: number;
   /** Kendi fotoğrafı (uygulamanın klasöründeki kopya) */
   photo?: string;
 }
 
+export const PAPER_TOP = { min: 26, max: 64, step: 2 };
 export const LOCK_POSITION = { min: 10, max: 85, step: 5 };
 
 export interface Settings {
@@ -214,7 +216,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quranHideMeal: false,
   quranJoined: false,
   homeView: DEFAULT_HOME_VIEW,
-  homeSections: ['kisayol', 'gunun'],
+  homeSections: ['kisayol', 'bugun', 'gunun'],
   iconStyle: 'ikiton',
   glass: 'cam',
   accent: 'otomatik',
@@ -224,7 +226,7 @@ export const DEFAULT_SETTINGS: Settings = {
   prayerNotifs: DEFAULT_PRAYER_NOTIFS,
   widget: DEFAULT_WIDGET,
   lockScreen: { enabled: false, place: 'alt', position: 45, times: false, style: 'sade', backdrop: true },
-  paper: { enabled: false, content: 'vakitler', bg: 'gok', place: 'orta' },
+  paper: { enabled: false, content: 'vakitler', bg: 'gok', top: 60 },
   showHadithInNotifications: true,
   stickyBarEnabled: true,
   stickyBarStyle: 'detailed',
@@ -233,7 +235,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hijriDayNotif: false,
   prayedReminder: true,
   specialNotifs: true,
-  uiVersion: 3,
+  uiVersion: 4,
   adhanSound: 'istanbul',
   preAlertSound: 'sistem',
   timeOffsets: NO_OFFSETS,
@@ -340,8 +342,8 @@ export function normalizeSettings(saved?: unknown): Settings {
   }
   // Siyah-lila marka temasına tek seferlik geçiş: yalnızca tema seçmemiş (otomatik) kullanıcılar; seçilmiş tema korunur
   if (Object.keys(stored).length > 0 && (stored.uiVersion ?? 0) < 2 && merged.appTheme === 'vakit') merged.appTheme = 'nur';
-  // Sade ana ekran: bölümlerine hiç dokunmamış olanlarda kalabalık azalır, kendi seçimi olanlarınki korunur
-  if ((stored.uiVersion ?? 0) < 3 && merged.homeSections.join() === 'kisayol,bugun,gunun') merged.homeSections = [...DEFAULT_SETTINGS.homeSections];
+  // 3. sürüm "Bugün" kartını kaldırmıştı; kullanıcılar geri istedi
+  if (stored.uiVersion === 3 && merged.homeSections.join() === 'kisayol,gunun') merged.homeSections = [...DEFAULT_SETTINGS.homeSections];
   merged.uiVersion = DEFAULT_SETTINGS.uiVersion;
   const lock = (merged.lockScreen ?? {}) as Partial<LockScreenSettings>;
   merged.lockScreen = {
@@ -353,13 +355,14 @@ export function normalizeSettings(saved?: unknown): Settings {
     style: lock.style === 'kutu' ? 'kutu' : 'sade',
     backdrop: lock.backdrop !== false,
   };
-  const paper = (merged.paper ?? {}) as Partial<PaperSettings>;
+  const paper = (merged.paper ?? {}) as Partial<PaperSettings> & { place?: string };
   const photo = typeof paper.photo === 'string' && paper.photo ? paper.photo : undefined;
   merged.paper = {
     enabled: paper.enabled === true,
     content: PAPER_CONTENTS.some((x) => x.id === paper.content) ? paper.content! : 'vakitler',
     bg: PAPER_BACKGROUNDS.some((x) => x.id === paper.bg) && (paper.bg !== 'foto' || photo) ? paper.bg! : 'gok',
-    place: paper.place === 'alt' ? 'alt' : 'orta',
+    // Eski kayıtta iki yer vardı: orta (%44) ve alt
+    top: typeof paper.top === 'number' && Number.isFinite(paper.top) ? Math.min(PAPER_TOP.max, Math.max(PAPER_TOP.min, Math.round(paper.top))) : paper.enabled ? (paper.place === 'alt' ? 60 : 44) : DEFAULT_SETTINGS.paper.top,
     ...(photo ? { photo } : {}),
   };
   if (typeof merged.stickyShowHijri !== 'boolean') merged.stickyShowHijri = DEFAULT_SETTINGS.stickyShowHijri;

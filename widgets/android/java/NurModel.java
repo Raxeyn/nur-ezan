@@ -39,7 +39,8 @@ final class NurModel {
   /** Zemin: gok (vaktin göğü), gece, tema, zumrut, siyah, foto */
   String paperBg = "gok";
   /** Kart ekranın alt yarısında mı (yoksa ortada) */
-  boolean paperLow;
+  /** Kartın üst kenarı (ekran yüksekliğinin oranı) */
+  float paperTop = 0.6f;
   Bitmap photo;
 
   Bitmap mosque, windows;

@@ -37,9 +37,11 @@ const icon = (name: IconName) =>
 
 const TABS = [
   { name: 'index', title: 'Vakitler', icon: icon('mosque'), hint: 'Ezana kalan süre, günün vakitleri ve kısa yollar' },
+  { name: 'takip', title: 'Takip', icon: icon('checkmark-circle-outline'), hint: 'Kıldığın namazları işaretle, serini ve kazalarını gör' },
   { name: 'benimle-kil', title: 'Namaz', icon: icon('person'), hint: 'Adım adım namaz, abdest ve gusül' },
-  { name: 'kuran', title: 'Kur’an', icon: icon('book-outline'), hint: 'Sureler, meal, dinleme ve Elif-Bâ' },
   { name: 'dualar-ramazan', title: 'Dualar', icon: icon('pray'), hint: 'Dualar, zikirmatik, kıble ve dinî günler' },
+  { name: 'kuran', title: 'Kur’an', icon: icon('book-outline'), hint: 'Sureler, meal, dinleme ve Elif-Bâ' },
+  { name: 'radyo', title: 'Radyo', icon: icon('radio-outline'), hint: 'Canlı Kur’an, ilahi ve sohbet yayınları' },
   { name: 'ayarlar', title: 'Ayarlar', icon: icon('settings-outline'), hint: 'Ezan sesi, kilit ekranı, widget ve görünüm' },
 ];
 
@@ -51,7 +53,6 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <Tabs
-        // Takip ve Radyo'dan geri dönünce gelinen sayfa açılır
         backBehavior="history"
         screenOptions={{
           headerShown: false,
@@ -59,7 +60,7 @@ export default function TabsLayout() {
           freezeOnBlur: true,
           tabBarActiveTintColor: theme.accent,
           tabBarInactiveTintColor: theme.textMuted,
-          tabBarLabelStyle: { fontSize: width < 360 ? 10 : 11.5, fontWeight: '600' },
+          tabBarLabelStyle: { fontSize: width < 360 ? 8.5 : 10, fontWeight: '600' },
           // Büyük sistem yazı boyutunda etiketler kesilmesin
           tabBarAllowFontScaling: false,
           tabBarHideOnKeyboard: true,
@@ -95,9 +96,6 @@ export default function TabsLayout() {
             listeners={{ tabPress: () => void firstVisitIpucu(t.name, t.title, t.hint), tabLongPress: () => showIpucu(t.title, t.hint) }}
           />
         ))}
-        {/* Ana ekrandaki düğmelerden açılır; çubukta yer kaplamaz */}
-        <Tabs.Screen name="takip" options={{ title: 'Takip', href: null }} />
-        <Tabs.Screen name="radyo" options={{ title: 'Radyo', href: null }} />
       </Tabs>
       <MiniPlayer bottom={bottom + TAB_HEIGHT + 8} />
     </View>
