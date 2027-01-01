@@ -44,7 +44,6 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm test
-      - run: node scripts/play-hazirla.js
       - run: npx expo prebuild --platform android --no-install --clean
       - name: AAB derle
         working-directory: android

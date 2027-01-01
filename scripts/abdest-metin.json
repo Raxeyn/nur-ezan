@@ -1,0 +1,22 @@
+[
+ ["niyet_abdest", "Niyet ettim Allah rızası için abdest almaya, diye niyet et. Sonra besmele çek."],
+ ["eller", "Ellerini bileklerine kadar üç kez yıka. Parmak aralarını da ov."],
+ ["agiz", "Sağ avucunla ağzına üç kez su al, iyice çalkala ve boşalt."],
+ ["burun", "Burnuna üç kez su çek, sol elinle temizle."],
+ ["yuz", "Yüzünü üç kez yıka. Alnından çenenin altına, bir kulağından öbürüne kadar."],
+ ["sagkol", "Sağ kolunu, dirseğinle birlikte üç kez yıka."],
+ ["solkol", "Sol kolunu da, dirseğinle birlikte üç kez yıka."],
+ ["bas", "Elini yeni suyla ıslat ve başının üstünü bir kez mesh et."],
+ ["kulak", "Islak parmaklarınla kulaklarının içini ve arkasını mesh et."],
+ ["boyun", "Ellerinin arkasıyla boynunu mesh et."],
+ ["sagayak", "Sağ ayağını, topuğunla birlikte üç kez yıka. Parmak aralarını unutma."],
+ ["solayak", "Sol ayağını da aynı şekilde üç kez yıka. Abdestin tamam, Allah kabul etsin."],
+ ["niyet_gusul", "Niyet ettim Allah rızası için gusül abdesti almaya, diye niyet et. Sonra besmele çek."],
+ ["temizlik", "Mahrem yerlerini ve bedeninde kir olan yerleri temizle."],
+ ["gusul_abdest", "Namaz abdesti alır gibi yüzünü ve kollarını yıka, başını mesh et."],
+ ["gusul_bas", "Başından aşağı üç kez su dök. Su, saç diplerine kadar ulaşsın."],
+ ["gusul_sag", "Sağ omzundan aşağı üç kez su dök, sağ tarafını ovarak yıka."],
+ ["gusul_sol", "Sol omzundan aşağı üç kez su dök, sol tarafını ovarak yıka."],
+ ["gusul_tum", "Bütün bedenini yıka, kuru yer bırakma. Kulak kıvrımları, göbek ve koltuk altı da ıslansın."],
+ ["gusul_ayak", "En son ayaklarını yıka. Guslün tamam, Allah kabul etsin."]
+]

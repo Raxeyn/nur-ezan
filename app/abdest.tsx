@@ -13,10 +13,12 @@ import { Segmented } from '@/components/Segmented';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
 import { ABDEST_GUIDES, type AbdestGuide, type AbdestStep } from '@/data/abdest';
+import { ABDEST_SES } from '@/data/abdestSes';
 import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useMotion } from '@/hooks/useMotion';
 import { useTheme } from '@/hooks/useTheme';
+import { playSound, stopSound } from '@/services/audioService';
 import { speakTurkish, stopSpeaking } from '@/services/speech';
 
 /** Videoda bir adım en az bu kadar durur */
@@ -110,6 +112,7 @@ export default function AbdestScreen() {
       h.success();
       return;
     }
+    let gone = false;
     let waited = false;
     let spoken = !voice;
     const next = () => waited && spoken && advance();
@@ -119,22 +122,28 @@ export default function AbdestScreen() {
     }, STEP_MS);
     if (voice) {
       const x = guide.steps[index];
-      speakTurkish(`abdest-${id}-${index}`, `${x.title}. ${x.count ? `${x.count}. ` : ''}${x.text}`, () => {
+      const end = () => {
         spoken = true;
         next();
-      });
+      };
+      const phone = () => speakTurkish(`abdest-${id}-${index}`, `${x.title}. ${x.count ? `${x.count}. ` : ''}${x.text}`, end);
+      const clip = ABDEST_SES[`${id}-${x.id}`];
+      if (clip) {
+        void playSound(clip, { key: `abdest:${id}-${x.id}`, title: `${x.title} · elevenlabs.io`, artist: guide.label, album: 'Abdest' }, (p) => p.didJustFinish && !gone && end()).then((res) => !res.ok && !gone && phone());
+      } else phone();
     }
     // Ses motoru hiç yanıt vermezse video takılı kalmaz
     const guard = setTimeout(() => !spoken && advance(), 20000);
     return () => {
       clearTimeout(t);
+      gone = true;
       clearTimeout(guard);
       stopSpeaking();
+      stopSound('abdest:');
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, index, voice, id]);
-  useEffect(() => stopSpeaking, []);
-  const play = () => {
+    const play = () => {
     h.medium();
     if (!playing && done) setIndex(0);
     setPlaying(!playing);
@@ -225,7 +234,7 @@ export default function AbdestScreen() {
         <Bullets items={guide.notes} />
       </GlassCard>
       <Txt variant="small" className="mt-4 text-center">
-        Adımlar Diyanet İşleri Başkanlığı’nın yayımladığı bilgilere göre, Hanefî mezhebi esas alınarak hazırlandı. Özel durumun için müftülüğe danış.
+        Adımlar Diyanet İşleri Başkanlığı’nın yayımladığı bilgilere göre, Hanefî mezhebi esas alınarak hazırlandı. Özel durumun için müftülüğe danış.{Object.keys(ABDEST_SES).length ? ' Anlatım sesi yapay zekâ ile üretildi: ElevenLabs (elevenlabs.io).' : ''}
       </Txt>
     </SubScreen>
   );

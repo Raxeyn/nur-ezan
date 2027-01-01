@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
+import { GlassButton } from '@/components/GlassButton';
 import { GlassCard } from '@/components/GlassCard';
 import { EzanWarning } from '@/components/home/EzanWarning';
 import { HomeHero } from '@/components/home/HomeHero';
@@ -98,11 +99,12 @@ export default function HomeScreen() {
             </Pressable>
           </View>
           {weather ? (
-            <Pressable className="ml-2 flex-row items-center active:opacity-70" hitSlop={10} onPress={() => showIpucu(`Hava ${weather.temp}°, ${weather.label.toLocaleLowerCase('tr-TR')}`, `${location.label} için şu anki hava`)} accessibilityRole="button" accessibilityLabel={`Hava ${weather.temp} derece, ${weather.label}`}>
+            <Pressable className="ml-2 mr-3 flex-row items-center active:opacity-70" hitSlop={10} onPress={() => showIpucu(`Hava ${weather.temp}°, ${weather.label.toLocaleLowerCase('tr-TR')}`, `${location.label} için şu anki hava`)} accessibilityRole="button" accessibilityLabel={`Hava ${weather.temp} derece, ${weather.label}`}>
               <Icon name={weather.icon} size={22} color={theme.accent} />
               <Txt className="ml-1.5 text-lg font-semibold">{weather.temp}°</Txt>
             </Pressable>
           ) : null}
+          <GlassButton icon="customize" label="Görünümü özelleştir" onPress={() => router.push('/gorunum')} />
         </View>
         {homeView === 'takvim' ? null : (
           <View className="mt-4 flex-row items-center justify-between">

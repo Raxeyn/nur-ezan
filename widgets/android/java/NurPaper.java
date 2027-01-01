@@ -77,7 +77,7 @@ final class NurPaper {
     NurModel m = NurModelReader.read(context, true);
     m.paperContent = config.optString("content", "vakitler");
     m.paperBg = config.optString("bg", "gok");
-    m.paperLow = "alt".equals(config.optString("place"));
+    m.paperTop = config.optInt("top", 60) / 100f;
     String photo = config.optString("photo", "");
     if ("foto".equals(m.paperBg) && !photo.isEmpty()) m.photo = photo(context, photo);
     return m;

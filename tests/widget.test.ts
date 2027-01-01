@@ -22,7 +22,7 @@ test('eski widget ayarı yeni görünüme taşınır, bozuk değer varsayılana 
 });
 
 test('ana ekran bölümleri: sıra sabit, tanınmayan bölüm atılır, hepsi kapatılabilir', () => {
-  expect(normalizeSettings({}).homeSections).toEqual(['kisayol', 'gunun']);
+  expect(normalizeSettings({}).homeSections).toEqual(['kisayol', 'bugun', 'gunun']);
   expect(normalizeSettings({ homeSections: ['taha', 'x', 'kisayol'] }).homeSections).toEqual(['kisayol', 'taha']);
   expect(normalizeSettings({ homeSections: [] }).homeSections).toEqual([]);
 });
@@ -41,15 +41,15 @@ test('her widget zemininde yazı ve vurgu okunur', () => {
   }
 });
 
-test('sade ana ekrana geçiş: dokunulmamış bölümler azalır, kullanıcının seçimi korunur; kilit kartı ayarı güvenli okunur', async () => {
-  const { normalizeSettings } = await import('@/services/settings');
-  const old = (homeSections: string[], uiVersion = 2) => normalizeSettings({ homeSections, uiVersion, appTheme: 'vakit' } as never);
-  expect(old(['kisayol', 'bugun', 'gunun']).homeSections).toEqual(['kisayol', 'gunun']);
-  expect(old(['kisayol', 'bugun', 'gunun', 'kart']).homeSections).toEqual(['kisayol', 'bugun', 'gunun', 'kart']);
-  expect(old(['kisayol', 'bugun', 'gunun'], 3).homeSections).toEqual(['kisayol', 'bugun', 'gunun']);
-  expect(old([]).appTheme).toBe('vakit');
+test('kaldırılan "Bugün" kartı geri gelir, kullanıcının seçimi korunur; kilit kartı ayarı güvenli okunur', () => {
+  const old = (homeSections: string[], uiVersion: number) => normalizeSettings({ homeSections, uiVersion, appTheme: 'vakit' } as never);
+  expect(old(['kisayol', 'gunun'], 3).homeSections).toEqual(['kisayol', 'bugun', 'gunun']);
+  expect(old(['kisayol', 'gunun'], 2).homeSections).toEqual(['kisayol', 'gunun']);
+  expect(old(['kisayol', 'gunun'], 4).homeSections).toEqual(['kisayol', 'gunun']);
+  expect(old(['gunun', 'kart'], 3).homeSections).toEqual(['gunun', 'kart']);
   const paper = (p: unknown) => normalizeSettings({ paper: p } as never).paper;
-  expect(paper(undefined)).toEqual({ enabled: false, content: 'vakitler', bg: 'gok', place: 'orta' });
-  expect(paper({ enabled: true, content: 'x', bg: 'foto', place: 'alt' })).toEqual({ enabled: true, content: 'vakitler', bg: 'gok', place: 'alt' });
+  expect(paper(undefined)).toEqual({ enabled: false, content: 'vakitler', bg: 'gok', top: 60 });
+  expect(paper({ enabled: true, content: 'x', bg: 'foto', place: 'orta' })).toEqual({ enabled: true, content: 'vakitler', bg: 'gok', top: 44 });
+  expect(paper({ enabled: true, top: 999 }).top).toBe(64);
   expect(paper({ enabled: true, content: 'ayet', bg: 'foto', photo: 'file:///a' }).bg).toBe('foto');
 });

@@ -145,3 +145,12 @@ export async function openAccessibilitySettings(): Promise<void> {
     await openAppDetails();
   }
 }
+
+/** Taha'nın bildirim ayarları (kilit ekranında gösterme buradan açılır). */
+export async function openNotificationSettings(): Promise<void> {
+  try {
+    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.APP_NOTIFICATION_SETTINGS, { extra: { 'android.provider.extra.APP_PACKAGE': Application.applicationId ?? 'com.nur.ezan' } });
+  } catch {
+    await openAppDetails();
+  }
+}

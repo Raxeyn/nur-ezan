@@ -743,8 +743,9 @@ final class NurPainter {
       }
     }
     float ch = !m.ready ? 84 : plain ? 128 : passage ? 42 + body.size() * size * 1.38f + 30 + 62 : name ? 214 : 206;
-    float top = m.paperLow ? h * 0.8f - ch : h * 0.44f;
-    rr(l, top, r, top + ch, 28, m.paperLow ? 0xA6060A14 : 0x8C060A14);
+    // En altta fener ve kamera düğmeleri, parmak izi durur
+    float top = Math.min(h * m.paperTop, h * 0.86f - ch);
+    rr(l, top, r, top + ch, 28, "foto".equals(bg) ? 0xB3060A14 : 0x99060A14);
     p.setShader(new LinearGradient(0, top, 0, top + ch * 0.6f, 0x2BFFFFFF, 0x05FFFFFF, Shader.TileMode.CLAMP));
     c.drawRoundRect(new RectF(l, top, r, top + ch), 28, 28, p);
     stroke(0x4DFFFFFF, 1f);
