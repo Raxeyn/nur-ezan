@@ -50,3 +50,14 @@ test('abdest ve gusülde her adımın resmi ve animasyonu var', async () => {
   for (const f of files) expect(existsSync(f), f).toBe(true);
   expect(src.match(/image: IMG\.(\w+), anim: ANIM\.\1,/g)).toHaveLength(23);
 });
+
+test('abdest ve gusülün her adımında ses kaydı var', async () => {
+  // @ts-expect-error: node türleri uygulamaya eklenmez, yalnızca testte kullanılır
+  const { existsSync, readFileSync } = await import('node:fs');
+  const src: string = readFileSync('data/abdestSes.ts', 'utf8');
+  const clips = new Map([...src.matchAll(/'([\w-]+)': require\('\.\.\/(assets\/audio\/abdest\/[^']+)'\)/g)].map((m) => [m[1], m[2]]));
+  const guides = readFileSync('data/abdest.ts', 'utf8').split("  id: 'gusul',");
+  const keys = ['abdest', 'gusul'].flatMap((g, i) => [...(guides[i] as string).matchAll(/\{ id: '(\w+)', title:/g)].map((m) => `${g}-${m[1]}`));
+  expect(keys).toHaveLength(23);
+  for (const k of keys) expect(existsSync(clips.get(k) ?? ''), k).toBe(true);
+});
