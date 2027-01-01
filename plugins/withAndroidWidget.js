@@ -43,6 +43,11 @@ const withWidgetFiles = (config) =>
       const javaDest = path.join(appMain, 'java', ...pkg.split('.'), 'widget');
       copyDir(path.join(root, 'widgets', 'android', 'java'), javaDest, (src) => src.replace(/__PACKAGE__/g, pkg));
       copyDir(path.join(root, 'widgets', 'android', 'res'), path.join(appMain, 'res'));
+      // Yerel modül bu sınıfı adıyla çağırır; kural olmazsa R8 kullanılmıyor sanıp siler (önizleme ve "ana ekrana ekle" bozulur)
+      const rules = path.join(cfg.modRequest.platformProjectRoot, 'app', 'proguard-rules.pro');
+      const keep = `-keep class ${pkg}.widget.NurWidgets { public *; }`;
+      const old = fs.existsSync(rules) ? fs.readFileSync(rules, 'utf8') : '';
+      if (!old.includes(keep)) fs.writeFileSync(rules, `${old.trimEnd()}\n\n# Taha widget'ları\n${keep}\n`);
       return cfg;
     },
   ]);

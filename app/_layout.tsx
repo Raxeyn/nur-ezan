@@ -16,6 +16,7 @@ import { PrayerProvider } from '@/context/PrayerContext';
 import { SettingsProvider, useSettings } from '@/context/SettingsContext';
 import { TrackerProvider, useTracker } from '@/context/TrackerContext';
 import { ARABIC_FONT } from '@/constants/typography';
+import { customSoundChannel } from '@/modules/nur-widget';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
 import { playAdhan } from '@/services/audioService';
 import { registerBackgroundRefresh } from '@/services/backgroundTask';
@@ -37,7 +38,7 @@ Notifications.setNotificationHandler({
 const AUTO_APPLY_MS = 6000;
 
 function Bootstrap() {
-  const { settings, ready } = useSettings();
+  const { settings, ready, update } = useSettings();
   const { mark } = useTracker();
   const theme = useTheme();
   const [release, setRelease] = useState<ApkRelease | null>(null);
@@ -57,6 +58,14 @@ function Bootstrap() {
     });
     return () => sub.remove();
   }, []);
+
+  // Eski sürümde seçilmiş özel ezan dosyası: uygulama kapalıyken de çalsın diye kendi kanalına bağlanır
+  const own = settings.customSound;
+  useEffect(() => {
+    if (!ready || !own?.uri || own.channelId) return;
+    void customSoundChannel(own.uri, own.name).then((channelId) => channelId && update({ customSound: { ...own, channelId } }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, own?.uri]);
 
   // Bildirime dokunma: "Kıldım" düğmesi vakti işaretler, namaz sonrası bildirim Takip'i, vakit bildirimleri ana ekranı,
   // hicrî gün bildirimi takvimi, güncelleme bildirimi güncellemeyi açar.

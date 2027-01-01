@@ -1,6 +1,6 @@
-• Yepyeni cam tasarım ve sade ana ekran
-• 13 yeni widget
+• Ezan kontrolü: ezan gecikir ya da duyulmazsa nedenini bulur
+• Konum kendiliğinden güncellenir, il seçilebilir, vakitlere dakika eklenebilir
+• Ezan ve uyarı sesleri yenilendi, titreşimde de duyulur
+• 13 yeni widget, 5 bildirim stili ve cam tasarım
 • Resimli namaz abdesti ve gusül anlatımı
-• 5 farklı bildirim stili
-• Yenilenen kıble ve zikir
 • Bütün özellikler ücretsiz

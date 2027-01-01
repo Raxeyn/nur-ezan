@@ -135,7 +135,10 @@ export interface Settings {
   adhanSound: UnifiedSoundId;
   /** Vakitten 5 dk önce ön uyarı sesi ('sistem' veya uyarı sesi) */
   preAlertSound: AlertSoundId;
-  customSound?: { uri: string; name: string };
+  /** channelId: dosyanın bağlandığı Android bildirim kanalı (uygulama kapalıyken de çalar) */
+  customSound?: { uri: string; name: string; channelId?: string };
+  /** Vakitlere kullanıcının eklediği dakika farkı (yakın caminin ezanına uydurmak için) */
+  timeOffsets: TimeOffsets;
   hoca: Hoca;
   voiceGuide: boolean;
   haptics: boolean;
@@ -150,6 +153,8 @@ export interface Settings {
   /** Mikro-hedef kartında tamamlanan gün sayısı */
   microGoalDone: string[];
 }
+
+export type TimeOffsets = Record<PrayerKey, number>;
 
 export const DEFAULT_PRAYER_NOTIF: PrayerNotif = {
   enabled: true,
@@ -171,6 +176,9 @@ export const DEFAULT_PRAYER_NOTIFS: PrayerNotifs = {
   aksam: { ...DEFAULT_PRAYER_NOTIF },
   yatsi: { ...DEFAULT_PRAYER_NOTIF },
 };
+
+export const OFFSET_LIMIT = 30;
+export const NO_OFFSETS: TimeOffsets = { imsak: 0, gunes: 0, ogle: 0, ikindi: 0, aksam: 0, yatsi: 0 };
 
 export const DEFAULT_WIDGET: WidgetSettings = { look: 'tema', opacity: 100, textScale: 'normal', showCountdown: true };
 
@@ -200,6 +208,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiVersion: 2,
   adhanSound: 'istanbul',
   preAlertSound: 'sistem',
+  timeOffsets: NO_OFFSETS,
   hoca: 'erkek',
   voiceGuide: true,
   haptics: true,
@@ -287,6 +296,12 @@ export function normalizeSettings(saved?: unknown): Settings {
   if (!FONT_SCALES.some((f) => f.id === merged.fontScale)) merged.fontScale = DEFAULT_SETTINGS.fontScale;
   if (merged.adhanSound !== 'custom' && merged.adhanSound !== 'sistem' && !ADHAN_SOUNDS.some((a) => a.id === merged.adhanSound) && !ALERT_SOUNDS.some((a) => a.id === merged.adhanSound)) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (merged.preAlertSound !== 'sistem' && !ALERT_SOUNDS.some((a) => a.id === merged.preAlertSound)) merged.preAlertSound = DEFAULT_SETTINGS.preAlertSound;
+  const offsets = (stored.timeOffsets ?? {}) as Partial<TimeOffsets>;
+  merged.timeOffsets = { ...NO_OFFSETS };
+  for (const key of Object.keys(NO_OFFSETS) as PrayerKey[]) {
+    const v = offsets[key];
+    if (typeof v === 'number' && Number.isFinite(v)) merged.timeOffsets[key] = Math.round(Math.min(OFFSET_LIMIT, Math.max(-OFFSET_LIMIT, v)));
+  }
   if (merged.adhanSound === 'custom' && !merged.customSound?.uri) merged.adhanSound = DEFAULT_SETTINGS.adhanSound;
   if (!Array.isArray(merged.microGoalDone)) merged.microGoalDone = [];
   if (!STICKY_STYLES.some((x) => x.id === merged.stickyBarStyle)) {

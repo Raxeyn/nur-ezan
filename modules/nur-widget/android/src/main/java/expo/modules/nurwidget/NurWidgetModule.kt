@@ -57,6 +57,26 @@ class NurWidgetModule : Module() {
       context.sendBroadcast(Intent("${context.packageName}.$action").setPackage(context.packageName))
       true
     }
+
+    // Ezanın duyulmasını ve vaktinde çalmasını etkileyen telefon ayarları (Ezan kontrolü sayfası)
+    Function("health") { channelId: String ->
+      appContext.reactContext?.let { NurSound.health(it, channelId) }
+    }
+
+    Function("raiseAlarmVolume") {
+      appContext.reactContext?.let { NurSound.raiseAlarmVolume(it) } ?: false
+    }
+
+    // Kullanıcının kendi MP3'ü: uygulama kapalıyken de çalan bir bildirim kanalına bağlanır; olmazsa null
+    AsyncFunction("customSoundChannel") { uri: String, name: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction null
+      try {
+        NurSound.customChannel(context, uri, name)
+      } catch (e: Exception) {
+        Log.e("TahaWidget", "Özel ezan sesi hazırlanamadı", e)
+        null
+      }
+    }
   }
 
   /** Widget sınıfları uygulamaya prebuild sırasında eklenir; bu modül onları derlemede göremediği için adıyla çağırır. */

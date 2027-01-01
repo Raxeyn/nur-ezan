@@ -6,6 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
 import { GlassButton } from '@/components/GlassButton';
 import { GlassCard } from '@/components/GlassCard';
+import { EzanWarning } from '@/components/home/EzanWarning';
 import { HomeHero } from '@/components/home/HomeHero';
 import { DailyCorner } from '@/components/home/DailyCorner';
 import { TodayCard } from '@/components/home/TodayCard';
@@ -70,7 +71,7 @@ export default function HomeScreen() {
             <Txt accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 21, lineHeight: 28, fontWeight: '700' }}>
               {settings.greetingEnabled ? formatGreeting(greeting, settings.userName) : 'Taha'}
             </Txt>
-            <Pressable className="flex-row items-center self-start" hitSlop={8} onPress={() => refresh({ force: true, relocate: true })} accessibilityRole="button" accessibilityLabel={`Konum ${location.label}, yenile`}>
+            <Pressable className="flex-row items-center self-start" hitSlop={8} onPress={() => router.push('/konum')} accessibilityRole="button" accessibilityLabel={`Konum ${location.label}, değiştir`}>
               <Icon name="location-outline" size={14} color={theme.accent} />
               <Txt variant="small" className="ml-1 shrink" numberOfLines={1}>
                 {location.label}
@@ -96,6 +97,8 @@ export default function HomeScreen() {
           </View>
         )}
       </View>
+
+      <EzanWarning />
 
       {special ? (
         <Animated.View entering={Enter(0)} style={{ marginBottom: 16 }}>

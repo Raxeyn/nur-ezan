@@ -1,7 +1,7 @@
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { scheduleAll } from './notificationService';
-import { cacheNeedsRefresh, fetchAndCache30Days, loadCache } from './prayerTimeService';
+import { applyOffsets, cacheNeedsRefresh, fetchAndCache30Days, loadCache } from './prayerTimeService';
 import { normalizeSettings, type Settings } from './settings';
 import { KEYS, readJSON } from './storage';
 import { checkUpdatesInBackground } from './updateService';
@@ -22,8 +22,9 @@ TaskManager.defineTask(REFRESH_TASK, async () => {
       }
     }
     if (cache) {
-      await scheduleAll(cache.days, settings);
-      await syncWidgetData(cache.days, settings, cache.location.label);
+      const days = applyOffsets(cache.days, settings.timeOffsets);
+      await scheduleAll(days, settings);
+      await syncWidgetData(days, settings, cache.location.label);
     }
     // Güncelleme kontrolü başarısız olsa da vakit/bildirim yenilemesi başarılı sayılır
     if (settings.autoUpdateCheck) await checkUpdatesInBackground().catch(() => {});
