@@ -69,7 +69,7 @@ export default function TakipScreen() {
 
   return (
     <Screen>
-      <PageHeader title="Namaz Takibi" subtitle={`Bugün ${prayedCount(tracker.days[todayKey])}/5${streak > 0 ? ` · Seri ${streak} gün` : ''}`} />
+      <PageHeader back title="Namaz Takibi" subtitle={`Bugün ${prayedCount(tracker.days[todayKey])}/5${streak > 0 ? ` · Seri ${streak} gün` : ''}`} />
       <Segmented<Tab>
         options={[
           { id: 'gunluk', label: 'Günlük' },

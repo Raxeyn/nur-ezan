@@ -233,8 +233,8 @@ export default function BenimleKilScreen() {
           </Txt>
           <View className="flex-row" style={{ gap: 12 }}>
             {[
-              { guide: ABDEST, image: ABDEST.steps[4].image, hint: 'Resimli, adım adım' },
-              { guide: GUSUL, image: GUSUL.steps[6].image, hint: 'Boy abdesti alınışı' },
+              { guide: ABDEST, image: ABDEST.steps[4].image, hint: 'Videolu, sesli anlatım' },
+              { guide: GUSUL, image: GUSUL.steps[6].image, hint: 'Boy abdesti, videolu' },
             ].map(({ guide, image, hint }) => (
               <Springy
                 key={guide.id}

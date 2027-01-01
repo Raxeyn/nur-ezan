@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Platform, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Image, View, useWindowDimensions } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
@@ -19,7 +19,6 @@ import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { isWidgetModuleAvailable, pinWidget, widgetPreview } from '@/modules/nur-widget';
-import { HAS_LOCK_SCREEN } from '@/services/magaza';
 import { DEFAULT_WIDGET, type WidgetSettings } from '@/services/settings';
 import { syncWidgetData } from '@/services/widgetService';
 import { WIDGET_LOOKS } from '@/services/widgetStyle';
@@ -120,11 +119,9 @@ export default function WidgetAyarScreen() {
         <SettingRow icon="timer-outline" title="Canlı geri sayım" subtitle="Kapalıyken yalnızca vaktin saati görünür" value={w.showCountdown} onValueChange={(v) => set({ showCountdown: v })} />
       </Section>
 
-      {Platform.OS === 'android' && HAS_LOCK_SCREEN ? (
-        <Section title="Kilit ekranı" dense>
-          <SettingRow icon="lock-screen" title="Vakti kilit ekranında göster" subtitle="Widget'lar ana ekran içindir; kilit ekranı buradan açılır" onPress={() => router.push('/kilit-ekrani')} />
-        </Section>
-      ) : null}
+      <Section title="Kilit ekranı" dense>
+        <SettingRow icon="lock-screen" title="Kilit ekranı kartı" subtitle="Vakitler telefon kilitliyken de görünür" onPress={() => router.push('/kilit-ekrani')} />
+      </Section>
       <Button className="mt-6" variant="ghost" icon="reset" label="Varsayılana dön" onPress={() => update({ widget: { ...DEFAULT_WIDGET } })} />
     </SubScreen>
   );

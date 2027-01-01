@@ -22,7 +22,7 @@ test('eski widget ayarı yeni görünüme taşınır, bozuk değer varsayılana 
 });
 
 test('ana ekran bölümleri: sıra sabit, tanınmayan bölüm atılır, hepsi kapatılabilir', () => {
-  expect(normalizeSettings({}).homeSections).toEqual(['kisayol', 'bugun', 'gunun']);
+  expect(normalizeSettings({}).homeSections).toEqual(['kisayol', 'gunun']);
   expect(normalizeSettings({ homeSections: ['taha', 'x', 'kisayol'] }).homeSections).toEqual(['kisayol', 'taha']);
   expect(normalizeSettings({ homeSections: [] }).homeSections).toEqual([]);
 });
@@ -39,4 +39,17 @@ test('her widget zemininde yazı ve vurgu okunur', () => {
       expect(contrast(st.accent, bg), l.id).toBeGreaterThan(4);
     }
   }
+});
+
+test('sade ana ekrana geçiş: dokunulmamış bölümler azalır, kullanıcının seçimi korunur; kilit kartı ayarı güvenli okunur', async () => {
+  const { normalizeSettings } = await import('@/services/settings');
+  const old = (homeSections: string[], uiVersion = 2) => normalizeSettings({ homeSections, uiVersion, appTheme: 'vakit' } as never);
+  expect(old(['kisayol', 'bugun', 'gunun']).homeSections).toEqual(['kisayol', 'gunun']);
+  expect(old(['kisayol', 'bugun', 'gunun', 'kart']).homeSections).toEqual(['kisayol', 'bugun', 'gunun', 'kart']);
+  expect(old(['kisayol', 'bugun', 'gunun'], 3).homeSections).toEqual(['kisayol', 'bugun', 'gunun']);
+  expect(old([]).appTheme).toBe('vakit');
+  const paper = (p: unknown) => normalizeSettings({ paper: p } as never).paper;
+  expect(paper(undefined)).toEqual({ enabled: false, content: 'vakitler', bg: 'gok', place: 'orta' });
+  expect(paper({ enabled: true, content: 'x', bg: 'foto', place: 'alt' })).toEqual({ enabled: true, content: 'vakitler', bg: 'gok', place: 'alt' });
+  expect(paper({ enabled: true, content: 'ayet', bg: 'foto', photo: 'file:///a' }).bg).toBe('foto');
 });

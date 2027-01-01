@@ -139,7 +139,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
   }, [ready, days, dayKey, scheduleTick, settings.adhanEnabled, settings.adhanSound, settings.customSound?.channelId, settings.preAlertSound, settings.prayerNotifs, settings.stickyBarEnabled, settings.stickyBarStyle, settings.stickyShowHijri, settings.showHadithInNotifications, settings.accent, settings.appTheme, settings.hijriDayNotif, settings.prayedReminder, settings.specialNotifs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Widget verisi: görünüm ayarları (Widget Düzenleme) değişince ana ekrandaki widget anında yenilenir.
-  const widgetSig = `${settings.accent}|${JSON.stringify(settings.widget)}|${JSON.stringify(settings.lockScreen)}`;
+  const widgetSig = `${settings.accent}|${JSON.stringify(settings.widget)}|${JSON.stringify(settings.lockScreen)}|${JSON.stringify(settings.paper)}`;
   const widgetSigRef = useRef<string | null>(null);
   useEffect(() => {
     if (!ready || !cache) return;

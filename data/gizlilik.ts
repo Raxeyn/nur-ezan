@@ -11,7 +11,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
   {
     title: 'Konum',
     items: [
-      'Konumun yalnızca izin verirsen alınır; namaz vakitleri, kıble ve hava durumu için kullanılır. Uygulamayı açtığında başka bir şehirdeysen vakitler yeni yerine göre yenilenir; arka planda konum izlenmez.',
+      'Konumun yalnızca izin verirsen alınır; namaz vakitleri, kıble ve hava durumu için kullanılır. Uygulamayı açtığında başka bir şehirdeysen vakitler yeni yerine göre yenilenir; arka planda konum izlenmez. Kilit ekranı için seçtiğin fotoğraf telefonunda kalır, hiçbir yere gönderilmez.',
       'Vakitleri hesaplamak için konumun AlAdhan servisine, hava durumu için yaklaşık konumun MET Norway (Norveç Meteoroloji Enstitüsü) servisine gider. Adın veya hesabın gönderilmez.',
       'Yer adını bulmak için telefonunun kendi konum servisi (çoğu telefonda Google) kullanılır.',
       'İzin vermezsen vakitler İstanbul’a göre gösterilir.',

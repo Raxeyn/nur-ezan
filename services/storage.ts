@@ -22,6 +22,7 @@ export const KEYS = {
   widget: 'nur.widget',
   lastApkCheck: 'nur.update.lastApkCheck',
   notifiedUpdate: 'nur.update.notified',
+  seenTabs: 'nur.ui.seenTabs',
   lastExactAlarmPrompt: 'nur.notif.lastExactAlarmPrompt',
 } as const;
 

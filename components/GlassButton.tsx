@@ -1,6 +1,7 @@
 import type { StyleProp, ViewStyle } from 'react-native';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
+import { showIpucu } from '@/services/ipucu';
 import { Glass, tint } from './Glass';
 import { Icon, type IconName } from './Icon';
 import { Springy } from './Springy';
@@ -18,6 +19,7 @@ export function GlassButton({ icon, label, onPress, size = 44, active, disabled,
         h.tap();
         onPress();
       }}
+      onLongPress={() => showIpucu(label)}
       style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: theme.fill, borderWidth: 1, borderColor: active ? tint(theme.accent, 0.6) : theme.glassBorder }}
       accessibilityRole="button"
       accessibilityLabel={label}

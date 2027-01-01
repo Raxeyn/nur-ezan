@@ -6,6 +6,8 @@ interface NurWidgetNative {
   pin(kind: string): boolean;
   isLockServiceEnabled(): boolean;
   refreshLockOverlay(preview: boolean): boolean;
+  paperPreview(config: string): Promise<string | null>;
+  applyPaper(): Promise<boolean>;
   health(channelId: string): SoundHealth | null;
   raiseAlarmVolume(): boolean;
   customSoundChannel(uri: string, name: string): Promise<string | null>;
@@ -101,5 +103,23 @@ export async function customSoundChannel(uri: string, name: string): Promise<str
     return (await native?.customSoundChannel(uri, name)) ?? null;
   } catch {
     return null;
+  }
+}
+
+/** Kilit ekranı kartının gerçek çizimi; yoksa null. */
+export async function paperPreview(config: object): Promise<string | null> {
+  try {
+    return (await native?.paperPreview(JSON.stringify(config))) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Kayıtlı ayarı kilit ekranına uygular (açıksa çizer, kapalıysa kaldırır). Önce syncWidgetData bitmiş olmalıdır. */
+export async function applyPaper(): Promise<boolean> {
+  try {
+    return (await native?.applyPaper()) ?? false;
+  } catch {
+    return false;
   }
 }

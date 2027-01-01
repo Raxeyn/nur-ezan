@@ -1,6 +1,6 @@
-• Ezan kontrolü: ezan gecikir ya da duyulmazsa nedenini bulur
-• Konum kendiliğinden güncellenir, il seçilebilir, vakitlere dakika eklenebilir
-• Ezan ve uyarı sesleri yenilendi, titreşimde de duyulur
-• 13 yeni widget, 5 bildirim stili ve cam tasarım
-• Resimli namaz abdesti ve gusül anlatımı
-• Bütün özellikler ücretsiz
+• Uygulama sadeleşti: 5 sekme, büyük düğmeler, kısa ayarlar
+• Kilit ekranına vakit kartı: 5 içerik, 6 arka plan
+• Namaz abdesti ve gusül artık hareketli ve sesli anlatımlı
+• Ezanın tam vaktinde okunması için alarm izni tek dokunuşla açılır
+• Konuma dokununca yerin hemen güncellenir
+• Hatalar düzeltildi

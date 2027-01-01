@@ -49,6 +49,28 @@ export function speakArabic(key: string, text: string, onDone?: () => void): voi
   });
 }
 
+/** Abdest anlatımı için telefonun Türkçe sesi. Ses yoksa ya da hata olursa onDone(false) ile hemen döner. */
+export function speakTurkish(key: string, text: string, onDone?: (spoken: boolean) => void): void {
+  stopSound();
+  void Speech.stop();
+  set(key);
+  Speech.speak(text, {
+    language: 'tr-TR',
+    rate: 0.95,
+    onDone: () => {
+      if (active !== key) return;
+      set(null);
+      onDone?.(true);
+    },
+    onError: (e) => {
+      logWarn('ses', e);
+      if (active !== key) return;
+      set(null);
+      onDone?.(false);
+    },
+  });
+}
+
 export function stopSpeaking(): void {
   set(null);
   void Speech.stop();

@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
 import { Glass, tint } from '@/components/Glass';
+import { GlassButton } from '@/components/GlassButton';
 import { GlassCard } from '@/components/GlassCard';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
@@ -12,9 +13,14 @@ import { Segmented } from '@/components/Segmented';
 import { SubScreen } from '@/components/SubScreen';
 import { Txt } from '@/components/Txt';
 import { ABDEST_GUIDES, type AbdestGuide, type AbdestStep } from '@/data/abdest';
+import { useSettings } from '@/context/SettingsContext';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useMotion } from '@/hooks/useMotion';
 import { useTheme } from '@/hooks/useTheme';
+import { speakTurkish, stopSpeaking } from '@/services/speech';
+
+/** Videoda bir adım en az bu kadar durur */
+const STEP_MS = 4800;
 
 /** Çizimlerin en / boy oranı */
 const RATIO = 480 / 420;
@@ -70,13 +76,16 @@ function StepText({ step }: { step: AbdestStep }) {
   );
 }
 
-/** Namaz abdesti ve gusül: her adım resimli. */
+/** Namaz abdesti ve gusül: her adım hareketli resimle; "Videoyu izle" adımları sesli anlatıp kendiliğinden ilerletir. */
 export default function AbdestScreen() {
   const params = useLocalSearchParams<{ tur?: string }>();
   const theme = useTheme();
   const h = useHaptics();
   const motion = useMotion();
   const { width } = useWindowDimensions();
+  const { settings } = useSettings();
+  const [playing, setPlaying] = useState(false);
+  const [voice, setVoice] = useState(true);
   const [id, setId] = useState<AbdestGuide['id']>(params.tur === 'gusul' ? 'gusul' : 'abdest');
   const [index, setIndex] = useState(0);
   const guide = ABDEST_GUIDES.find((g) => g.id === id) ?? ABDEST_GUIDES[0];
@@ -85,9 +94,50 @@ export default function AbdestScreen() {
   const full = width - 36;
   const tile = Math.floor((full - 20) / 3);
   const go = (i: number) => {
+    setPlaying(false);
     if (i >= guide.steps.length) h.success();
     else h.select();
     setIndex(i);
+  };
+
+  // Video: adım okunur, en az STEP_MS durur, sonra sıradakine geçer
+  const last = guide.steps.length;
+  const advance = useCallback(() => setIndex((i) => Math.min(last, i + 1)), [last]);
+  useEffect(() => {
+    if (!playing) return;
+    if (index >= last) {
+      setPlaying(false);
+      h.success();
+      return;
+    }
+    let waited = false;
+    let spoken = !voice;
+    const next = () => waited && spoken && advance();
+    const t = setTimeout(() => {
+      waited = true;
+      next();
+    }, STEP_MS);
+    if (voice) {
+      const x = guide.steps[index];
+      speakTurkish(`abdest-${id}-${index}`, `${x.title}. ${x.count ? `${x.count}. ` : ''}${x.text}`, () => {
+        spoken = true;
+        next();
+      });
+    }
+    // Ses motoru hiç yanıt vermezse video takılı kalmaz
+    const guard = setTimeout(() => !spoken && advance(), 20000);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(guard);
+      stopSpeaking();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, index, voice, id]);
+  useEffect(() => stopSpeaking, []);
+  const play = () => {
+    h.medium();
+    if (!playing && done) setIndex(0);
+    setPlaying(!playing);
   };
 
   return (
@@ -97,6 +147,7 @@ export default function AbdestScreen() {
           options={ABDEST_GUIDES.map((g) => ({ id: g.id, label: g.label }))}
           value={id}
           onChange={(v) => {
+            setPlaying(false);
             setId(v);
             setIndex(0);
           }}
@@ -106,7 +157,11 @@ export default function AbdestScreen() {
       <View className="mt-4 overflow-hidden" style={{ borderRadius: 28, borderWidth: 1, borderColor: theme.glassBorder, backgroundColor: theme.glass }}>
         <Glass radius={28} />
         <Animated.View key={`${id}-${index}`} entering={motion ? FadeIn.duration(260) : undefined}>
-          <Image source={step.image} style={{ width: full - 2, height: (full - 2) / RATIO }} resizeMode="cover" accessibilityLabel={step.title} />
+          <Pressable onPress={play} accessibilityRole="button" accessibilityLabel={playing ? 'Videoyu durdur' : `${step.title}. Videoyu oynat`}>
+            {/* Alttaki resim, animasyon açılana kadar görünür */}
+            <Image source={step.image} style={{ width: full - 2, height: (full - 2) / RATIO }} resizeMode="cover" accessible={false} />
+            {settings.liteMode ? null : <Image source={step.anim} style={{ position: 'absolute', width: full - 2, height: (full - 2) / RATIO }} resizeMode="cover" fadeDuration={0} accessible={false} />}
+          </Pressable>
           <View className="p-5">
             {done ? (
               <>
@@ -122,6 +177,10 @@ export default function AbdestScreen() {
           </View>
         </Animated.View>
         <View className="px-5 pb-5">
+          <View className="mb-5 flex-row" style={{ gap: 10 }}>
+            <Button className="flex-1" icon={playing ? 'pause' : 'play'} label={playing ? 'Durdur' : done ? 'Videoyu yeniden izle' : index ? 'Buradan izle' : 'Videoyu izle'} onPress={play} />
+            <GlassButton icon={voice ? 'volume-high-outline' : 'volume-mute-outline'} label={voice ? 'Sesli anlatım açık' : 'Sesli anlatım kapalı'} size={50} active={voice} onPress={() => setVoice((v) => !v)} />
+          </View>
           <View className="mb-4 flex-row items-center">
             <View className="mr-3 flex-1">
               <ProgressBar ratio={Math.min(1, (index + (done ? 0 : 1)) / guide.steps.length)} />
@@ -132,7 +191,7 @@ export default function AbdestScreen() {
           </View>
           <View className="flex-row" style={{ gap: 10 }}>
             <Button className="flex-1" variant="ghost" icon="chevron-back" label="Geri" disabled={index === 0} onPress={() => go(index - 1)} />
-            {done ? <Button className="flex-1" icon="reset" label="Baştan" onPress={() => go(0)} /> : <Button className="flex-1" label={index === guide.steps.length - 1 ? 'Bitir' : 'Sonraki'} onPress={() => go(index + 1)} />}
+            {done ? <Button className="flex-1" icon="reset" label="Baştan" onPress={() => go(0)} /> : <Button className="flex-1" variant="ghost" label={index === guide.steps.length - 1 ? 'Bitir' : 'Sonraki'} onPress={() => go(index + 1)} />}
           </View>
         </View>
       </View>

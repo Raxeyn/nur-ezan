@@ -67,6 +67,10 @@ final class NurPainter {
       sky("gokyuzu".equals(kind));
       return;
     }
+    if ("kagit".equals(kind)) {
+      paper();
+      return;
+    }
     if ("yuzuk".equals(kind)) {
       ring();
       return;
@@ -679,6 +683,159 @@ final class NurPainter {
         icon(i == 0 ? 0 : i + 1, x, cy, r * 0.95f, alpha(m.text, 120));
       }
       text(NAMAZ[i], x, cy + r + 14, Math.min(11.5f, cw * 0.21f), m.prayed[i] ? m.accent : m.muted, 1, m.prayed[i] ? 1 : 0);
+    }
+  }
+
+  // ---- Kilit ekranı ----------------------------------------------------------------------------------------------
+
+  private static final int[][] PAPER_SKY = {{0xFF101A44, 0xFF4A4384, 0xFFD98F7E}, {0xFF0E5A86, 0xFF3F93B8, 0xFFA9D3DC}, {0xFF2B5876, 0xFFB98A5A, 0xFFF0BE72}, {0xFF2A1440, 0xFFA33A4C, 0xFFF2935C}, {0xFF04061A, 0xFF111A4A, 0xFF33417F}};
+
+  /** Kilit ekranı duvar kâğıdı: üstte saate yer kalır, kart ortada ya da altta durur. Sayaç yoktur (resim her vakitte yenilenir). */
+  private void paper() {
+    String bg = m.paperBg;
+    int warm = 0xFFFFE3AE;
+    if ("foto".equals(bg) && m.photo != null) {
+      float k = Math.max(w / m.photo.getWidth(), h / m.photo.getHeight());
+      float pw = m.photo.getWidth() * k, ph = m.photo.getHeight() * k;
+      reset();
+      p.setFilterBitmap(true);
+      c.drawBitmap(m.photo, null, new RectF((w - pw) / 2, (h - ph) / 2, (w + pw) / 2, (h + ph) / 2), p);
+      p.setShader(new LinearGradient(0, 0, 0, h, new int[] {0x66000000, 0x1A000000, 0x80000000}, new float[] {0, 0.4f, 1}, Shader.TileMode.CLAMP));
+      c.drawRect(0, 0, w, h, p);
+    } else if ("tema".equals(bg) || "zumrut".equals(bg) || "siyah".equals(bg)) {
+      int a = "tema".equals(bg) ? (m.light ? 0xFF3A2F22 : m.bg) : "zumrut".equals(bg) ? 0xFF0E4A3A : 0xFF000000;
+      int b = "tema".equals(bg) ? (m.light ? 0xFF14100B : m.bg2) : "zumrut".equals(bg) ? 0xFF03120D : 0xFF000000;
+      if ("tema".equals(bg) && !m.light) warm = m.accent;
+      reset();
+      p.setShader(new LinearGradient(0, 0, w * 0.4f, h, a, b, Shader.TileMode.CLAMP));
+      c.drawRect(0, 0, w, h, p);
+      if (!"siyah".equals(bg)) {
+        glow(w * 0.85f, h * 0.06f, w * 0.9f, warm, 60);
+        pattern(alpha(warm, 20));
+      }
+    } else {
+      int k = "gece".equals(bg) ? 4 : m.period;
+      paperSky(k);
+    }
+    reset();
+    // Kart
+    float cw = Math.min(w - 32, 420), l = (w - cw) / 2, r = l + cw;
+    boolean plain = "sade".equals(m.paperContent), passage = "ayet".equals(m.paperContent) || "dua".equals(m.paperContent), name = "esma".equals(m.paperContent);
+    int keepText = m.text, keepMuted = m.muted, keepAccent = m.accent;
+    boolean keepLight = m.light;
+    m.text = 0xFFFFFFFF;
+    m.muted = 0xBFFFFFFF;
+    m.accent = warm;
+    m.light = false;
+    List<String> body = new ArrayList<String>();
+    float size = 17, pad = 20;
+    if (passage) {
+      String words = "ayet".equals(m.paperContent) ? m.ayetMeaning : m.duaMeaning;
+      for (; size > 12; size -= 1) {
+        font(size, 1);
+        body = wrap("“" + words + "”", cw - pad * 2);
+        if (body.size() * size * 1.38f <= h * 0.17f) break;
+      }
+      int max = Math.max(1, (int) (h * 0.17f / (size * 1.38f)));
+      if (body.size() > max) {
+        body = new ArrayList<String>(body.subList(0, max));
+        body.set(max - 1, body.get(max - 1).replaceAll("[,;.]?\\s*\\S*$", "") + "…”");
+      }
+    }
+    float ch = !m.ready ? 84 : plain ? 128 : passage ? 42 + body.size() * size * 1.38f + 30 + 62 : name ? 214 : 206;
+    float top = m.paperLow ? h * 0.8f - ch : h * 0.44f;
+    rr(l, top, r, top + ch, 28, m.paperLow ? 0xA6060A14 : 0x8C060A14);
+    p.setShader(new LinearGradient(0, top, 0, top + ch * 0.6f, 0x2BFFFFFF, 0x05FFFFFF, Shader.TileMode.CLAMP));
+    c.drawRoundRect(new RectF(l, top, r, top + ch), 28, 28, p);
+    stroke(0x4DFFFFFF, 1f);
+    c.drawRoundRect(new RectF(l + 0.5f, top + 0.5f, r - 0.5f, top + ch - 0.5f), 27.5f, 27.5f, p);
+    String hijri = (m.hijriDay + " " + m.hijriMonth + " " + m.hijriYear).trim();
+    if (!m.ready) {
+      text("Taha", w / 2, top + 38, 20, 0xFFFFFFFF, 1, 2);
+      text("Vakitler için uygulamayı aç", w / 2, top + 60, 13, m.muted, 1, 0);
+    } else if (plain) {
+      fitText(hijri, w / 2, top + 30, 14, 10, cw - pad * 2, m.muted, 1, 1);
+      fitText(m.nextLabel + " " + m.nextTime, w / 2, top + 80, 42, 24, cw - pad * 2, 0xFFFFFFFF, 1, 2);
+      fitText(m.location, w / 2, top + 107, 13, 10, cw - pad * 2, warm, 1, 1);
+    } else if (passage) {
+      String title = "ayet".equals(m.paperContent) ? "Günün ayeti" : m.duaTitle.isEmpty() ? "Günün duası" : m.duaTitle;
+      fitText(title, l + pad, top + 30, 14, 10, cw * 0.5f, warm, 0, 2);
+      fitText(hijri, r - pad, top + 30, 12.5f, 9, cw * 0.4f, m.muted, 2, 0);
+      float y = top + 42;
+      for (String line : body) {
+        text(line, l + pad, y + size, size, 0xFFFFFFFF, 0, 1);
+        y += size * 1.38f;
+      }
+      fitText("ayet".equals(m.paperContent) ? m.ayetRef : m.duaRef, l + pad, y + 16, 12.5f, 9, cw - pad * 2, m.muted, 0, 0);
+      columns(l + 8, r - 8, top + ch - 56, 48);
+    } else if (name) {
+      float as = 50;
+      arabicFont(as);
+      while (as > 20 && p.measureText(m.esmaArabic) > cw - 60) arabicFont(as -= 1);
+      p.setColor(warm);
+      c.drawText(m.esmaArabic, w / 2 - p.measureText(m.esmaArabic) / 2, top + 70, p);
+      fitText(m.esmaName, w / 2, top + 106, 18, 12, cw - pad * 2, 0xFFFFFFFF, 1, 2);
+      lines(m.esmaMeaning, w / 2, top + 125, 12.5f, cw - pad * 2, 2, 1);
+      columns(l + 8, r - 8, top + ch - 56, 48);
+    } else {
+      fitText(hijri, l + pad, top + 31, 15, 10, cw * 0.55f, 0xFFFFFFFF, 0, 2);
+      String[] place = m.location.split(",");
+      fitText(place[place.length - 1].trim(), r - pad, top + 31, 13, 9, cw * 0.32f, warm, 2, 1);
+      float gw = (cw - 24) / 3, gh = 72;
+      for (int i = 0; i < 6; i++) {
+        float x = l + 12 + gw * (i % 3), y = top + 46 + (gh + 4) * (i / 3);
+        boolean on = m.highlight(i);
+        if (on) rr(x + 3, y, x + gw - 3, y + gh, 18, alpha(warm, 62));
+        int col = on ? warm : m.passed(i) ? 0x99FFFFFF : 0xFFFFFFFF;
+        text(LABELS[i], x + gw / 2, y + 28, 14, col, 1, 1);
+        text(m.times[i], x + gw / 2, y + 54, 22, col, 1, 2);
+      }
+    }
+    m.text = keepText;
+    m.muted = keepMuted;
+    m.accent = keepAccent;
+    m.light = keepLight;
+  }
+
+  private void paperSky(int k) {
+    boolean night = k == 0 || k == 4;
+    reset();
+    p.setShader(new LinearGradient(0, 0, 0, h, new int[] {PAPER_SKY[k][0], PAPER_SKY[k][1], PAPER_SKY[k][2]}, new float[] {0, 0.6f, 1}, Shader.TileMode.CLAMP));
+    c.drawRect(0, 0, w, h, p);
+    reset();
+    if (night) for (int i = 0; i < 110; i++) circle(rnd(i, 12.9898) * w, rnd(i, 78.233) * h * 0.7f, i % 9 == 0 ? 1.5f : i % 3 == 0 ? 1f : 0.65f, alpha(0xFFFFFFFF, 80 + (i % 5) * 34));
+    float mw = w * 1.28f, mh = mw * 0.52f, ml = w / 2 - mw * 0.6f;
+    int light = k == 3 ? 0xFFFFD0A3 : 0xFFF7DDB0;
+    glow(w / 2, h - mh * 0.7f, w * 0.75f, light, night ? 90 : 120);
+    if (m.mosque == null) return;
+    reset();
+    p.setFilterBitmap(true);
+    p.setColorFilter(new PorterDuffColorFilter(night ? 0xFF050714 : 0xFF0B1420, PorterDuff.Mode.SRC_IN));
+    c.drawBitmap(m.mosque, null, new RectF(ml, h - mh, ml + mw, h), p);
+    if (m.windows != null && (night || k == 3)) {
+      p.setColorFilter(new PorterDuffColorFilter(light, PorterDuff.Mode.SRC_IN));
+      c.drawBitmap(m.windows, null, new RectF(ml, h - mh, ml + mw, h), p);
+    }
+    reset();
+  }
+
+  /** Sekiz köşeli yıldızlardan ince desen */
+  private void pattern(int color) {
+    float s = w / 4;
+    stroke(color, 1f);
+    for (int row = 0; row * s < h + s; row++) for (int col = 0; col < 5; col++) {
+      float x = col * s, y = row * s;
+      for (int q = 0; q < 2; q++) {
+        Path a = new Path();
+        for (int i = 0; i < 4; i++) {
+          double an = Math.PI / 2 * i + q * Math.PI / 4;
+          float px = x + (float) Math.cos(an) * s * 0.42f, py = y + (float) Math.sin(an) * s * 0.42f;
+          if (i == 0) a.moveTo(px, py);
+          else a.lineTo(px, py);
+        }
+        a.close();
+        c.drawPath(a, p);
+      }
     }
   }
 }

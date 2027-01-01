@@ -9,25 +9,40 @@ export interface BrandTip {
   steps: string;
 }
 
+const XIAOMI = 'Ayarlar → Uygulamalar → Taha → Pil tasarrufu: "Kısıtlama yok" seç ve "Otomatik başlat"ı aç.';
+const HUAWEI = 'Ayarlar → Pil → Uygulama başlatma → Taha → "Manuel yönet"i seç, bütün düğmeleri aç.';
+const OPPO = 'Ayarlar → Pil → Taha → "Arka planda çalışmaya izin ver" ve "Otomatik başlat"ı aç.';
+const TECNO = 'Phone Master uygulaması → Otomatik başlatma → Taha’yı aç. Sonra Ayarlar → Uygulamalar → Taha → Pil: "Kısıtlanmamış" seç.';
 const BRAND_TIPS: Record<string, string> = {
-  xiaomi: 'Ayarlar → Uygulamalar → Taha → Pil tasarrufu: "Kısıtlama yok" seçin ve "Otomatik başlat"ı açın.',
-  redmi: 'Ayarlar → Uygulamalar → Taha → Pil tasarrufu: "Kısıtlama yok" seçin ve "Otomatik başlat"ı açın.',
-  poco: 'Ayarlar → Uygulamalar → Taha → Pil tasarrufu: "Kısıtlama yok" seçin ve "Otomatik başlat"ı açın.',
-  samsung: 'Ayarlar → Pil → Arka plan kullanım sınırları → "Hiç uyumayan uygulamalar" listesine Taha’yı ekleyin.',
-  huawei: 'Ayarlar → Pil → Uygulama başlatma → Taha → "Manuel yönet" ve tüm anahtarları açın.',
-  honor: 'Ayarlar → Pil → Uygulama başlatma → Taha → "Manuel yönet" ve tüm anahtarları açın.',
-  oppo: 'Ayarlar → Pil → Taha → "Arka planda çalışmaya izin ver" ve "Otomatik başlat"ı açın.',
-  realme: 'Ayarlar → Pil → Taha → "Arka planda çalışmaya izin ver" ve "Otomatik başlat"ı açın.',
-  oneplus: 'Ayarlar → Pil → Pil optimizasyonu → Taha → "Optimize etme".',
-  vivo: 'Ayarlar → Pil → Arka planda yüksek güç tüketimi → Taha’ya izin verin.',
+  xiaomi: XIAOMI,
+  redmi: XIAOMI,
+  poco: XIAOMI,
+  samsung: 'Ayarlar → Pil → Arka plan kullanım sınırları → "Hiç uyumayan uygulamalar" listesine Taha’yı ekle.',
+  huawei: HUAWEI,
+  honor: HUAWEI,
+  oppo: OPPO,
+  realme: OPPO,
+  oneplus: OPPO,
+  vivo: 'Ayarlar → Pil → Arka planda yüksek güç tüketimi → Taha’ya izin ver.',
+  iqoo: 'Ayarlar → Pil → Arka planda yüksek güç tüketimi → Taha’ya izin ver.',
+  tecno: TECNO,
+  infinix: TECNO,
+  itel: TECNO,
+  asus: 'Ayarlar → Pil → PowerMaster → Otomatik başlatma yöneticisi → Taha’yı aç.',
+  meizu: 'Ayarlar → Uygulamalar → Taha → İzinler → Arka planda çalışma: "İzin ver" seç.',
+};
+
+/** Üretici ya da marka adı (Redmi, Poco ve iQOO telefonlar üreticisini farklı yazabilir) */
+const brandKey = () => {
+  const name = `${Device.manufacturer ?? ''} ${Device.brand ?? ''}`.toLowerCase();
+  return Object.keys(BRAND_TIPS).find((k) => name.includes(k));
 };
 
 export function getBrandTip(): BrandTip {
-  const brand = (Device.manufacturer ?? Device.brand ?? 'Android').toLowerCase();
-  const key = Object.keys(BRAND_TIPS).find((k) => brand.includes(k));
+  const key = brandKey();
   return {
     brand: Device.manufacturer ?? 'Android',
-    steps: key ? BRAND_TIPS[key] : 'Ayarlar → Pil → Pil optimizasyonu → Taha → "Optimize etme" seçin.',
+    steps: key ? BRAND_TIPS[key] : 'Ayarlar → Uygulamalar → Taha → Pil: "Kısıtlanmamış" ya da "Optimize etme" seç.',
   };
 }
 
@@ -52,16 +67,49 @@ export async function openBatteryOptimization(): Promise<void> {
   await openAppDetails();
 }
 
-/** Xiaomi gibi markalarda "Otomatik başlat" ekranını açmayı dener. */
+/** Markaların "otomatik başlat" sayfaları. Modele göre adı değişir: sırayla denenir, ilk açılan kalır. */
+const AUTOSTART: [RegExp, [packageName: string, className: string][]][] = [
+  [/xiaomi|redmi|poco/, [['com.miui.securitycenter', 'com.miui.permcenter.autostart.AutoStartManagementActivity']]],
+  [
+    /honor/,
+    [
+      ['com.hihonor.systemmanager', 'com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity'],
+      ['com.huawei.systemmanager', 'com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity'],
+    ],
+  ],
+  [
+    /huawei/,
+    [
+      ['com.huawei.systemmanager', 'com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity'],
+      ['com.huawei.systemmanager', 'com.huawei.systemmanager.optimize.process.ProtectActivity'],
+    ],
+  ],
+  [
+    /oppo|realme|oneplus/,
+    [
+      ['com.oplus.safecenter', 'com.oplus.safecenter.startupapp.view.StartupAppListActivity'],
+      ['com.coloros.safecenter', 'com.coloros.safecenter.permission.startup.StartupAppListActivity'],
+      ['com.coloros.safecenter', 'com.coloros.safecenter.startupapp.StartupAppListActivity'],
+      ['com.oneplus.security', 'com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity'],
+    ],
+  ],
+  [
+    /vivo|iqoo/,
+    [
+      ['com.vivo.permissionmanager', 'com.vivo.permissionmanager.activity.BgStartUpManagerActivity'],
+      ['com.iqoo.secure', 'com.iqoo.secure.ui.phoneoptimize.BgStartUpManager'],
+    ],
+  ],
+  [/samsung/, [['com.samsung.android.lool', 'com.samsung.android.sm.battery.ui.BatteryActivity']]],
+  [/tecno|infinix|itel/, [['com.transsion.phonemaster', 'com.cyin.himgr.autostart.AutoStartActivity']]],
+  [/asus/, [['com.asus.mobilemanager', 'com.asus.mobilemanager.autostart.AutoStartActivity']]],
+];
+
+/** Xiaomi gibi markalarda "Otomatik başlat" ekranını açmayı dener; yoksa Taha'nın uygulama bilgisi açılır. */
 export async function openAutoStart(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  const brand = (Device.manufacturer ?? '').toLowerCase();
-  const targets: { packageName: string; className: string }[] = [];
-  if (/xiaomi|redmi|poco/.test(brand)) targets.push({ packageName: 'com.miui.securitycenter', className: 'com.miui.permcenter.autostart.AutoStartManagementActivity' });
-  if (/huawei|honor/.test(brand)) targets.push({ packageName: 'com.huawei.systemmanager', className: 'com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity' });
-  if (/oppo|realme/.test(brand)) targets.push({ packageName: 'com.coloros.safecenter', className: 'com.coloros.safecenter.permission.startup.StartupAppListActivity' });
-  if (/vivo/.test(brand)) targets.push({ packageName: 'com.vivo.permissionmanager', className: 'com.vivo.permissionmanager.activity.BgStartUpManagerActivity' });
-  if (/samsung/.test(brand)) targets.push({ packageName: 'com.samsung.android.lool', className: 'com.samsung.android.sm.battery.ui.BatteryActivity' });
+  const brand = `${Device.manufacturer ?? ''} ${Device.brand ?? ''}`.toLowerCase();
+  const targets = (AUTOSTART.find(([re]) => re.test(brand))?.[1] ?? []).map(([packageName, className]) => ({ packageName, className }));
   for (const t of targets) {
     try {
       await IntentLauncher.startActivityAsync('android.intent.action.MAIN', t);

@@ -35,6 +35,8 @@ export interface WidgetPayload {
   sticky: { enabled: boolean; accent: string; showHijri: boolean; style: Settings['stickyBarStyle'] };
   /** Gerçek kilit ekranındaki vakit çubuğu (NurLockOverlayService.java okur) */
   lock: Settings['lockScreen'];
+  /** Kilit ekranı duvar kâğıdındaki kart (NurPaper.java okur) */
+  paper: Settings['paper'];
   /** Widget görünümü (Widget Düzenleme ekranı) */
   style: WidgetStylePayload;
   ayet: WidgetDayContent['ayet'];
@@ -106,6 +108,7 @@ export async function syncWidgetData(days: DayTimes[], settings: Settings, locat
       style: settings.stickyBarStyle,
     },
     lock: settings.lockScreen,
+    paper: settings.paper,
     style: resolveWidgetStyle(settings),
     ayet: todayContent.ayet,
     dua: todayContent.dua,

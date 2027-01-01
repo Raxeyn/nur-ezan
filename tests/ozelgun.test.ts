@@ -38,3 +38,9 @@ test('ana ekran da resmî güne uyar ve her bildirimin kart şablonu vardır', (
   for (const e of withOfficialDays([])) for (const m of specialDayMessages(e)) if (m.kart) expect(ids).toContain(m.kart);
   expect(ids).toContain('cuma');
 });
+
+test('cuma tebriği akşam ezanıyla biter, cumartesi görünmez', () => {
+  const hijri = { day: 23, month: 7, year: 1448 };
+  const title = (d: number, h: number, m = 0) => specialDayFor(new Date(2027, 0, d, h, m), hijri, { ...hijri, day: 24 }, '17:53')?.id;
+  expect([title(1, 0), title(1, 17, 52), title(1, 17, 53), title(1, 20, 56), title(2, 9)]).toEqual(['cuma', 'cuma', undefined, undefined, undefined]);
+});

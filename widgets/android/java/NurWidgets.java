@@ -159,6 +159,22 @@ public final class NurWidgets {
     return null;
   }
 
+  /** Kilit ekranı kartının önizlemesi (JPEG). config: uygulamadaki seçim, JSON */
+  public static byte[] paperPreview(Context context, String config) throws org.json.JSONException {
+    Bitmap b = NurPaper.preview(context, new org.json.JSONObject(config));
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    b.compress(Bitmap.CompressFormat.JPEG, 88, out);
+    b.recycle();
+    return out.toByteArray();
+  }
+
+  /** Kayıtlı ayara göre kilit ekranı kartını hemen yazar ya da kaldırır. */
+  public static boolean applyPaper(Context context) {
+    boolean ok = NurPaper.refresh(context, true);
+    NurTick.schedule(context);
+    return ok;
+  }
+
   /** Sistemin "ana ekrana ekle" penceresini açar. Telefonun ana ekranı desteklemiyorsa false. */
   public static boolean pin(Context context, String kind) {
     if (android.os.Build.VERSION.SDK_INT < 26) return false;

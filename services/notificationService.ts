@@ -256,17 +256,17 @@ export async function isExactAlarmGranted(): Promise<boolean> {
 
 /**
  * Tam zamanlı alarm izni kapalıysa (Android 14+'da yeni kurulumlarda varsayılan olarak kapalı olabilir) kullanıcıya
- * nedenini açıklayıp ayar ekranını açar. Rahatsız etmemek için en fazla 3 günde bir sorar.
+ * nedenini açıklayıp ayar ekranını açar. Rahatsız etmemek için en fazla günde bir sorar.
  * İzin verilip uygulamaya dönülünce bildirimler PrayerContext'te yeniden kurulur.
  */
-export async function promptExactAlarmIfNeeded(): Promise<void> {
+export async function promptExactAlarmIfNeeded({ force = false } = {}): Promise<void> {
   if (Platform.OS !== 'android' || (await isExactAlarmGranted())) return;
   const last = (await readJSON<number>(KEYS.lastExactAlarmPrompt)) ?? 0;
-  if (Date.now() - last < 3 * 86400000) return;
+  if (!force && Date.now() - last < 86400000) return;
   await writeJSON(KEYS.lastExactAlarmPrompt, Date.now());
   Alert.alert(
     'Ezan tam vaktinde okunsun',
-    'Telefonunuz tam zamanlı alarm iznini kapalı tutuyor; bu yüzden ezan birkaç dakika gecikebilir ya da hiç okunmayabilir. Açılan ekranda Taha için izni açın.',
+    'Telefonun alarm izni kapalı. Bu yüzden ezan 10 dakika kadar geç okunabilir.\n\nAçılan sayfada Taha’nın yanındaki düğmeyi aç, sonra geri dön. Bir kez yapman yeterli.',
     [
       { text: 'Sonra', style: 'cancel' },
       { text: 'İzni aç', onPress: () => void Notifications.requestExactAlarmPermissionsAsync().catch(() => {}) },
@@ -725,4 +725,15 @@ export async function scheduleAdhanTrial(settings: Settings, seconds = 60): Prom
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: plan.channelId, delivery: CRITICAL_DELIVERY },
   });
   return ok ? at : null;
+}
+
+/** Panelde bekleyen eski tebrik bildirimlerini (cuma, kandil, bayram) kaldırır: gün geçince anlamı kalmaz. */
+export async function dismissOldGreetings(now = new Date()): Promise<void> {
+  const shown = await Notifications.getPresentedNotificationsAsync();
+  for (const n of shown) {
+    const data = n.request.content.data as Partial<NurNotificationData> | null;
+    // Android saniye, iOS milisaniye ya da saniye verebilir
+    const at = new Date(n.date < 1e12 ? n.date * 1000 : n.date);
+    if (data?.kind === 'special' && at.toDateString() !== now.toDateString()) await Notifications.dismissNotificationAsync(n.request.identifier);
+  }
 }

@@ -8,8 +8,9 @@ import { router, Stack } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { IpucuBalonu } from '@/components/IpucuBalonu';
 import { UpdateModal } from '@/components/UpdateModal';
 import { WelcomeModal } from '@/components/WelcomeModal';
 import { PrayerProvider } from '@/context/PrayerContext';
@@ -20,7 +21,7 @@ import { customSoundChannel } from '@/modules/nur-widget';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
 import { playAdhan } from '@/services/audioService';
 import { registerBackgroundRefresh } from '@/services/backgroundTask';
-import { ACTION_PRAYED, ensureChannels, promptExactAlarmIfNeeded, requestNotificationPermission, type NurNotificationData } from '@/services/notificationService';
+import { ACTION_PRAYED, dismissOldGreetings, ensureChannels, promptExactAlarmIfNeeded, requestNotificationPermission, type NurNotificationData } from '@/services/notificationService';
 import { migrateQuranCache } from '@/services/quranService';
 import type { TrackedPrayer } from '@/services/prayerTracker';
 import { applyOtaUpdate, checkForApkUpdate, type ApkRelease } from '@/services/updateService';
@@ -47,15 +48,34 @@ function Bootstrap() {
 
   useEffect(() => {
     void ensureChannels().catch(() => {});
-    void requestNotificationPermission()
-      .then((granted) => (granted ? promptExactAlarmIfNeeded() : undefined))
-      .catch(() => {});
     void registerBackgroundRefresh();
     void migrateQuranCache();
     const sub = Notifications.addNotificationReceivedListener((n) => {
       const data = n.request.content.data as Partial<NurNotificationData>;
       if (data?.kind === 'adhan' && data.custom === true) void playAdhan(settingsRef.current);
     });
+    return () => sub.remove();
+  }, []);
+
+  // İlk kurulumda izinleri karşılama ekranı sırayla sorar; sonraki açılışlarda yalnızca eksik olan sorulur
+  const onboarded = ready && settings.onboardingDone;
+  const adhanOn = settings.adhanEnabled;
+  const welcomed = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const first = welcomed.current === false; // karşılama az önce bitti: o zaten sordu
+    welcomed.current = onboarded;
+    if (!onboarded || first || !adhanOn) return;
+    void requestNotificationPermission()
+      .then((granted) => (granted ? promptExactAlarmIfNeeded() : undefined))
+      .catch(() => {});
+  }, [ready, onboarded, adhanOn]);
+
+  // Dünden kalan cuma / kandil tebriği bildirim panelinde durmasın
+  useEffect(() => {
+    const clean = () => void dismissOldGreetings().catch(() => {});
+    clean();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && clean());
     return () => sub.remove();
   }, []);
 
@@ -132,6 +152,7 @@ function Bootstrap() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: settings.liteMode ? 'none' : 'fade' }}>
         <Stack.Screen name="(tabs)" />
       </Stack>
+      <IpucuBalonu />
       <UpdateModal release={release} onClose={() => setRelease(null)} />
       <WelcomeModal visible={ready && !settings.onboardingDone} onDone={() => {}} />
     </>
